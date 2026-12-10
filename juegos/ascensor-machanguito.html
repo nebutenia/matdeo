@@ -28,7 +28,18 @@ h1{font-family:'Press Start 2P',monospace;font-size:clamp(14px,3.4vw,26px);text-
 .btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{color:#a0a0a0;background:#5a5a5a;cursor:default}
 .btn.go{background:#3c8a2e;box-shadow:inset 2px 2px 0 #7fd06a,inset -2px -3px 0 #23561a;font-family:'Press Start 2P',monospace;font-size:13px}
+.btn.next{background:#1f6fb2;box-shadow:inset 2px 2px 0 #66b5f5,inset -2px -3px 0 #12436e;font-family:'Press Start 2P',monospace;font-size:12px}
+.btn.stop{background:#9b2c2c;box-shadow:inset 2px 2px 0 #e06c6c,inset -2px -3px 0 #5c1616;font-size:20px}
+.btn.active,.btn[aria-pressed="true"]{background:#d99a1e;box-shadow:inset 2px 2px 0 #ffe08a,inset -2px -3px 0 #8a5b08;color:#fff}
 .row{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.step-row{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:6px}
+.step-row[hidden]{display:none}
+.ctrl-group{margin:10px 0 6px}
+.seg{display:grid;gap:5px}
+.seg.speed{grid-template-columns:repeat(5,1fr)}
+.seg.mode{grid-template-columns:1fr 1fr}
+.seg .btn{min-height:36px;padding:3px 4px;font-size:20px}
+.steps li.pending{color:#d8d8d8;opacity:.85}
 .msg{min-height:0;margin:10px 0 4px;font-size:21px;line-height:1.1}
 .msg.err{background:#3a1515;color:#ff7b7b;border:2px solid #000;padding:8px 10px;text-shadow:1px 1px 0 #000}
 .steps{list-style:none;margin:0 0 10px;padding:0;background:#8b8b8b;box-shadow:inset 3px 3px 0 #373737,inset -3px -3px 0 #fff;min-height:52px;padding:6px}
@@ -102,6 +113,27 @@ h1{font-family:'Press Start 2P',monospace;font-size:clamp(14px,3.4vw,26px);text-
   <div class="row">
    <button id="go" class="btn go">▶ En marcha</button>
    <button id="rand" class="btn">Aleatoria</button>
+  </div>
+  <div id="stepControls" class="step-row" hidden>
+   <button id="nextStep" class="btn next">⏭ Siguiente paso</button>
+   <button id="cancelRun" class="btn stop">■ Parar</button>
+  </div>
+  <div class="ctrl-group">
+   <div class="label">Modo de avance</div>
+   <div class="seg mode" id="modeBar" role="group" aria-label="Modo de avance">
+    <button type="button" class="btn" data-mode="auto" aria-pressed="true">Automático</button>
+    <button type="button" class="btn" data-mode="step" aria-pressed="false">Paso a paso</button>
+   </div>
+  </div>
+  <div class="ctrl-group">
+   <div class="label">Velocidad del ascensor</div>
+   <div class="seg speed" id="speedBar" role="group" aria-label="Velocidad del ascensor">
+    <button type="button" class="btn" data-speed="0.25" aria-pressed="false">¼×</button>
+    <button type="button" class="btn" data-speed="0.3333" aria-pressed="false">⅓×</button>
+    <button type="button" class="btn" data-speed="0.5" aria-pressed="false">½×</button>
+    <button type="button" class="btn" data-speed="1" aria-pressed="true">1×</button>
+    <button type="button" class="btn" data-speed="1.5" aria-pressed="false">1.5×</button>
+   </div>
   </div>
   <div id="msg" class="msg"></div>
   <div class="label">Pasos</div>
@@ -290,12 +322,25 @@ const fanfare = () => [523, 659, 784, 1047].forEach((f,i) => beep(f, .25, 'squar
 const buzz = () => beep(150, .25, 'sawtooth', .05);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = 'Sonido: ' + (muted ? 'NO' : 'SÍ'); };
 
-/* ---------- Animación ---------- */
-const wait = ms => new Promise(r => setTimeout(r, ms));
-function animateTo(target, ms){
-  return new Promise(res => {
+/* ---------- Animación, velocidad y paso a paso ---------- */
+let speedMult = 1;
+let stepMode = 'auto'; // 'auto' | 'step'
+let runToken = 0;
+let stepResolver = null;
+const CANCELLED = Symbol('cancelled');
+
+const wait = (ms, tok) => new Promise((res, rej) => {
+  setTimeout(() => {
+    if (tok !== undefined && tok !== runToken) rej(CANCELLED);
+    else res();
+  }, ms);
+});
+
+function animateTo(target, ms, tok){
+  return new Promise((res, rej) => {
     const start = vis, t0 = performance.now();
     function f(t){
+      if (tok !== undefined && tok !== runToken){ rej(CANCELLED); return; }
       const k = Math.min(1, (t - t0) / ms);
       const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       vis = start + (target - start) * e; place(vis);
@@ -305,18 +350,42 @@ function animateTo(target, ms){
   });
 }
 function setArrow(d){ const a = $('arrow'); a.className = d > 0 ? 'up' : d < 0 ? 'down' : ''; a.textContent = d > 0 ? '▲' : d < 0 ? '▼' : '■'; }
-async function travel(target, ms, sound){
+async function travel(target, baseMs, sound, tok, useSpeed = true){
   const dir = Math.sign(target - level); setArrow(dir);
   while (level !== target){
     const next = level + dir;
-    await animateTo(next, ms);
+    const ms = useSpeed ? Math.round(baseMs / speedMult) : baseMs;
+    await animateTo(next, ms, tok);
     level = next; markHere(); if (sound) tick(dir);
   }
   setArrow(0);
 }
-async function doors(open){
+async function doors(open, tok){
   if (cabin.classList.contains('open') === open) return;
-  cabin.classList.toggle('open', open); await wait(320);
+  cabin.classList.toggle('open', open); await wait(320, tok);
+}
+
+function waitForNextStep(tok){
+  return new Promise((res, rej) => {
+    const nextBtn = $('nextStep');
+    nextBtn.disabled = false;
+    stepResolver = (cancelled) => {
+      stepResolver = null;
+      nextBtn.disabled = true;
+      if (cancelled || tok !== runToken) rej(CANCELLED);
+      else res();
+    };
+  });
+}
+
+function cancelActiveRun(){
+  runToken++;
+  if (stepResolver) stepResolver(true);
+  setArrow(0);
+  busy = false;
+  $('stepControls').hidden = true;
+  setUI(true);
+  $('stepNow').textContent = `Viaje detenido en la planta ${fmt(level)}.`;
 }
 function celebrate(n){
   rooms[n].classList.add('goal');
@@ -395,24 +464,60 @@ input.addEventListener('input', clearMsg);
 function showErr(t){ const m = $('msg'); m.className = 'msg err'; m.textContent = t; buzz(); }
 function clearMsg(){ const m = $('msg'); m.className = 'msg'; m.textContent = ''; }
 
-function stepText(m){
+function stepExprText(m){
   const opS = m.op === '-' ? '−' : '+';
   const vS = m.v < 0 ? `(−${-m.v})` : String(m.v);
-  return `${fmt(m.from)} ${opS} ${vS} = ${fmt(m.to)}`;
+  return `${fmt(m.from)} ${opS} ${vS}`;
+}
+function stepText(m){
+  return `${stepExprText(m)} = ${fmt(m.to)}`;
 }
 function actText(m){ return m.d > 0 ? `▲ sube ${m.d}` : m.d < 0 ? `▼ baja ${-m.d}` : '■ se queda'; }
-function renderSteps(moves){
+function renderSteps(moves, hideAnswers = false){
   const ol = $('steps'); ol.innerHTML = '';
-  moves.forEach(m => {
+  moves.forEach((m, idx) => {
     const li = document.createElement('li');
-    li.innerHTML = `<span>${stepText(m)}</span><span class="act ${m.d > 0 ? 'up' : m.d < 0 ? 'down' : ''}">${actText(m)}</span>`;
+    if (hideAnswers){
+      li.className = 'pending';
+      li.innerHTML = `<span>Paso ${idx + 1}: ${stepExprText(m)} = ?</span><span class="act">¿sube o baja?</span>`;
+    } else {
+      li.innerHTML = `<span>${stepText(m)}</span><span class="act ${m.d > 0 ? 'up' : m.d < 0 ? 'down' : ''}">${actText(m)}</span>`;
+    }
     ol.appendChild(li);
   });
   return [...ol.children];
 }
+function revealStep(li, m){
+  li.classList.remove('pending');
+  li.innerHTML = `<span>${stepText(m)}</span><span class="act ${m.d > 0 ? 'up' : m.d < 0 ? 'down' : ''}">${actText(m)}</span>`;
+}
 
 let busy = false;
-function setUI(on){ document.querySelectorAll('.btn:not(#mute)').forEach(b => b.disabled = !on); input.disabled = !on; }
+function setUI(on){
+  document.querySelectorAll('#keys .btn, #go, #rand').forEach(b => b.disabled = !on);
+  input.disabled = !on;
+}
+
+/* Selector de velocidad (se puede cambiar incluso durante el viaje) */
+$('speedBar').querySelectorAll('button[data-speed]').forEach(btn => {
+  btn.onclick = () => {
+    speedMult = parseFloat(btn.dataset.speed);
+    $('speedBar').querySelectorAll('button[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  };
+});
+
+/* Selector de modo (Automático / Paso a paso) */
+$('modeBar').querySelectorAll('button[data-mode]').forEach(btn => {
+  btn.onclick = () => {
+    stepMode = btn.dataset.mode;
+    $('modeBar').querySelectorAll('button[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    // Si cambian a automático mientras esperaba el siguiente paso, continuar automáticamente
+    if (stepMode === 'auto' && stepResolver) stepResolver(false);
+  };
+});
+
+$('nextStep').onclick = () => { if (stepResolver) stepResolver(false); };
+$('cancelRun').onclick = cancelActiveRun;
 
 function randomOp(){
   for (;;){
@@ -453,32 +558,57 @@ async function run(){
     return;
   }
 
+  const tok = ++runToken;
   busy = true; setUI(false);
+  $('stepControls').hidden = false;
+  $('nextStep').disabled = true;
   Object.values(rooms).forEach(r => r.classList.remove('goal'));
-  const lis = renderSteps(moves);
+  const lis = renderSteps(moves, stepMode === 'step');
   if (window.matchMedia('(max-width:780px)').matches) $('bld').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  if (level !== 0){
-    $('stepNow').textContent = 'Primero vuelve a la planta 0…';
-    await doors(false); await travel(0, 90, false); await wait(250);
-  }
-  $('stepNow').textContent = 'Sale de la planta 0.';
-  await doors(false); await wait(200);
+  try {
+    if (level !== 0){
+      $('stepNow').textContent = 'Primero vuelve a la planta 0…';
+      await doors(false, tok); await travel(0, 90, false, tok, false); await wait(250, tok);
+    }
+    $('stepNow').textContent = 'Sale de la planta 0.';
+    await doors(false, tok); await wait(200, tok);
 
-  for (let k = 0; k < moves.length; k++){
-    const m = moves[k];
-    lis.forEach(l => l.classList.remove('now')); lis[k].classList.add('now');
-    $('stepNow').textContent = `Paso ${k + 1}: ${stepText(m)} → ${actText(m).slice(2)}`;
-    if (m.d === 0) await wait(700);
-    else await travel(m.to, 320, true);
-    ding();
-    lis[k].classList.remove('now'); lis[k].classList.add('done');
-    await wait(600);
+    for (let k = 0; k < moves.length; k++){
+      const m = moves[k];
+      lis.forEach(l => l.classList.remove('now')); lis[k].classList.add('now');
+
+      if (stepMode === 'step'){
+        $('nextStep').textContent = k === moves.length - 1 ? '⏭ Último paso' : `⏭ Siguiente paso (${k + 1}/${moves.length})`;
+        $('stepNow').textContent = `Paso ${k + 1}/${moves.length}: ${stepExprText(m)} — ¿qué hará el ascensor? Pulsa «Siguiente paso».`;
+        await waitForNextStep(tok);
+      }
+
+      revealStep(lis[k], m);
+      $('stepNow').textContent = `Paso ${k + 1}: ${stepText(m)} → ${actText(m).slice(2)}`;
+      if (m.d === 0) await wait(Math.round(700 / speedMult), tok);
+      else await travel(m.to, 320, true, tok, true);
+      ding();
+      lis[k].classList.remove('now'); lis[k].classList.add('done');
+
+      if (stepMode === 'auto'){
+        await wait(Math.min(1800, Math.round(600 / speedMult)), tok);
+      }
+    }
+
+    $('stepNow').textContent = `¡Resultado: ${fmt(pos)}! El machanguito sale en la planta ${fmt(pos)}.`;
+    await doors(true, tok);
+    celebrate(pos);
+  } catch(e){
+    if (e !== CANCELLED) throw e;
+  } finally {
+    if (tok === runToken){
+      busy = false;
+      $('stepControls').hidden = true;
+      $('nextStep').textContent = '⏭ Siguiente paso';
+      setUI(true);
+    }
   }
-  $('stepNow').textContent = `¡Resultado: ${fmt(pos)}! El machanguito sale en la planta ${fmt(pos)}.`;
-  await doors(true);
-  celebrate(pos);
-  busy = false; setUI(true);
 }
 })();
 </script>
