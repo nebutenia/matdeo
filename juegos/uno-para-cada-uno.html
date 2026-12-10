@@ -2,344 +2,1535 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uno para cada uno</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cálido y juguetón, una escena de RPG portátil, nunca una ficha.
-   IDEA: una consola de bolsillo con un cartucho de placita.
-   PICTURE: la placita pixel art en vivo, con la repartidora y sus amigos.
-   COLOUR and TYPE: carcasa ciruela, pantalla de arena y hierba, caramelo frambuesa y amarillo; Pixelify Sans.
-   LAYOUT: título breve, consola arriba (pantalla, marcador, diálogo), luego modo libre y preguntas de clase. */
-:root{color-scheme:light dark;--bg:light-dark(#ffe6bf,#1b1224);--ink:light-dark(#2b1d2e,#f6e9da);--case:light-dark(#4a2f5c,#2f2040);--case2:light-dark(#38224a,#231733);--candy:#e8435a;--gold:#ffd35a;--line:#2b1d2e;--paper:#fffaf0}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-h1,h2,.tab,.dname,.ctl button,.bub,.badge span,.stat{font-family:"Pixelify Sans",system-ui,sans-serif}
-.stat b,.badge b,.pop{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
-.band{padding:clamp(20px,4vw,48px) max(4vw,12px)}
-.wrap{max-width:900px;margin:0 auto}
-button{font:inherit;cursor:pointer}[hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  /* =========================================================================
+   * Uno para cada uno · v1.1 (100% autocontenido, compatible sin conexión)
+   * Estética de consola portátil RPG con placita pixel art.
+   * ========================================================================= */
+  :root {
+    --bg: #ffe9c7;
+    --ink: #2b1d2e;
+    --case: #4a2f5c;
+    --case-dark: #352047;
+    --candy: #e8435a;
+    --gold: #ffd35a;
+    --gold-dark: #c9971e;
+    --line: #2b1d2e;
+    --paper: #fffaf0;
+    --muted: #5e4c63;
+    --font-ui: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-pixel: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; min-width: 0; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.45 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    overflow-x: clip;
+  }
+
+  h1, h2, .tab, .dname, .ctl button, .bub, .badge span, .stat {
+    font-family: var(--font-ui);
+    letter-spacing: 0.01em;
+  }
+
+  button { font: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 24px; }
+
+  /* Cabecera compacta */
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .top-header h1 {
+    font-size: clamp(24px, 3.6vw, 36px);
+    line-height: 1.08;
+    margin: 0 0 4px;
+    font-weight: 800;
+  }
+  .top-header .sub {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 58ch;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .tab[aria-selected="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* Disposición principal (consola + panel lateral en Modo libre en pantallas anchas) */
+  .play-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .play-grid.with-side {
+    grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  }
+  @media (max-width: 860px) {
+    .play-grid.with-side { grid-template-columns: 1fr; }
+  }
+
+  /* Consola portátil */
+  .console {
+    background: var(--case);
+    border-radius: 20px 20px 34px 20px;
+    padding: clamp(10px, 1.8vw, 16px);
+    box-shadow: inset 0 -6px 0 var(--case-dark), 0 8px 0 rgba(0, 0, 0, 0.18);
+  }
+  .scr {
+    position: relative;
+    border: 4px solid #160d1c;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #6fb85a;
+  }
+  .scr canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 256 / 200;
+    image-rendering: pixelated;
+  }
+  .ov { position: absolute; inset: 0; pointer-events: none; }
+
+  .badge {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: var(--paper);
+    color: var(--line);
+    border: 2px solid var(--line);
+    border-radius: 4px;
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    display: flex;
+    gap: 5px;
+    align-items: baseline;
+    box-shadow: 0 2px 0 var(--line);
+    transition: transform 0.15s;
+  }
+  .badge b { font-size: 15px; }
+  .badge.eq { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .badge.eq::before { content: "="; font-weight: 800; }
+  .badge.diff { border-style: dashed; border-width: 3px; }
+  .badge.diff::after {
+    content: "+1";
+    background: var(--line);
+    color: var(--paper);
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+  .badge.bump { transform: translate(-50%, -100%) scale(1.22); }
+  .badge.cesta { transform: translate(0, -50%); background: var(--gold); }
+  .badge.cesta.bump { transform: translate(0, -50%) scale(1.22); }
+
+  .bub {
+    position: absolute;
+    background: #fff;
+    color: var(--line);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 48%;
+    width: max-content;
+    transform: translate(-50%, calc(-100% - 22px));
+    z-index: 3;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  }
+  .bub.dn { transform: translate(-50%, 6px); }
+  .bub.dl { transform: translate(-50%, -100%); }
+
+  .pop {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--line);
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 4px;
+    padding: 0 4px;
+    animation: popUp 0.9s forwards;
+    z-index: 4;
+  }
+  @keyframes popUp {
+    to { transform: translate(-50%, -180%); opacity: 0; }
+  }
+
+  .paused {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--line);
+    color: #fff;
+    padding: 2px 12px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* HUD y controles */
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    margin: 10px 0 8px;
+    color: #f6e9da;
+  }
+  .stat {
+    background: var(--case-dark);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .stat b { font-size: 17px; color: var(--gold); }
+
+  .ctl {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .ctl button {
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 2px solid #160d1c;
+    border-radius: 18px;
+    background: #6b4a80;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 2px 0 #160d1c;
+  }
+  .ctl button[aria-pressed="true"] {
+    background: var(--gold);
+    color: var(--line);
+  }
+
+  /* Franja opcional de puente matemático */
+  .math-bar {
+    background: var(--case-dark);
+    color: #fffaf0;
+    border: 2px solid #160d1c;
+    border-radius: 8px;
+    padding: 7px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .math-eq {
+    font-family: var(--font-pixel);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .math-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: #e6d7f0;
+  }
+  .math-tags span {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  /* Cuadro de diálogo RPG */
+  .dlg {
+    background: var(--paper);
+    color: var(--line);
+    border: 5px double var(--line);
+    border-radius: 8px;
+    padding: 12px 15px 14px;
+    min-height: 122px;
+    position: relative;
+  }
+  .dname {
+    position: absolute;
+    top: -13px;
+    left: 14px;
+    background: var(--line);
+    color: #fff;
+    padding: 1px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .dtext {
+    font-size: clamp(16px, 2vw, 18px);
+    line-height: 1.4;
+    margin: 5px 0 0;
+  }
+  .dtext small {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .term {
+    background: var(--gold);
+    padding: 0 5px;
+    border-radius: 3px;
+  }
+  .dbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn {
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--line);
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 3px 0 var(--line);
+  }
+  .btn.pri { background: var(--gold); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+
+  .dextra { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 8px; }
+  .step { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step label { flex: 1 1 100%; font-size: 14px; font-weight: 700; }
+  .step button {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--line);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .step input {
+    width: 60px;
+    height: 40px;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--line);
+    font: 800 20px var(--font-ui);
+    text-align: center;
+    padding: 0;
+  }
+
+  /* Panel lateral de Modo libre */
+  .free {
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 4px 4px 0 rgba(43, 29, 46, 0.2);
+  }
+  .free h2 { margin: 0; font-size: 20px; }
+  .free label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .free select {
+    width: 100%;
+    min-height: 40px;
+    font: inherit;
+    font-size: 15px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--line);
+    padding: 4px 8px;
+  }
+  .free .acts { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+  .legend {
+    font-size: 13px;
+    color: var(--muted);
+    background: #fff3d6;
+    border: 1px dashed var(--ink);
+    border-radius: 6px;
+    padding: 8px 10px;
+    line-height: 1.35;
+  }
+
+  /* Guía docente plegable para no ocupar pantalla en la pizarra */
+  .talk {
+    margin-top: 16px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .talk summary {
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 16px;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .talk summary::after { content: "▾"; font-size: 18px; }
+  .talk[open] summary::after { content: "▴"; }
+  .talk-body { margin-top: 12px; border-top: 2px solid var(--bg); padding-top: 12px; }
+  .idea {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    background: var(--gold);
+    color: var(--line);
+    border-radius: 8px;
+  }
+  .talk ol { padding-left: 1.4em; margin: 0 0 12px; }
+  .talk li { margin-bottom: 7px; font-size: 15px; }
+  .note { font-size: 14px; color: var(--muted); margin: 0; }
 </style>
 </head>
 <body>
-
-<style>
-header.band{padding-bottom:10px}
-h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
-.sub{margin:0;max-width:60ch}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.tab{min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;font-size:16px}
-.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
-</style>
-<header class="band"><div class="wrap">
-  <h1>Uno para cada uno</h1>
-  <p class="sub">Lía tiene una cesta de caramelos y varios amigos esperando en la placita. ¿Cómo repartir para que todos reciban lo mismo?</p>
-  <div class="tabs" role="tablist" aria-label="Partes del juego">
-    <button class="tab" role="tab" data-s="guiada">1 · Partida guiada</button>
-    <button class="tab" role="tab" data-s="retos">2 · Retos</button>
-    <button class="tab" role="tab" data-s="libre">3 · Modo libre</button>
-  </div>
-</div></header>
-
-<style>
-.console{background:var(--case);border-radius:22px 22px 40px 22px;padding:clamp(10px,2vw,18px);box-shadow:inset 0 -6px 0 var(--case2),0 10px 0 rgba(0,0,0,.18)}
-.scr{position:relative;border:4px solid #160d1c;border-radius:8px;overflow:hidden;background:#6fb85a}
-.scr canvas{display:block;width:100%;aspect-ratio:256/200;image-rendering:pixelated}
-.ov{position:absolute;inset:0;pointer-events:none}
-.badge{position:absolute;transform:translate(-50%,-100%);background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:4px;padding:0 6px;font-size:12px;line-height:1.35;white-space:nowrap;display:flex;gap:5px;align-items:baseline;box-shadow:0 2px 0 var(--line);transition:transform .15s}
-.badge b{font-size:16px}
-.badge.eq{outline:3px solid var(--gold);outline-offset:1px}
-.badge.eq::before{content:"=";font-weight:700}
-.badge.diff{border-style:dashed;border-width:3px}
-.badge.diff::after{content:"+1";background:var(--line);color:var(--paper);padding:0 3px;border-radius:2px}
-.badge.bump{transform:translate(-50%,-100%) scale(1.25)}
-.badge.cesta{transform:translate(0,-50%);background:var(--gold)}
-.badge.cesta.bump{transform:translate(0,-50%) scale(1.25)}
-.bub{position:absolute;background:#fff;color:var(--line);border:2px solid var(--line);border-radius:6px;padding:3px 8px;font-size:14px;line-height:1.25;max-width:46%;width:max-content;transform:translate(-50%,calc(-100% - 24px));z-index:3}
-.bub.dn{transform:translate(-50%,6px)}
-.bub.dl{transform:translate(-50%,-100%)}
-.pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:16px;color:var(--line);background:#fff;border:2px solid var(--line);border-radius:4px;padding:0 4px;animation:up .9s forwards;z-index:4}
-@keyframes up{to{transform:translate(-50%,-180%);opacity:0}}
-.paused{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--line);color:#fff;padding:2px 10px;border-radius:4px;font-size:15px}
-.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;color:#f6e9da}
-.stat{background:var(--case2);border-radius:6px;padding:4px 10px;font-size:15px;white-space:nowrap}
-.stat b{font-size:18px;color:var(--gold)}
-.ctl{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
-.ctl button{min-height:44px;min-width:44px;padding:4px 12px;border:2px solid #160d1c;border-radius:20px;background:#6b4a80;color:#fff;font-size:15px;box-shadow:0 3px 0 #160d1c}
-.ctl button[aria-pressed=true]{background:var(--gold);color:var(--line)}
-.dlg{background:var(--paper);color:var(--line);border:5px double var(--line);border-radius:8px;padding:12px 16px 14px;min-height:130px;position:relative}
-.dname{position:absolute;top:-14px;left:14px;background:var(--line);color:#fff;padding:0 10px;border-radius:4px;font-size:15px}
-.dtext{font-size:clamp(17px,2.4vw,20px);line-height:1.4;margin:6px 0 0}
-.dtext small{display:block;font-size:16px;margin-top:6px}
-.term{background:var(--gold);padding:0 5px;border-radius:3px}
-.dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.btn{min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:6px;background:#fff;color:var(--line);font-size:16px;box-shadow:0 3px 0 var(--line)}
-.btn.pri{background:var(--gold);font-weight:700}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-.dextra{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:8px}
-.step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.step label{flex:1 1 100%;font-size:15px}
-.step button{width:44px;height:44px;border:2px solid var(--line);border-radius:6px;background:#fff;color:var(--line);font-size:22px;line-height:1}
-.step input{width:64px;height:44px;border:2px solid var(--line);border-radius:6px;background:#fff;color:var(--line);font:700 24px "Atkinson Hyperlegible",system-ui,sans-serif;text-align:center;padding:0}
-</style>
-<main class="band" style="padding-top:8px"><div class="wrap">
-  <section class="console" aria-label="Juego">
-    <div class="scr">
-      <canvas id="cv" width="256" height="200" role="img" aria-label="Placita vista desde arriba con Lía en el centro y sus amigos alrededor"></canvas>
-      <div class="ov" id="ov"></div>
-      <div class="paused" id="pz" hidden>En pausa</div>
+<div class="wrap">
+  <header class="top-header">
+    <div>
+      <h1>Uno para cada uno</h1>
+      <p class="sub">Lía reparte caramelos en la placita. ¿Cómo repartir para que todas las personas reciban lo mismo?</p>
     </div>
-    <div class="hud">
-      <span class="stat">Cesta: <b id="hC">21</b></span>
-      <span class="stat">Personas: <b id="hP">5</b></span>
-      <span class="stat">Vueltas: <b id="hV">0</b></span>
-      <span class="stat" id="hE">Todos tienen lo mismo</span>
-      <div class="ctl">
-        <button type="button" id="bPause" aria-pressed="false">Pausa</button>
-        <button type="button" id="bFast" aria-pressed="false">Rápido</button>
-        <button type="button" id="bReset">Reiniciar</button>
-        <button type="button" id="bSnd" aria-pressed="true">Sonido</button>
+    <div class="tabs" role="tablist" aria-label="Partes del juego">
+      <button type="button" class="tab" role="tab" data-stage="guiada" aria-selected="true">1 · Partida guiada</button>
+      <button type="button" class="tab" role="tab" data-stage="retos" aria-selected="false">2 · Retos</button>
+      <button type="button" class="tab" role="tab" data-stage="libre" aria-selected="false">3 · Modo libre</button>
+    </div>
+  </header>
+
+  <main class="play-grid" id="playGrid">
+    <section class="console" aria-label="Juego">
+      <div class="scr">
+        <canvas id="cv" width="256" height="200" role="img" aria-label="Placita vista desde arriba con Lía en el centro y sus amigos alrededor"></canvas>
+        <div class="ov" id="ov"></div>
+        <div class="paused" id="pz" hidden>En pausa</div>
       </div>
-    </div>
-    <div class="dlg" aria-live="polite">
-      <span class="dname" id="dN">Lía</span>
-      <p class="dtext" id="dT"></p>
-      <div class="dextra" id="dX"></div>
-      <div class="dbtns" id="dB"></div>
-    </div>
-  </section>
 
-<style>
-.free{margin-top:18px;border:3px solid var(--ink);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;align-items:end}
-.free h2{grid-column:1/-1;margin:0;font-size:22px}
-.free label{display:block;font-size:15px}
-.free select{width:100%;min-height:44px;font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--line);padding:4px 8px}
-.free .step button{background:var(--paper)}
-.free .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
-</style>
-  <section class="free" id="free" hidden aria-label="Modo libre">
-    <h2>Modo libre</h2>
-    <div id="fC"></div>
-    <div id="fP"></div>
-    <div><label for="fS">Empieza por</label><select id="fS"></select></div>
-    <div class="acts">
-      <button type="button" class="btn pri" id="fGo">Repartir a partes iguales</button>
-      <button type="button" class="btn" id="fT">Reto: 3 caramelos y 5 personas</button>
-    </div>
-  </section>
-</div></main>
+      <div class="hud">
+        <span class="stat">Cesta: <b id="hC">21</b></span>
+        <span class="stat">Personas: <b id="hP">5</b></span>
+        <span class="stat">Vueltas: <b id="hV">0</b></span>
+        <span class="stat" id="hE">= Todos tienen lo mismo</span>
+        <div class="ctl">
+          <button type="button" id="bAsk" aria-pressed="false" title="Preguntar antes de cada vuelta si da para repartir">Vuelta a vuelta: NO</button>
+          <button type="button" id="bMath" aria-pressed="false" title="Mostrar la escritura matemática de la división">Cuenta: NO</button>
+          <button type="button" id="bPause" aria-pressed="false">Pausa</button>
+          <button type="button" id="bFast" aria-pressed="false">Rápido</button>
+          <button type="button" id="bReset">Reiniciar</button>
+          <button type="button" id="bSnd" aria-pressed="true">Sonido</button>
+        </div>
+      </div>
 
-<style>
-.talk{border-top:3px solid var(--ink)}
-.talk h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 12px}
-.idea{font-size:clamp(19px,2.6vw,24px);line-height:1.35;margin:0 0 20px;padding:14px 18px;background:var(--gold);color:var(--line);border-radius:8px;max-width:40ch}
-.talk ol{padding-left:1.4em;margin:0 0 20px;max-width:62ch}
-.talk li{margin-bottom:10px;font-size:18px}
-.note{font-size:16px;max-width:66ch;opacity:.9}
-</style>
-<section class="band talk"><div class="wrap">
-  <h2>Para hablar en clase</h2>
-  <p class="idea">Todos reciben lo mismo y solo puedo dar otra vuelta si hay uno más para cada persona.</p>
-  <ol>
-    <li>¿Puede ser justo un reparto aunque sobre algo?</li>
-    <li>Si sobran cuatro y hay cinco personas, ¿por qué no damos otra vuelta?</li>
-    <li>Si al de la última vuelta le cambiamos el orden, ¿cambia lo que recibe cada uno al final? Compruébalo en el modo libre con «Empieza por».</li>
-  </ol>
-  <p class="note">Palabras de la escena: «para cada persona», «lo que queda en la cesta», «una vuelta más». La palabra «resto» aparece solo después de ver qué sobra. El objetivo se cumple cuando el niño explica por qué se para el reparto aunque todavía queden caramelos, no solo cuando acierta el número.</p>
-</div></section>
+      <div class="math-bar" id="mathBar" hidden aria-live="polite">
+        <span class="math-eq" id="mathEq">21 = 5 × 0 + 21</span>
+        <div class="math-tags" id="mathTags"></div>
+      </div>
+
+      <div class="dlg" aria-live="polite">
+        <span class="dname" id="dN">Lía</span>
+        <p class="dtext" id="dT"></p>
+        <div class="dextra" id="dX"></div>
+        <div class="dbtns" id="dB"></div>
+      </div>
+    </section>
+
+    <aside class="free" id="freePanel" hidden aria-label="Modo libre">
+      <h2>Modo libre</h2>
+      <div id="fC"></div>
+      <div id="fP"></div>
+      <div>
+        <label for="fS">Empieza por</label>
+        <select id="fS"></select>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn pri" id="fGo">Repartir a partes iguales</button>
+        <button type="button" class="btn" id="fT">Reto: 3 caramelos y 5 personas</button>
+      </div>
+      <div class="legend">
+        <strong>Tip de aula:</strong> activa <em>Vuelta a vuelta</em> para que la clase decida antes de cada ronda si alcanza o no, y <em>Cuenta</em> para ver la igualdad <code>D = d × c + r</code>. Cada bolsa dorada en la mesa agrupa <strong>5 caramelos</strong>.
+      </div>
+    </aside>
+  </main>
+
+  <details class="talk">
+    <summary>Para hablar en clase (guía docente)</summary>
+    <div class="talk-body">
+      <p class="idea">Todos reciben lo mismo y solo puedo dar otra vuelta si hay uno más para cada persona.</p>
+      <ol>
+        <li>¿Puede ser justo un reparto aunque sobre algo?</li>
+        <li>Si sobran cuatro y hay cinco personas, ¿por qué no damos otra vuelta?</li>
+        <li>Si al de la última vuelta le cambiamos el orden, ¿cambia lo que recibe cada uno al final? Compruébalo en el modo libre con «Empieza por».</li>
+      </ol>
+      <p class="note">Palabras de la escena: «para cada persona», «lo que queda en la cesta», «una vuelta más». La palabra «resto» aparece solo después de ver qué sobra. El objetivo se cumple cuando el alumno explica por qué se para el reparto aunque todavía queden caramelos, no solo cuando acierta el número.</p>
+    </div>
+  </details>
+</div>
 
 <script>
-{
-const W=256,H=200,C={x:128,y:106},RX=96,RY=64,CANCEL={};
-const NAMES=['Ana','Beto','Cira','Dani','Eva','Fito','Gala','Hugo'];
-const SHIRT=['#e8435a','#3d8bd9','#f0a830','#8a5cc2','#2fa88a','#e07a2e','#d94f9e','#5a7bd8'];
-const HAIR=['#5a3a22','#1f1a1a','#c2742f','#3b2a20','#e0b050','#7a3b1e','#1f1a1a','#8a4a2a'];
-const WORD=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez'];
-const $=id=>document.getElementById(id);
-const cv=$('cv'),g=cv.getContext('2d'),ov=$('ov');
-const S={n:5,total:21,basket:21,have:[],start:0,round:0,speed:1,paused:false,sound:true,tok:0,busy:false,stage:'guiada',extra:null,ghost:null,eq:false,party:null,fall:null,tWalk:700,tGive:300,tRound:1500};
-const D={x:C.x,y:C.y,anim:null};
-let P=[],clock=0,last=0,waiters=[],badges=[],bubs=[],cBadge,dBub;
+(() => {
+  'use strict';
 
-/* ---------- reloj, esperas y cancelación ---------- */
-const wait=ms=>new Promise((res,rej)=>waiters.push({t:clock+ms,res,rej}));
-function cancelAll(){const w=waiters;waiters=[];w.forEach(x=>x.rej(CANCEL))}
-async function run(fn){const tok=++S.tok;cancelAll();S.busy=true;sync();try{await fn()}catch(e){if(e!==CANCEL)console.error(e)}finally{if(tok===S.tok){S.busy=false;sync()}}}
+  /* =========================================================================
+   * 1. CONSTANTES Y LÓGICA PURA DE REPARTO
+   * ========================================================================= */
+  const CANVAS_W = 256;
+  const CANVAS_H = 200;
+  const CENTER = { x: 128, y: 106 };
+  const RADIUS_X = 96;
+  const RADIUS_Y = 64;
+  const CANCEL_SIGNAL = Symbol('cancel');
 
-/* ---------- sonido propio (WebAudio) ---------- */
-let ac;
-function snd(k){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const N={give:[[988,.05]],round:[[523,.08],[659,.08],[784,.16]],win:[[523,.1],[659,.1],[784,.1],[1047,.3]],drop:[[440,.04],[700,.07]],no:[[330,.1],[247,.2]]}[k];let t=ac.currentTime;for(const[f,d]of N){const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=f;v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d+.02);t+=d}}catch(e){}}
+  const FRIEND_NAMES = ['Ana', 'Beto', 'Cira', 'Dani', 'Eva', 'Fito', 'Gala', 'Hugo'];
+  const SHIRT_COLORS = ['#e8435a', '#3d8bd9', '#f0a830', '#8a5cc2', '#2fa88a', '#e07a2e', '#d94f9e', '#5a7bd8'];
+  const HAIR_COLORS = ['#5a3a22', '#1f1a1a', '#c2742f', '#3b2a20', '#e0b050', '#7a3b1e', '#1f1a1a', '#8a4a2a'];
+  const NUMBER_WORDS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 
-/* ---------- pixel art ---------- */
-function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function disc(cx,cy,r,col,G){G.fillStyle=col;for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(r*r-y*y));G.fillRect(cx-w,cy+y,2*w+1,1)}}
-const BG=(()=>{const b=document.createElement('canvas');b.width=W;b.height=H;const G=b.getContext('2d'),R=rng(7);
-  G.fillStyle='#6fb85a';G.fillRect(0,0,W,H);
-  for(let i=0;i<600;i++){G.fillStyle=R()<.5?'#5ea64c':'#86cc6c';G.fillRect(R()*W|0,R()*H|0,1,2)}
-  const stones=['#ecd09a','#e8c88e','#f0d6a4','#e4c387','#eccd94','#f2dbab','#e6c58c'];
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=((x-C.x)/122)**2+((y-C.y)/94)**2;if(d>1)continue;
-    const row=Math.floor(y/5),off=row%2?3:0,cell=Math.floor((x+off)/6),mort=y%5===0||(x+off)%6===0;
-    let col=mort?'#d3ad76':stones[(cell*73+row*151)%7];if(d>.88)col=mort?'#9c7a4f':'#b8935f';
-    const r2=((x-C.x)/40)**2+((y-C.y)/28)**2;if(r2>.82&&r2<1)col=(x+y)%4<2?'#c9875a':'#b0704a';
-    G.fillStyle=col;G.fillRect(x,y,1,1)}
-  const tree=(x,y)=>{G.fillStyle='rgba(0,0,0,.2)';G.fillRect(x-9,y+9,18,4);G.fillStyle='#7a4a2a';G.fillRect(x-2,y+2,4,9);disc(x,y,10,'#2f7a3a',G);disc(x-2,y-2,7,'#3f9a48',G);disc(x-4,y-4,3,'#5cb85e',G)};
-  tree(14,14);tree(W-14,16);tree(10,H-18);tree(W-12,H-16);
-  for(let i=0;i<14;i++){const x=R()<.5?R()*30+4:W-34+R()*30,y=50+R()*100;G.fillStyle=['#ffd35a','#fff','#e8435a'][i%3];G.fillRect(x|0,y|0,2,2)}
-  return b})();
-const SPR=["...kkkkkk...","..khhhhhhk..",".khhhhhhhhk.",".khsssssshk.",".kskssssksk.",".kssssssssk.","..kssmmssk..","...kkkkkk...","..kcccccck..",".kcccccccck.",".skcccccks..","..kppppppk..","..kpk..kpk..","..kk....kk.."];
-function sprite(h,c){const b=document.createElement('canvas');b.width=12;b.height=14;const G=b.getContext('2d'),pal={k:'#2b1d2e',s:'#f2c39b',h,c,p:'#4a4063',m:'#c0504d'};
-  SPR.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch]){G.fillStyle=pal[ch];G.fillRect(x,y,1,1)}}));return b}
-const SP=NAMES.map((_,i)=>sprite(HAIR[i],SHIRT[i])),SD=sprite('#e6b84a','#3a7d44');
-function candy(x,y,a=1){g.globalAlpha=a;g.fillStyle='#e8435a';g.fillRect(x+1,y,3,3);g.fillStyle='#ffd35a';g.fillRect(x,y+1,1,1);g.fillRect(x+4,y+1,1,1);g.fillStyle='#fff';g.fillRect(x+2,y+1,1,1);g.globalAlpha=1}
-function shadow(x,y){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x-5,y-1,10,2);g.fillRect(x-4,y+1,8,1)}
+  function computeFairShare(total, people) {
+    if (people <= 0) return { quotient: 0, remainder: total };
+    return {
+      quotient: Math.floor(total / people),
+      remainder: total % people,
+    };
+  }
 
-/* ---------- escena ---------- */
-function stand(i){const p=P[i],dx=C.x-p.x,dy=C.y-p.y,l=Math.hypot(dx,dy)||1;return{x:Math.round(p.x+dx/l*30),y:Math.round(p.y+dy/l*30)}}
-function dpos(){const a=D.anim;if(!a)return{x:D.x,y:D.y,moving:false};const t=Math.min(1,(clock-a.t0)/a.d),e=t<.5?2*t*t:1-(-2*t+2)**2/2;return{x:a.x0+(a.x1-a.x0)*e,y:a.y0+(a.y1-a.y0)*e,moving:t<1}}
-async function walkTo(x,y){const d=dpos(),dist=Math.hypot(x-d.x,y-d.y);if(dist<1)return;D.anim={x0:d.x,y0:d.y,x1:x,y1:y,t0:clock,d:Math.max(250,S.tWalk*Math.min(1.2,dist/60))};await wait(D.anim.d);D.x=x;D.y=y;D.anim=null}
-const pct=(v,m)=>(v/m*100)+'%';
-function el(cls,txt){const e=document.createElement('div');e.className=cls;if(txt!=null)e.textContent=txt;return e}
-function layout(){P=[];ov.replaceChildren();badges=[];bubs=[];
-  for(let i=0;i<S.n;i++){const a=-Math.PI/2+i*2*Math.PI/S.n;P.push({x:Math.round(C.x+RX*Math.cos(a)),y:Math.round(C.y+RY*Math.sin(a))})}
-  P.forEach((p,i)=>{const b=el('badge');b.innerHTML=`<span>${NAMES[i]}</span><b>0</b>`;b.style.left=pct(p.x,W);b.style.top=pct(p.y-15,H);ov.append(b);badges.push(b);
-    const u=el('bub');u.hidden=true;const top=p.y<80;if(top)u.classList.add('dn');u.style.left=`clamp(18%,${pct(p.x,W)},82%)`;u.style.top=pct(top?p.y+14:p.y-15,H);ov.append(u);bubs.push(u)});
-  cBadge=el('badge cesta');ov.append(cBadge);dBub=el('bub dl');dBub.hidden=true;ov.append(dBub)}
-function bubble(i,txt,ms=1800){const u=i<0?dBub:bubs[i];if(!u)return;u.textContent=txt;u.hidden=false;u._t=clock+ms}
-function bump(e){e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),180)}
-function pop(x,y,txt){const e=el('pop',txt);e.style.left=pct(x,W);e.style.top=pct(y,H);ov.append(e);setTimeout(()=>e.remove(),950)}
+  /* =========================================================================
+   * 2. ESTADO DE LA ESCENA Y RELOJ VIRTUAL PAUSABLE
+   * ========================================================================= */
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('cv');
+  const ctx = canvas.getContext('2d');
+  const overlay = $('ov');
 
-function draw(dt){
-  g.drawImage(BG,0,0);
-  const d=dpos(),party=S.party&&clock-S.party.t0<3200;
-  P.forEach((p,i)=>{const n=S.have[i]||0;g.fillStyle=S.extra===i?'#ffd35a':'rgba(255,250,240,.75)';g.fillRect(p.x-11,p.y+3,23,10);g.fillStyle='#2b1d2e';g.fillRect(p.x-11,p.y+13,23,1);
-    for(let k=0;k<Math.min(n,10);k++)candy(p.x-10+(k%5)*4,p.y+4+Math.floor(k/5)*4);
-    if(n>10){g.fillStyle='#2b1d2e';g.fillRect(p.x+12,p.y+7,3,1);g.fillRect(p.x+13,p.y+6,1,3)}});
-  if(S.ghost)for(const q of S.ghost){const s=stand(q.i);if(q.ok){g.fillStyle='rgba(255,255,255,.85)';g.fillRect(s.x-4,s.y-3,9,5);candy(s.x-2,s.y-2)}else{g.fillStyle='#2b1d2e';for(let x=-4;x<5;x+=2){g.fillRect(s.x+x,s.y-3,1,1);g.fillRect(s.x+x,s.y+1,1,1)}g.fillRect(s.x-4,s.y-1,1,1);g.fillRect(s.x+4,s.y-1,1,1)}}
-  const ents=P.map((p,i)=>({y:p.y,f:()=>{const j=party?-Math.round(3*Math.abs(Math.sin(clock/140+i))):0;shadow(p.x,p.y);g.drawImage(SP[i],p.x-6,p.y-14+j)}}));
-  ents.push({y:d.y,f:()=>{const x=Math.round(d.x),y=Math.round(d.y),b=d.moving&&Math.floor(clock/110)%2?-1:0;shadow(x,y);g.drawImage(SD,x-6,y-14+b);g.fillStyle='#c99a2e';g.fillRect(x-7,y-11+b,14,1);
-    g.fillStyle='#7a4220';g.fillRect(x-6,y-7+b,12,6);g.fillStyle='#9a5b2e';g.fillRect(x-5,y-6+b,10,4);g.fillStyle='#c07a3e';g.fillRect(x-6,y-7+b,12,1);
-    for(let k=0;k<Math.min(S.basket,6);k++)candy(x-6+(k%3)*4,y-10-Math.floor(k/3)*2+b)}});
-  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
-  if(S.fall){const t=Math.min(1,(clock-S.fall.t0)/500);candy(Math.round(d.x-2),Math.round(d.y-70+t*58))}
-  if(party){for(const q of S.party.parts){if(!S.paused){q.y+=q.vy*dt*S.speed/1000;q.x+=q.vx*dt*S.speed/1000}g.fillStyle=q.c;g.fillRect(q.x|0,q.y|0,2,2)}}else S.party=null;
-  if(cBadge){cBadge.style.left=pct(d.x+8,W);cBadge.style.top=pct(d.y-4,H)}
-  if(dBub){dBub.style.left=`clamp(18%,${pct(d.x,W)},82%)`;dBub.style.top=pct(d.y-17,H)}
-  [...bubs,dBub].forEach(u=>{if(u&&!u.hidden&&clock>u._t)u.hidden=true})}
-function frame(now){const dt=Math.min(50,now-(last||now));last=now;if(!S.paused)clock+=dt*S.speed;
-  for(let k=waiters.length-1;k>=0;k--){const w=waiters[k];if(w.t<=clock){waiters.splice(k,1);w.res()}}
-  draw(dt);requestAnimationFrame(frame)}
+  const state = {
+    peopleCount: 5,
+    total: 21,
+    basket: 21,
+    have: [],
+    startIndex: 0,
+    round: 0,
+    speed: 1,
+    paused: false,
+    sound: true,
+    askEachRound: false,
+    showMath: false,
+    runToken: 0,
+    busy: false,
+    stage: 'guiada',
+    extraFriend: null,
+    ghostCheck: null,
+    highlightEqual: false,
+    party: null,
+    fallingCandy: null,
+    tWalk: 700,
+    tGive: 300,
+    tRound: 1400,
+  };
 
-/* ---------- estado visible ---------- */
-function sync(){
-  badges.forEach((b,i)=>{b.querySelector('b').textContent=S.have[i];b.classList.toggle('eq',S.eq);b.classList.toggle('diff',S.extra===i);b.setAttribute('aria-label',`${NAMES[i]}: ${S.have[i]} caramelos`)});
-  if(cBadge)cBadge.textContent='Cesta '+S.basket;
-  $('hC').textContent=S.basket;$('hP').textContent=S.n;$('hV').textContent=S.round;
-  const same=S.have.every(v=>v===S.have[0]);$('hE').textContent=same?'= Todos tienen lo mismo':'≠ No todos tienen lo mismo';
-  $('pz').hidden=!S.paused}
-function setup(total,n,start=0){S.total=total;S.basket=total;S.n=n;S.start=Math.min(start,n-1);S.have=Array(n).fill(0);S.round=0;S.extra=null;S.ghost=null;S.eq=false;S.party=null;S.fall=null;D.x=C.x;D.y=C.y;D.anim=null;layout();sync()}
+  const dealer = { x: CENTER.x, y: CENTER.y, anim: null };
+  let friends = [];
+  let virtualClock = 0;
+  let lastFrameTime = 0;
+  let waiters = [];
+  let badges = [];
+  let bubbles = [];
+  let basketBadge = null;
+  let dealerBubble = null;
 
-/* ---------- diálogo RPG ---------- */
-function say(name,html,btns=[],extra=null){$('dN').textContent=name;$('dT').innerHTML=html;$('dX').replaceChildren();if(extra)$('dX').append(extra);const box=$('dB');box.replaceChildren();
-  if(!btns.length)return Promise.resolve();
-  return new Promise((res,rej)=>{const w={t:Infinity,res,rej};waiters.push(w);
-    btns.forEach(b=>{const e=document.createElement('button');e.type='button';e.className=b.p?'btn pri':'btn';e.textContent=b.l;
-      e.onclick=()=>{const k=waiters.indexOf(w);if(k<0)return;waiters.splice(k,1);box.replaceChildren();res(typeof b.v==='function'?b.v():b.v)};box.append(e)})})}
-let stepId=0;
-function stepper(label,v,min,max,on){const d=el('step'),id='st'+(++stepId);
-  d.innerHTML=`<label for="${id}">${label}</label><button type="button" aria-label="Menos">−</button><input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${v}"><button type="button" aria-label="Más">+</button>`;
-  const o=d.querySelector('input'),[m,p]=d.querySelectorAll('button');
-  const clamp=x=>{x=parseInt(x,10);return isNaN(x)?v:Math.max(min,Math.min(max,x))};
-  const set=x=>{v=clamp(x);o.value=v;on&&on(v)};
-  m.onclick=()=>set(v-1);p.onclick=()=>set(v+1);
-  o.oninput=()=>{o.value=o.value.replace(/\D/g,'').slice(0,2)};
-  o.onchange=()=>set(o.value);
-  o.onfocus=()=>o.select();
-  o.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();o.blur()}};
-  d.get=()=>clamp(o.value);d.set=x=>{v=x;o.value=x};return d}
+  function wait(ms) {
+    return new Promise((resolve, reject) => {
+      waiters.push({ t: virtualClock + ms, resolve, reject });
+    });
+  }
 
-/* ---------- reparto ---------- */
-async function check(){S.ghost=[];sync();for(let k=0;k<S.n;k++){S.ghost.push({i:(S.start+k)%S.n,ok:k<S.basket});await wait(170)}await wait(800);const ok=S.basket>=S.n;S.ghost=null;return ok}
-async function give(i,first){S.basket--;S.have[i]++;snd('give');const p=P[i];pop(p.x,p.y-2,'+1');pop(D.x+12,D.y-6,'−1');bump(badges[i]);bump(cBadge);sync();if(first&&S.n>1)bubble(i,'¡Ya tengo uno!',1500);await wait(S.tGive)}
-async function deal(){
-  for(;;){await walkTo(C.x,C.y);bubble(-1,S.round?'¿Da para otra vuelta?':'¿Hay uno para cada persona?',2200);await wait(500);
-    const ok=await check();
-    if(!ok){bubble(-1,S.basket===0?'La cesta está vacía.':S.round?'No alcanza para otra vuelta.':'No alcanza ni para una vuelta.',2600);snd('no');await wait(1300);return}
-    bubble(-1,'¡Sí, da!',900);await wait(500);
-    for(let k=0;k<S.n;k++){const i=(S.start+k)%S.n,s=stand(i);await walkTo(s.x,s.y);await give(i,S.round===0&&k===0)}
-    await walkTo(C.x,C.y);S.round++;S.eq=true;snd('round');sync();
-    const w=S.have[0];bubble(S.start,S.n>1?`Ahora todos tenemos ${WORD[w]||w}`:`Ya tengo ${WORD[w]||w}`,S.tRound);
-    await wait(S.tRound);S.eq=false;sync()}}
-function celebrate(){const cols=['#e8435a','#ffd35a','#fff','#3d8bd9','#8a5cc2'];S.party={t0:clock,parts:Array.from({length:80},(_,k)=>({x:Math.random()*W,y:-Math.random()*80,vy:25+Math.random()*45,vx:(Math.random()-.5)*24,c:cols[k%5]}))};snd('win')}
-const nom=i=>NAMES[i];
+  function cancelAllWaiters() {
+    const pending = waiters;
+    waiters = [];
+    pending.forEach((w) => w.reject(CANCEL_SIGNAL));
+  }
 
-/* ---------- 1 · partida guiada: 21 y 5 ---------- */
-async function guiada(){
-  setup(21,5,0);S.tWalk=800;
-  await say('Lía','¡Hola! En mi cesta hay <b>21 caramelos</b> y aquí esperan <b>5 amigos</b>. Quiero que todas las personas reciban lo mismo.',[{l:'Repartir a partes iguales',v:1,p:1}]);
-  say('Lía','Miradme bien: le doy <b>uno</b> a cada persona, siempre en el mismo orden. Nadie recibe otro hasta que todos tienen el primero.');
-  await deal();
-  const c=await say('Lía','Queda <b>1 caramelo</b> en la cesta. <b>Si le doy este a alguien, ¿seguirán teniendo todos lo mismo?</b>',[{l:'Guardarlo en la cesta',v:'g'},{l:'Probar a dárselo a alguien',v:'p'}]);
-  if(c==='p'){
-    const who=await say('Lía','Vale, hagamos el experimento. ¿A quién se lo doy?',NAMES.slice(0,5).map((n,i)=>({l:n,v:i})));
-    let s=stand(who);await walkTo(s.x,s.y);await give(who,false);S.extra=who;sync();bubble(who,'¡Tengo cinco!',2200);await walkTo(C.x,C.y);
-    await say('Lía','<b>¿Qué ha cambiado?</b> Mira los contadores de cada persona.',[{l:'Devolver el caramelo a la cesta',v:1,p:1}]);
-    s=stand(who);await walkTo(s.x,s.y);S.have[who]--;S.basket++;S.extra=null;snd('drop');pop(P[who].x,P[who].y-2,'−1');bump(badges[who]);sync();await walkTo(C.x,C.y);
-    bubble(-1,'Otra vez todos igual.',1800)}
-  S.eq=true;sync();
-  await say('Lía','Cada persona tiene <b>4 caramelos</b>. Sobra <b>1</b>. A lo que sobra lo llamamos <b class="term">resto</b>.<small>El resto no es un error: es lo que queda en la cesta cuando no alcanza para una vuelta más sin romper la igualdad.</small>',[{l:'Seguir con los retos',v:1,p:1}]);
-  go('retos')}
+  async function runSequence(fn) {
+    const token = ++state.runToken;
+    cancelAllWaiters();
+    state.busy = true;
+    syncHUD();
+    try {
+      await fn();
+    } catch (err) {
+      if (err !== CANCEL_SIGNAL) console.error(err);
+    } finally {
+      if (token === state.runToken) {
+        state.busy = false;
+        syncHUD();
+      }
+    }
+  }
 
-/* ---------- 2 · retos: 21 → 25 ---------- */
-async function retos(){
-  setup(21,5,0);S.have.fill(4);S.basket=1;S.round=4;S.tWalk=650;sync();
-  for(const t of [22,23,24,25]){
-    await say('Lía',`Las mismas 5 personas ya tienen 4 cada una y en la cesta hay ${S.basket}. Llega <b>un caramelo más</b>: ahora hay <b>${t}</b> en total.`,[{l:'Echarlo a la cesta',v:1,p:1}]);
-    S.fall={t0:clock};await wait(500);S.fall=null;S.basket++;S.total++;snd('drop');bump(cBadge);sync();
-    const a=stepper('Para cada persona',0,0,40),b=stepper('Lo que queda en la cesta',0,0,40),box=el('dextra');box.append(a,b);
-    const pr=await say('Lía','<b>¿Cuántos tendrá cada persona? ¿Cuántos quedarán en la cesta?</b> Predice y luego comprueba.',[{l:'Comprobar',v:()=>[a.get(),b.get()],p:1}],box);
-    say('Lía','Comprobamos…');await deal();
-    const each=S.have[0],left=S.basket,hit=pr[0]===each&&pr[1]===left;
-    const fb=hit?'Tu predicción coincide con la escena.':`Tú dijiste ${pr[0]} para cada persona y ${pr[1]} en la cesta. Compáralo con los contadores.`;
-    let msg;if(left===0){celebrate();msg=`¡Los 5 de la cesta dieron para <b>una vuelta más</b>! Ahora todos tenemos <b>${each}</b> y no sobra ninguno.`}
-    else msg=`Cada persona sigue teniendo <b>${each}</b>. En la cesta quedan <b>${left}</b>: ese es el resto. Con ${left} no hay uno para cada una de las 5 personas.`;
-    await say('Lía',`${msg}<small>${fb}</small>`,[{l:t<25?'Otro caramelo más':'Ir al modo libre',v:1,p:1}])}
-  go('libre')}
+  /* =========================================================================
+   * 3. MOTOR DE SONIDO (WebAudio sintetizado, sin archivos externos)
+   * ========================================================================= */
+  let audioCtx = null;
+  function playSound(kind) {
+    if (!state.sound) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const notes = {
+        give: [[988, 0.05]],
+        round: [[523, 0.08], [659, 0.08], [784, 0.16]],
+        win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]],
+        drop: [[440, 0.04], [700, 0.07]],
+        no: [[330, 0.1], [247, 0.2]],
+      }[kind];
+      if (!notes) return;
+      let t = audioCtx.currentTime;
+      for (const [freq, dur] of notes) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+        t += dur;
+      }
+    } catch (_) {}
+  }
 
-/* ---------- 3 · modo libre y reto de transferencia ---------- */
-const fC=stepper('Caramelos',21,0,40,()=>run(libreSetup)),fP=stepper('Personas',5,1,8,()=>{fillStart();run(libreSetup)});
-$('fC').append(fC);$('fP').append(fP);
-const fS=$('fS');function fillStart(){const v=Math.min(+fS.value||0,fP.get()-1);fS.innerHTML=NAMES.slice(0,fP.get()).map((n,i)=>`<option value="${i}">${n}</option>`).join('');fS.value=v}
-fillStart();fS.onchange=()=>run(libreSetup);
-async function libreSetup(){S.tWalk=600;setup(fC.get(),fP.get(),+fS.value);
-  await say('Lía',`Hay <b>${S.total}</b> caramelos y <b>${S.n}</b> ${S.n>1?'personas':'persona'}. Empiezo por ${nom(S.start)}. Cambia los números abajo y pulsa «Repartir a partes iguales».`)}
-function resultado(){const e=S.have[0],l=S.basket;
-  if(e===0)return`<b>Nadie recibe ninguno</b>: con ${l} no hay uno para cada una de las ${S.n} personas. ${l===1?'El caramelo se queda en la cesta: es el resto.':`Los ${l} se quedan en la cesta: son el resto.`}`;
-  return`Cada persona tiene <b>${e}</b>. En la cesta ${l===1?'queda':'quedan'} <b>${l}</b>.`+(l?` Ese es el resto: no damos una vuelta más porque no hay uno para cada persona.`:' No sobra ninguno.')}
-async function libreDeal(){setup(fC.get(),fP.get(),+fS.value);
-  if(S.total===0){await say('Lía',`La cesta está vacía. Cada persona tiene <b>0</b> y no queda nada en la cesta: no hay vueltas que dar.`);return}
-  say('Lía',`Repartimos ${S.total} caramelos entre ${S.n} ${S.n>1?'personas':'persona'}, empezando por ${nom(S.start)}.`);
-  await deal();if(S.basket===0)celebrate();await say('Lía',resultado())}
-async function transfer(){fC.set(3);fP.set(5);fillStart();fS.value=0;setup(3,5,0);
-  const v=await say('Lía','Hay <b>3 caramelos</b> y <b>5 personas</b>. Si todos deben recibir lo mismo y los caramelos no se pueden partir, <b>¿cuántos recibe cada uno?</b>',[{l:'Ninguno',v:0},{l:'Uno',v:1},{l:'Unos uno y otros nada',v:2}]);
-  say('Lía','Vamos a comprobarlo…');await deal();
-  const fb=v===0?'Lo habías visto venir.':v===1?'Para dar uno a cada persona harían falta 5 en la cesta.':'Así unos tendrían uno y otros nada: ya no todos tendrían lo mismo.';
-  await say('Lía',`${resultado()}<small>${fb}</small>`)}
-$('fGo').onclick=()=>run(libreDeal);$('fT').onclick=()=>run(transfer);
+  /* =========================================================================
+   * 4. ARTE PIXEL PROCEDURAL (Placita, personajes, caramelos y bolsas de 5)
+   * ========================================================================= */
+  function createRng(seed) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
 
-/* ---------- navegación y controles ---------- */
-const STAGES={guiada,retos,libre:libreSetup};
-function go(s){S.stage=s;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.s===s));$('free').hidden=s!=='libre';run(STAGES[s])}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.s));
-$('bPause').onclick=e=>{S.paused=!S.paused;e.currentTarget.setAttribute('aria-pressed',S.paused);e.currentTarget.textContent=S.paused?'Seguir':'Pausa';sync()};
-$('bFast').onclick=e=>{S.speed=S.speed===1?3:1;e.currentTarget.setAttribute('aria-pressed',S.speed>1)};
-$('bReset').onclick=()=>{if(S.paused)$('bPause').click();go(S.stage)};
-$('bSnd').onclick=e=>{S.sound=!S.sound;e.currentTarget.setAttribute('aria-pressed',S.sound)};
-go('guiada');requestAnimationFrame(frame);
-}
+  function fillDisc(cx, cy, r, color, targetCtx) {
+    targetCtx.fillStyle = color;
+    for (let y = -r; y <= r; y++) {
+      const w = Math.floor(Math.sqrt(r * r - y * y));
+      targetCtx.fillRect(cx - w, cy + y, 2 * w + 1, 1);
+    }
+  }
+
+  const PLAZA_BG = (() => {
+    const off = document.createElement('canvas');
+    off.width = CANVAS_W;
+    off.height = CANVAS_H;
+    const g = off.getContext('2d');
+    const rand = createRng(7);
+
+    g.fillStyle = '#6fb85a';
+    g.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    for (let i = 0; i < 600; i++) {
+      g.fillStyle = rand() < 0.5 ? '#5ea64c' : '#86cc6c';
+      g.fillRect((rand() * CANVAS_W) | 0, (rand() * CANVAS_H) | 0, 1, 2);
+    }
+
+    const stones = ['#ecd09a', '#e8c88e', '#f0d6a4', '#e4c387', '#eccd94', '#f2dbab', '#e6c58c'];
+    for (let y = 0; y < CANVAS_H; y++) {
+      for (let x = 0; x < CANVAS_W; x++) {
+        const d = ((x - CENTER.x) / 122) ** 2 + ((y - CENTER.y) / 94) ** 2;
+        if (d > 1) continue;
+        const row = Math.floor(y / 5);
+        const offset = row % 2 ? 3 : 0;
+        const cell = Math.floor((x + offset) / 6);
+        const mortar = y % 5 === 0 || (x + offset) % 6 === 0;
+        let col = mortar ? '#d3ad76' : stones[(cell * 73 + row * 151) % 7];
+        if (d > 0.88) col = mortar ? '#9c7a4f' : '#b8935f';
+        const ring = ((x - CENTER.x) / 40) ** 2 + ((y - CENTER.y) / 28) ** 2;
+        if (ring > 0.82 && ring < 1) col = (x + y) % 4 < 2 ? '#c9875a' : '#b0704a';
+        g.fillStyle = col;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+
+    const drawTree = (x, y) => {
+      g.fillStyle = 'rgba(0,0,0,0.2)';
+      g.fillRect(x - 9, y + 9, 18, 4);
+      g.fillStyle = '#7a4a2a';
+      g.fillRect(x - 2, y + 2, 4, 9);
+      fillDisc(x, y, 10, '#2f7a3a', g);
+      fillDisc(x - 2, y - 2, 7, '#3f9a48', g);
+      fillDisc(x - 4, y - 4, 3, '#5cb85e', g);
+    };
+    drawTree(14, 14);
+    drawTree(CANVAS_W - 14, 16);
+    drawTree(10, CANVAS_H - 18);
+    drawTree(CANVAS_W - 12, CANVAS_H - 16);
+
+    for (let i = 0; i < 14; i++) {
+      const x = rand() < 0.5 ? rand() * 30 + 4 : CANVAS_W - 34 + rand() * 30;
+      const y = 50 + rand() * 100;
+      g.fillStyle = ['#ffd35a', '#fff', '#e8435a'][i % 3];
+      g.fillRect(x | 0, y | 0, 2, 2);
+    }
+    return off;
+  })();
+
+  const PERSON_MAP = [
+    '...kkkkkk...',
+    '..khhhhhhk..',
+    '.khhhhhhhhk.',
+    '.khsssssshk.',
+    '.kskssssksk.',
+    '.kssssssssk.',
+    '..kssmmssk..',
+    '...kkkkkk...',
+    '..kcccccck..',
+    '.kcccccccck.',
+    '.skcccccks..',
+    '..kppppppk..',
+    '..kpk..kpk..',
+    '..kk....kk..',
+  ];
+
+  function createPersonSprite(hair, shirt) {
+    const off = document.createElement('canvas');
+    off.width = 12;
+    off.height = 14;
+    const g = off.getContext('2d');
+    const pal = { k: '#2b1d2e', s: '#f2c39b', h: hair, c: shirt, p: '#4a4063', m: '#c0504d' };
+    PERSON_MAP.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (pal[ch]) {
+          g.fillStyle = pal[ch];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+    });
+    return off;
+  }
+
+  const FRIEND_SPRITES = FRIEND_NAMES.map((_, i) => createPersonSprite(HAIR_COLORS[i], SHIRT_COLORS[i]));
+  const DEALER_SPRITE = createPersonSprite('#e6b84a', '#3a7d44');
+
+  function drawCandy(x, y, alpha = 1) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#e8435a';
+    ctx.fillRect(x + 1, y, 3, 3);
+    ctx.fillStyle = '#ffd35a';
+    ctx.fillRect(x, y + 1, 1, 1);
+    ctx.fillRect(x + 4, y + 1, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 2, y + 1, 1, 1);
+    ctx.globalAlpha = 1;
+  }
+
+  /* Bolsa dorada que representa un grupo exacto de 5 caramelos (para cantidades > 10) */
+  function drawCandyBag5(x, y) {
+    ctx.fillStyle = '#2b1d2e';
+    ctx.fillRect(x, y, 5, 5);
+    ctx.fillStyle = '#ffd35a';
+    ctx.fillRect(x + 1, y + 1, 3, 3);
+    ctx.fillStyle = '#e8435a';
+    ctx.fillRect(x + 2, y + 2, 1, 1);
+    ctx.fillStyle = '#c9971e';
+    ctx.fillRect(x + 1, y, 3, 1);
+  }
+
+  function drawShadow(x, y) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(x - 5, y - 1, 10, 2);
+    ctx.fillRect(x - 4, y + 1, 8, 1);
+  }
+
+  /* =========================================================================
+   * 5. ESCENA, OVERLAYS Y RENDERIZADO
+   * ========================================================================= */
+  function standPoint(friendIdx) {
+    const p = friends[friendIdx];
+    const dx = CENTER.x - p.x;
+    const dy = CENTER.y - p.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return {
+      x: Math.round(p.x + (dx / len) * 30),
+      y: Math.round(p.y + (dy / len) * 30),
+    };
+  }
+
+  function getDealerPos() {
+    const anim = dealer.anim;
+    if (!anim) return { x: dealer.x, y: dealer.y, moving: false };
+    const t = Math.min(1, (virtualClock - anim.t0) / anim.d);
+    const ease = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+    return {
+      x: anim.x0 + (anim.x1 - anim.x0) * ease,
+      y: anim.y0 + (anim.y1 - anim.y0) * ease,
+      moving: t < 1,
+    };
+  }
+
+  async function walkDealerTo(x, y) {
+    const cur = getDealerPos();
+    const dist = Math.hypot(x - cur.x, y - cur.y);
+    if (dist < 1) return;
+    dealer.anim = {
+      x0: cur.x,
+      y0: cur.y,
+      x1: x,
+      y1: y,
+      t0: virtualClock,
+      d: Math.max(250, state.tWalk * Math.min(1.2, dist / 60)),
+    };
+    await wait(dealer.anim.d);
+    dealer.x = x;
+    dealer.y = y;
+    dealer.anim = null;
+  }
+
+  const toPct = (v, max) => `${(v / max) * 100}%`;
+  function makeDiv(cls, txt) {
+    const el = document.createElement('div');
+    el.className = cls;
+    if (txt != null) el.textContent = txt;
+    return el;
+  }
+
+  function layoutFriends() {
+    friends = [];
+    overlay.replaceChildren();
+    badges = [];
+    bubbles = [];
+
+    for (let i = 0; i < state.peopleCount; i++) {
+      const angle = -Math.PI / 2 + (i * 2 * Math.PI) / state.peopleCount;
+      friends.push({
+        x: Math.round(CENTER.x + RADIUS_X * Math.cos(angle)),
+        y: Math.round(CENTER.y + RADIUS_Y * Math.sin(angle)),
+      });
+    }
+
+    friends.forEach((p, i) => {
+      const badge = makeDiv('badge');
+      badge.innerHTML = `<span>${FRIEND_NAMES[i]}</span><b>0</b>`;
+      badge.style.left = toPct(p.x, CANVAS_W);
+      badge.style.top = toPct(p.y - 15, CANVAS_H);
+      overlay.append(badge);
+      badges.push(badge);
+
+      const bub = makeDiv('bub');
+      bub.hidden = true;
+      const isTop = p.y < 80;
+      if (isTop) bub.classList.add('dn');
+      bub.style.left = `clamp(18%, ${toPct(p.x, CANVAS_W)}, 82%)`;
+      bub.style.top = toPct(isTop ? p.y + 14 : p.y - 15, CANVAS_H);
+      overlay.append(bub);
+      bubbles.push(bub);
+    });
+
+    basketBadge = makeDiv('badge cesta');
+    overlay.append(basketBadge);
+
+    dealerBubble = makeDiv('bub dl');
+    dealerBubble.hidden = true;
+    overlay.append(dealerBubble);
+  }
+
+  function showBubble(idx, text, ms = 1800) {
+    const target = idx < 0 ? dealerBubble : bubbles[idx];
+    if (!target) return;
+    target.textContent = text;
+    target.hidden = false;
+    target._until = virtualClock + ms;
+  }
+
+  function bumpBadge(el) {
+    if (!el) return;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 180);
+  }
+
+  function spawnPop(x, y, text) {
+    const el = makeDiv('pop', text);
+    el.style.left = toPct(x, CANVAS_W);
+    el.style.top = toPct(y, CANVAS_H);
+    overlay.append(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  function drawScene(dt) {
+    ctx.drawImage(PLAZA_BG, 0, 0);
+    const dPos = getDealerPos();
+    const isParty = state.party && virtualClock - state.party.t0 < 3200;
+
+    // Mesas y caramelos de cada persona (si > 10, agrupa en bolsas de 5 + sueltos)
+    friends.forEach((p, i) => {
+      const count = state.have[i] || 0;
+      ctx.fillStyle = state.extraFriend === i ? '#ffd35a' : 'rgba(255, 250, 240, 0.8)';
+      ctx.fillRect(p.x - 13, p.y + 3, 27, 11);
+      ctx.fillStyle = '#2b1d2e';
+      ctx.fillRect(p.x - 13, p.y + 14, 27, 1);
+
+      if (count <= 10) {
+        for (let k = 0; k < count; k++) {
+          drawCandy(p.x - 12 + (k % 5) * 5, p.y + 4 + Math.floor(k / 5) * 4);
+        }
+      } else {
+        const bags = Math.floor(count / 5);
+        const singles = count % 5;
+        for (let b = 0; b < Math.min(bags, 4); b++) {
+          drawCandyBag5(p.x - 12 + b * 6, p.y + 4);
+        }
+        if (bags > 4) {
+          for (let b = 4; b < Math.min(bags, 8); b++) {
+            drawCandyBag5(p.x - 12 + (b - 4) * 6, p.y + 9);
+          }
+        }
+        for (let s = 0; s < singles; s++) {
+          drawCandy(p.x - 12 + s * 5, p.y + 10);
+        }
+      }
+    });
+
+    // Comprobación visual de si alcanza para otra vuelta
+    if (state.ghostCheck) {
+      for (const q of state.ghostCheck) {
+        const s = standPoint(q.i);
+        if (q.ok) {
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.fillRect(s.x - 4, s.y - 3, 9, 5);
+          drawCandy(s.x - 2, s.y - 2);
+        } else {
+          ctx.fillStyle = '#2b1d2e';
+          for (let x = -4; x < 5; x += 2) {
+            ctx.fillRect(s.x + x, s.y - 3, 1, 1);
+            ctx.fillRect(s.x + x, s.y + 1, 1, 1);
+          }
+          ctx.fillRect(s.x - 4, s.y - 1, 1, 1);
+          ctx.fillRect(s.x + 4, s.y - 1, 1, 1);
+        }
+      }
+    }
+
+    // Personajes ordenados por Y
+    const entities = friends.map((p, i) => ({
+      y: p.y,
+      draw: () => {
+        const jump = isParty ? -Math.round(3 * Math.abs(Math.sin(virtualClock / 140 + i))) : 0;
+        drawShadow(p.x, p.y);
+        ctx.drawImage(FRIEND_SPRITES[i], p.x - 6, p.y - 14 + jump);
+      },
+    }));
+
+    entities.push({
+      y: dPos.y,
+      draw: () => {
+        const x = Math.round(dPos.x);
+        const y = Math.round(dPos.y);
+        const bob = dPos.moving && Math.floor(virtualClock / 110) % 2 ? -1 : 0;
+        drawShadow(x, y);
+        ctx.drawImage(DEALER_SPRITE, x - 6, y - 14 + bob);
+        ctx.fillStyle = '#c99a2e';
+        ctx.fillRect(x - 7, y - 11 + bob, 14, 1);
+        ctx.fillStyle = '#7a4220';
+        ctx.fillRect(x - 6, y - 7 + bob, 12, 6);
+        ctx.fillStyle = '#9a5b2e';
+        ctx.fillRect(x - 5, y - 6 + bob, 10, 4);
+        ctx.fillStyle = '#c07a3e';
+        ctx.fillRect(x - 6, y - 7 + bob, 12, 1);
+        for (let k = 0; k < Math.min(state.basket, 6); k++) {
+          drawCandy(x - 6 + (k % 3) * 4, y - 10 - Math.floor(k / 3) * 2 + bob);
+        }
+      },
+    });
+
+    entities.sort((a, b) => a.y - b.y).forEach((e) => e.draw());
+
+    if (state.fallingCandy) {
+      const t = Math.min(1, (virtualClock - state.fallingCandy.t0) / 500);
+      drawCandy(Math.round(dPos.x - 2), Math.round(dPos.y - 70 + t * 58));
+    }
+
+    if (isParty) {
+      for (const p of state.party.parts) {
+        if (!state.paused) {
+          p.y += (p.vy * dt * state.speed) / 1000;
+          p.x += (p.vx * dt * state.speed) / 1000;
+        }
+        ctx.fillStyle = p.c;
+        ctx.fillRect(p.x | 0, p.y | 0, 2, 2);
+      }
+    } else {
+      state.party = null;
+    }
+
+    if (basketBadge) {
+      basketBadge.style.left = toPct(dPos.x + 8, CANVAS_W);
+      basketBadge.style.top = toPct(dPos.y - 4, CANVAS_H);
+    }
+    if (dealerBubble) {
+      dealerBubble.style.left = `clamp(18%, ${toPct(dPos.x, CANVAS_W)}, 82%)`;
+      dealerBubble.style.top = toPct(dPos.y - 17, CANVAS_H);
+    }
+
+    [...bubbles, dealerBubble].forEach((u) => {
+      if (u && !u.hidden && virtualClock > u._until) u.hidden = true;
+    });
+  }
+
+  function frameLoop(now) {
+    const dt = Math.min(50, now - (lastFrameTime || now));
+    lastFrameTime = now;
+    if (!state.paused) virtualClock += dt * state.speed;
+    for (let k = waiters.length - 1; k >= 0; k--) {
+      if (waiters[k].t <= virtualClock) {
+        const w = waiters.splice(k, 1)[0];
+        w.resolve();
+      }
+    }
+    drawScene(dt);
+    requestAnimationFrame(frameLoop);
+  }
+
+  /* =========================================================================
+   * 6. HUD, PUENTE MATEMÁTICO Y DIÁLOGO RPG
+   * ========================================================================= */
+  function syncHUD() {
+    badges.forEach((b, i) => {
+      b.querySelector('b').textContent = state.have[i];
+      b.classList.toggle('eq', state.highlightEqual);
+      b.classList.toggle('diff', state.extraFriend === i);
+      b.setAttribute('aria-label', `${FRIEND_NAMES[i]}: ${state.have[i]} caramelos`);
+    });
+    if (basketBadge) basketBadge.textContent = `Cesta ${state.basket}`;
+
+    $('hC').textContent = state.basket;
+    $('hP').textContent = state.peopleCount;
+    $('hV').textContent = state.round;
+    const allEqual = state.have.every((v) => v === state.have[0]);
+    $('hE').textContent = allEqual ? '= Todos tienen lo mismo' : '≠ No todos tienen lo mismo';
+    $('pz').hidden = !state.paused;
+
+    const mathBar = $('mathBar');
+    mathBar.hidden = !state.showMath;
+    if (state.showMath) {
+      const each = state.have[0] || 0;
+      const done = state.basket < state.peopleCount && allEqual;
+      $('mathEq').textContent = `${state.total} = ${state.peopleCount} × ${each} + ${state.basket}`;
+      $('mathTags').innerHTML = done
+        ? `<span>Total: ${state.total}</span><span>Personas: ${state.peopleCount}</span><span>Para cada una: ${each}</span><span>Resto: ${state.basket}</span>`
+        : `<span>Repartiendo… (${state.peopleCount} × ${each} repartidos, ${state.basket} en la cesta)</span>`;
+    }
+  }
+
+  function resetScene(total, peopleCount, startIndex = 0) {
+    state.total = total;
+    state.basket = total;
+    state.peopleCount = peopleCount;
+    state.startIndex = Math.min(startIndex, peopleCount - 1);
+    state.have = Array(peopleCount).fill(0);
+    state.round = 0;
+    state.extraFriend = null;
+    state.ghostCheck = null;
+    state.highlightEqual = false;
+    state.party = null;
+    state.fallingCandy = null;
+    dealer.x = CENTER.x;
+    dealer.y = CENTER.y;
+    dealer.anim = null;
+    layoutFriends();
+    syncHUD();
+  }
+
+  function say(speaker, html, buttons = [], extraNode = null) {
+    $('dN').textContent = speaker;
+    $('dT').innerHTML = html;
+    $('dX').replaceChildren();
+    if (extraNode) $('dX').append(extraNode);
+    const btnBox = $('dB');
+    btnBox.replaceChildren();
+    if (!buttons.length) return Promise.resolve();
+
+    return new Promise((resolve, reject) => {
+      const w = { t: Infinity, resolve, reject };
+      waiters.push(w);
+      buttons.forEach((b) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = b.primary ? 'btn pri' : 'btn';
+        el.textContent = b.label;
+        el.onclick = () => {
+          const idx = waiters.indexOf(w);
+          if (idx < 0) return;
+          waiters.splice(idx, 1);
+          btnBox.replaceChildren();
+          resolve(typeof b.value === 'function' ? b.value() : b.value);
+        };
+        btnBox.append(el);
+      });
+    });
+  }
+
+  let stepperSeq = 0;
+  function createStepper(label, initialVal, min, max, onChange) {
+    const wrap = makeDiv('step');
+    const id = `st${++stepperSeq}`;
+    let val = initialVal;
+    wrap.innerHTML = `<label for="${id}">${label}</label><button type="button" aria-label="Menos">−</button><input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${val}"><button type="button" aria-label="Más">+</button>`;
+    const input = wrap.querySelector('input');
+    const [minusBtn, plusBtn] = wrap.querySelectorAll('button');
+    const clamp = (raw) => {
+      const n = parseInt(raw, 10);
+      return Number.isNaN(n) ? val : Math.max(min, Math.min(max, n));
+    };
+    const set = (next) => {
+      val = clamp(next);
+      input.value = val;
+      if (onChange) onChange(val);
+    };
+    minusBtn.onclick = () => set(val - 1);
+    plusBtn.onclick = () => set(val + 1);
+    input.oninput = () => { input.value = input.value.replace(/\D/g, '').slice(0, 2); };
+    input.onchange = () => set(input.value);
+    input.onfocus = () => input.select();
+    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
+    wrap.get = () => clamp(input.value);
+    wrap.set = (next) => { val = next; input.value = next; };
+    return wrap;
+  }
+
+  /* =========================================================================
+   * 7. MECÁNICA DE REPARTO (CON MODO OPCIONAL "VUELTA A VUELTA")
+   * ========================================================================= */
+  async function visualCheckRound() {
+    state.ghostCheck = [];
+    syncHUD();
+    for (let k = 0; k < state.peopleCount; k++) {
+      state.ghostCheck.push({ i: (state.startIndex + k) % state.peopleCount, ok: k < state.basket });
+      await wait(170);
+    }
+    await wait(750);
+    const canDeal = state.basket >= state.peopleCount;
+    state.ghostCheck = null;
+    return canDeal;
+  }
+
+  async function giveCandyTo(friendIdx, announceFirst) {
+    state.basket--;
+    state.have[friendIdx]++;
+    playSound('give');
+    const p = friends[friendIdx];
+    spawnPop(p.x, p.y - 2, '+1');
+    spawnPop(dealer.x + 12, dealer.y - 6, '−1');
+    bumpBadge(badges[friendIdx]);
+    bumpBadge(basketBadge);
+    syncHUD();
+    if (announceFirst && state.peopleCount > 1) showBubble(friendIdx, '¡Ya tengo uno!', 1500);
+    await wait(state.tGive);
+  }
+
+  async function dealAllRounds() {
+    for (;;) {
+      await walkDealerTo(CENTER.x, CENTER.y);
+
+      if (state.askEachRound) {
+        const promptTxt = state.basket === 0
+          ? 'La cesta está vacía (<b>0 caramelos</b>). ¿Da para otra vuelta?'
+          : `Quedan <b>${state.basket}</b> ${state.basket === 1 ? 'caramelo' : 'caramelos'} en la cesta y hay <b>${state.peopleCount}</b> ${state.peopleCount === 1 ? 'persona' : 'personas'}. <b>¿Da para una vuelta más?</b>`;
+        const guess = await say('Lía', promptTxt, [
+          { label: 'Sí, dar otra vuelta', value: true, primary: true },
+          { label: 'No, paramos aquí', value: false },
+        ]);
+        const actuallyCan = state.basket >= state.peopleCount;
+        const feedback = guess === actuallyCan
+          ? (actuallyCan ? '¡Exacto! Hay al menos uno para cada persona. Vamos a comprobarlo…' : '¡Muy bien visto! No alcanza para todos. Vamos a comprobarlo…')
+          : (actuallyCan ? '¡Mira bien! Todavía alcanzan para dar uno a cada persona. Comprobamos…' : 'Vamos a comprobar si alcanza para todos…');
+        say('Lía', feedback);
+      } else {
+        showBubble(-1, state.round ? '¿Da para otra vuelta?' : '¿Hay uno para cada persona?', 2200);
+        await wait(480);
+      }
+
+      const ok = await visualCheckRound();
+      if (!ok) {
+        const msg = state.basket === 0
+          ? 'La cesta está vacía.'
+          : state.round
+            ? 'No alcanza para otra vuelta.'
+            : 'No alcanza ni para una vuelta.';
+        showBubble(-1, msg, 2400);
+        playSound('no');
+        await wait(1200);
+        syncHUD();
+        return;
+      }
+
+      showBubble(-1, '¡Sí, da!', 900);
+      await wait(450);
+
+      for (let k = 0; k < state.peopleCount; k++) {
+        const i = (state.startIndex + k) % state.peopleCount;
+        const target = standPoint(i);
+        await walkDealerTo(target.x, target.y);
+        await giveCandyTo(i, state.round === 0 && k === 0);
+      }
+
+      await walkDealerTo(CENTER.x, CENTER.y);
+      state.round++;
+      state.highlightEqual = true;
+      playSound('round');
+      syncHUD();
+
+      const each = state.have[0];
+      const word = NUMBER_WORDS[each] || each;
+      showBubble(
+        state.startIndex,
+        state.peopleCount > 1 ? `Ahora todos tenemos ${word}` : `Ya tengo ${word}`,
+        state.tRound
+      );
+      await wait(state.tRound);
+      state.highlightEqual = false;
+      syncHUD();
+    }
+  }
+
+  function celebrate() {
+    const palette = ['#e8435a', '#ffd35a', '#ffffff', '#3d8bd9', '#8a5cc2'];
+    state.party = {
+      t0: virtualClock,
+      parts: Array.from({ length: 80 }, (_, k) => ({
+        x: Math.random() * CANVAS_W,
+        y: -Math.random() * 80,
+        vy: 25 + Math.random() * 45,
+        vx: (Math.random() - 0.5) * 24,
+        c: palette[k % palette.length],
+      })),
+    };
+    playSound('win');
+  }
+
+  /* =========================================================================
+   * 8. ETAPAS DIDÁCTICAS (1. Guiada · 2. Retos · 3. Modo libre)
+   * ========================================================================= */
+  async function stageGuiada() {
+    resetScene(21, 5, 0);
+    state.tWalk = 780;
+
+    await say(
+      'Lía',
+      '¡Hola! En mi cesta hay <b>21 caramelos</b> y aquí esperan <b>5 amigos</b>. Quiero que todas las personas reciban lo mismo.',
+      [{ label: 'Repartir a partes iguales', value: 1, primary: true }]
+    );
+
+    say('Lía', 'Miradme bien: le doy <b>uno</b> a cada persona, siempre en el mismo orden. Nadie recibe otro hasta que todos tienen el primero.');
+    await dealAllRounds();
+
+    const choice = await say(
+      'Lía',
+      'Queda <b>1 caramelo</b> en la cesta. <b>Si le doy este a alguien, ¿seguirán teniendo todos lo mismo?</b>',
+      [
+        { label: 'Guardarlo en la cesta', value: 'keep' },
+        { label: 'Probar a dárselo a alguien', value: 'try' },
+      ]
+    );
+
+    if (choice === 'try') {
+      const who = await say(
+        'Lía',
+        'Vale, hagamos el experimento. ¿A quién se lo doy?',
+        FRIEND_NAMES.slice(0, 5).map((name, i) => ({ label: name, value: i }))
+      );
+      let s = standPoint(who);
+      await walkDealerTo(s.x, s.y);
+      await giveCandyTo(who, false);
+      state.extraFriend = who;
+      syncHUD();
+      showBubble(who, '¡Tengo cinco!', 2200);
+      await walkDealerTo(CENTER.x, CENTER.y);
+
+      await say(
+        'Lía',
+        '<b>¿Qué ha cambiado?</b> Mira los contadores de cada persona.',
+        [{ label: 'Devolver el caramelo a la cesta', value: 1, primary: true }]
+      );
+
+      s = standPoint(who);
+      await walkDealerTo(s.x, s.y);
+      state.have[who]--;
+      state.basket++;
+      state.extraFriend = null;
+      playSound('drop');
+      spawnPop(friends[who].x, friends[who].y - 2, '−1');
+      bumpBadge(badges[who]);
+      syncHUD();
+      await walkDealerTo(CENTER.x, CENTER.y);
+      showBubble(-1, 'Otra vez todos igual.', 1800);
+    }
+
+    state.highlightEqual = true;
+    syncHUD();
+    await say(
+      'Lía',
+      'Cada persona tiene <b>4 caramelos</b>. Sobra <b>1</b>. A lo que sobra lo llamamos <b class="term">resto</b>.<small>El resto no es un error: es lo que queda en la cesta cuando no alcanza para una vuelta más sin romper la igualdad.</small>',
+      [{ label: 'Seguir con los retos', value: 1, primary: true }]
+    );
+    goToStage('retos');
+  }
+
+  async function stageRetos() {
+    resetScene(21, 5, 0);
+    state.have.fill(4);
+    state.basket = 1;
+    state.round = 4;
+    state.tWalk = 640;
+    syncHUD();
+
+    for (const total of [22, 23, 24, 25]) {
+      await say(
+        'Lía',
+        `Las mismas 5 personas ya tienen 4 cada una y en la cesta hay ${state.basket}. Llega <b>un caramelo más</b>: ahora hay <b>${total}</b> en total.`,
+        [{ label: 'Echarlo a la cesta', value: 1, primary: true }]
+      );
+      state.fallingCandy = { t0: virtualClock };
+      await wait(500);
+      state.fallingCandy = null;
+      state.basket++;
+      state.total++;
+      playSound('drop');
+      bumpBadge(basketBadge);
+      syncHUD();
+
+      const eachStep = createStepper('Para cada persona', 0, 0, 40);
+      const leftStep = createStepper('Lo que queda en la cesta', 0, 0, 40);
+      const box = makeDiv('dextra');
+      box.append(eachStep, leftStep);
+
+      const pred = await say(
+        'Lía',
+        '<b>¿Cuántos tendrá cada persona? ¿Cuántos quedarán en la cesta?</b> Predice y luego comprueba.',
+        [{ label: 'Comprobar', value: () => [eachStep.get(), leftStep.get()], primary: true }],
+        box
+      );
+
+      say('Lía', 'Comprobamos…');
+      await dealAllRounds();
+
+      const each = state.have[0];
+      const left = state.basket;
+      const isHit = pred[0] === each && pred[1] === left;
+      const fb = isHit
+        ? 'Tu predicción coincide con la escena.'
+        : `Tú dijiste ${pred[0]} para cada persona y ${pred[1]} en la cesta. Compáralo con los contadores.`;
+
+      let msg;
+      if (left === 0) {
+        celebrate();
+        msg = `¡Los 5 de la cesta dieron para <b>una vuelta más</b>! Ahora todos tenemos <b>${each}</b> y no sobra ninguno.`;
+      } else {
+        msg = `Cada persona sigue teniendo <b>${each}</b>. En la cesta quedan <b>${left}</b>: ese es el resto. Con ${left} no hay uno para cada una de las 5 personas.`;
+      }
+
+      await say('Lía', `${msg}<small>${fb}</small>`, [
+        { label: total < 25 ? 'Otro caramelo más' : 'Ir al modo libre', value: 1, primary: true },
+      ]);
+    }
+
+    goToStage('libre');
+  }
+
+  /* Modo libre */
+  const freeCandies = createStepper('Caramelos (0 a 40)', 21, 0, 40, () => runSequence(stageLibreSetup));
+  const freePeople = createStepper('Personas (1 a 8)', 5, 1, 8, () => {
+    fillStartOptions();
+    runSequence(stageLibreSetup);
+  });
+  $('fC').append(freeCandies);
+  $('fP').append(freePeople);
+
+  const startSelect = $('fS');
+  function fillStartOptions() {
+    const cur = Math.min(+startSelect.value || 0, freePeople.get() - 1);
+    startSelect.innerHTML = FRIEND_NAMES.slice(0, freePeople.get())
+      .map((name, i) => `<option value="${i}">${name}</option>`)
+      .join('');
+    startSelect.value = cur;
+  }
+  fillStartOptions();
+  startSelect.onchange = () => runSequence(stageLibreSetup);
+
+  function formatResultText() {
+    const each = state.have[0];
+    const left = state.basket;
+    if (each === 0) {
+      const leftText = left === 1
+        ? 'El caramelo se queda en la cesta: es el resto.'
+        : `Los ${left} se quedan en la cesta: son el resto.`;
+      return `<b>Nadie recibe ninguno</b>: con ${left} no hay uno para cada una de las ${state.peopleCount} personas. ${leftText}`;
+    }
+    const restText = left
+      ? ' Ese es el resto: no damos una vuelta más porque no hay uno para cada persona.'
+      : ' No sobra ninguno.';
+    return `Cada persona tiene <b>${each}</b>. En la cesta ${left === 1 ? 'queda' : 'quedan'} <b>${left}</b>.${restText}`;
+  }
+
+  async function stageLibreSetup() {
+    state.tWalk = 580;
+    resetScene(freeCandies.get(), freePeople.get(), +startSelect.value);
+    await say(
+      'Lía',
+      `Hay <b>${state.total}</b> caramelos y <b>${state.peopleCount}</b> ${state.peopleCount > 1 ? 'personas' : 'persona'}. Empiezo por ${FRIEND_NAMES[state.startIndex]}. Ajusta los números y pulsa «Repartir a partes iguales».`
+    );
+  }
+
+  async function stageLibreDeal() {
+    resetScene(freeCandies.get(), freePeople.get(), +startSelect.value);
+    if (state.total === 0) {
+      await say('Lía', 'La cesta está vacía. Cada persona tiene <b>0</b> y no queda nada en la cesta: no hay vueltas que dar.');
+      return;
+    }
+    say(
+      'Lía',
+      `Repartimos ${state.total} caramelos entre ${state.peopleCount} ${state.peopleCount > 1 ? 'personas' : 'persona'}, empezando por ${FRIEND_NAMES[state.startIndex]}.`
+    );
+    await dealAllRounds();
+    if (state.basket === 0) celebrate();
+    await say('Lía', formatResultText());
+  }
+
+  async function stageTransferChallenge() {
+    freeCandies.set(3);
+    freePeople.set(5);
+    fillStartOptions();
+    startSelect.value = 0;
+    resetScene(3, 5, 0);
+
+    const guess = await say(
+      'Lía',
+      'Hay <b>3 caramelos</b> y <b>5 personas</b>. Si todos deben recibir lo mismo y los caramelos no se pueden partir, <b>¿cuántos recibe cada uno?</b>',
+      [
+        { label: 'Ninguno', value: 0 },
+        { label: 'Uno', value: 1 },
+        { label: 'Unos uno y otros nada', value: 2 },
+      ]
+    );
+    say('Lía', 'Vamos a comprobarlo…');
+    await dealAllRounds();
+    const fb = guess === 0
+      ? 'Lo habías visto venir.'
+      : guess === 1
+        ? 'Para dar uno a cada persona harían falta 5 en la cesta.'
+        : 'Así unos tendrían uno y otros nada: ya no todos tendrían lo mismo.';
+    await say('Lía', `${formatResultText()}<small>${fb}</small>`);
+  }
+
+  $('fGo').onclick = () => runSequence(stageLibreDeal);
+  $('fT').onclick = () => runSequence(stageTransferChallenge);
+
+  /* =========================================================================
+   * 9. NAVEGACIÓN Y CONTROLES DEL HUD
+   * ========================================================================= */
+  const STAGES = {
+    guiada: stageGuiada,
+    retos: stageRetos,
+    libre: stageLibreSetup,
+  };
+
+  function goToStage(stageId) {
+    state.stage = stageId;
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.setAttribute('aria-selected', String(t.dataset.stage === stageId));
+    });
+    const isFree = stageId === 'libre';
+    $('freePanel').hidden = !isFree;
+    $('playGrid').classList.toggle('with-side', isFree);
+    runSequence(STAGES[stageId]);
+  }
+
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.onclick = () => goToStage(tab.dataset.stage);
+  });
+
+  $('bAsk').onclick = (e) => {
+    state.askEachRound = !state.askEachRound;
+    e.currentTarget.setAttribute('aria-pressed', String(state.askEachRound));
+    e.currentTarget.textContent = `Vuelta a vuelta: ${state.askEachRound ? 'SÍ' : 'NO'}`;
+  };
+
+  $('bMath').onclick = (e) => {
+    state.showMath = !state.showMath;
+    e.currentTarget.setAttribute('aria-pressed', String(state.showMath));
+    e.currentTarget.textContent = `Cuenta: ${state.showMath ? 'SÍ' : 'NO'}`;
+    syncHUD();
+  };
+
+  $('bPause').onclick = (e) => {
+    state.paused = !state.paused;
+    e.currentTarget.setAttribute('aria-pressed', String(state.paused));
+    e.currentTarget.textContent = state.paused ? 'Seguir' : 'Pausa';
+    syncHUD();
+  };
+
+  $('bFast').onclick = (e) => {
+    state.speed = state.speed === 1 ? 3 : 1;
+    e.currentTarget.setAttribute('aria-pressed', String(state.speed > 1));
+  };
+
+  $('bReset').onclick = () => {
+    if (state.paused) $('bPause').click();
+    goToStage(state.stage);
+  };
+
+  $('bSnd').onclick = (e) => {
+    state.sound = !state.sound;
+    e.currentTarget.setAttribute('aria-pressed', String(state.sound));
+  };
+
+  /* API de solo lectura para pruebas */
+  window.__UNO_PARA_CADA_UNO_API__ = Object.freeze({ computeFairShare });
+
+  goToStage('guiada');
+  requestAnimationFrame(frameLoop);
+})();
 </script>
 </body>
 </html>
