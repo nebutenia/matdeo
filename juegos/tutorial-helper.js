@@ -14,27 +14,45 @@
         position: fixed;
         inset: 0;
         background: rgba(8, 12, 20, 0.72);
-        z-index: 9998;
+        z-index: 9990;
+        animation: tutFade 0.18s ease-out;
+      }
+      @keyframes tutFade { from { opacity: 0; } to { opacity: 1; } }
+      .tut-highlight-el {
+        position: relative;
+        z-index: 9995 !important;
+        pointer-events: none !important;
+        outline: 4px solid #fde047 !important;
+        outline-offset: 4px;
+        border-radius: 10px;
+      }
+      .tut-modal-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        pointer-events: none;
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 16px;
-        animation: tutFade 0.18s ease-out;
       }
-      @keyframes tutFade { from { opacity: 0; } to { opacity: 1; } }
+      .tut-modal-layer.dock-bottom {
+        align-items: flex-end;
+      }
       .tut-card {
+        pointer-events: auto;
         width: 100%;
-        max-width: 480px;
+        max-width: 500px;
         background: #1e293b;
         color: #f8fafc;
         border: 3px solid #f59e0b;
         border-radius: 18px;
-        padding: 18px 20px;
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+        padding: 16px 20px;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
         font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
       }
       .tut-top {
         display: flex;
@@ -42,19 +60,19 @@
         gap: 12px;
       }
       .tut-avatar {
-        width: 52px;
-        height: 52px;
+        width: 48px;
+        height: 48px;
         border-radius: 14px;
         background: linear-gradient(135deg, #f59e0b, #d97706);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 28px;
+        font-size: 26px;
         flex-shrink: 0;
         box-shadow: 0 4px 0 rgba(0,0,0,0.3);
       }
       .tut-title {
-        font-size: 1.12rem;
+        font-size: 1.08rem;
         font-weight: 800;
         color: #fde68a;
         line-height: 1.2;
@@ -68,9 +86,9 @@
         background: #0f172a;
         border: 1px solid #334155;
         border-radius: 12px;
-        padding: 14px 16px;
-        font-size: 0.96rem;
-        line-height: 1.5;
+        padding: 12px 14px;
+        font-size: 0.94rem;
+        line-height: 1.48;
         color: #e2e8f0;
       }
       .tut-bubble strong { color: #fde047; }
@@ -115,13 +133,6 @@
         color: #1e1b18;
       }
       .tut-btn.primary:hover { background: #fbbf24; }
-      .tut-highlight-el {
-        position: relative;
-        z-index: 9999 !important;
-        outline: 4px solid #fde047 !important;
-        outline-offset: 4px;
-        border-radius: 10px;
-      }
     `;
     document.head.appendChild(style);
   }
@@ -130,6 +141,7 @@
     injectStyles();
     let idx = 0;
     let backdrop = null;
+    let modalLayer = null;
     let prevHighlighted = null;
 
     function clearHighlight() {
@@ -139,12 +151,15 @@
       }
     }
 
+    function onKeyDown(e) {
+      if (e.key === 'Escape') close();
+    }
+
     function close() {
       clearHighlight();
-      if (backdrop) {
-        backdrop.remove();
-        backdrop = null;
-      }
+      document.removeEventListener('keydown', onKeyDown);
+      if (backdrop) { backdrop.remove(); backdrop = null; }
+      if (modalLayer) { modalLayer.remove(); modalLayer = null; }
     }
 
     function renderStep() {
@@ -152,20 +167,23 @@
       const step = steps[idx];
       if (!step) return close();
 
+      let hasHighlight = false;
       if (step.highlight) {
         const target = document.querySelector(step.highlight);
         if (target) {
           target.classList.add('tut-highlight-el');
           prevHighlighted = target;
+          hasHighlight = true;
         }
       }
+      modalLayer.classList.toggle('dock-bottom', hasHighlight);
 
       const dotsHtml = steps
         .map((_, i) => `<span class="tut-dot ${i === idx ? 'active' : ''}"></span>`)
         .join('');
 
       const isLast = idx === steps.length - 1;
-      backdrop.innerHTML = `
+      modalLayer.innerHTML = `
         <div class="tut-card" role="dialog" aria-modal="true" aria-label="Tutorial de ${gameTitle}">
           <div class="tut-top">
             <div class="tut-avatar" aria-hidden="true">${step.icon || avatar}</div>
@@ -184,11 +202,11 @@
         </div>
       `;
 
-      backdrop.querySelector('#tutPrev').onclick = () => {
+      modalLayer.querySelector('#tutPrev').onclick = () => {
         if (idx > 0) { idx--; renderStep(); }
       };
-      backdrop.querySelector('#tutClose').onclick = close;
-      backdrop.querySelector('#tutNext').onclick = () => {
+      modalLayer.querySelector('#tutClose').onclick = close;
+      modalLayer.querySelector('#tutNext').onclick = () => {
         if (isLast) {
           close();
           if (typeof step.onFinish === 'function') step.onFinish();
@@ -204,8 +222,11 @@
       idx = 0;
       backdrop = document.createElement('div');
       backdrop.className = 'tut-backdrop';
-      backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
-      document.body.appendChild(backdrop);
+      backdrop.onclick = close;
+      modalLayer = document.createElement('div');
+      modalLayer.className = 'tut-modal-layer';
+      document.body.append(backdrop, modalLayer);
+      document.addEventListener('keydown', onKeyDown);
       renderStep();
     }
 
