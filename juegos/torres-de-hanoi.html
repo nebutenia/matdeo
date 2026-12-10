@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torres de Hanói — Discos de Colores</title>
+  <style>
+    :root {
+      --bg-deep: #1b130d;
+      --bg-card: #2a1e15;
+      --bg-panel: #38281c;
+      --border: #5c422e;
+      --text-main: #fdf5ea;
+      --text-muted: #d2baa0;
+      --gold: #facc15;
+      --win: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #3b281a 0%, var(--bg-deep) 74%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 14px 28px;
+    }
+
+    header { text-align: center; margin-bottom: 12px; max-width: 820px; }
+    h1 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); color: #fde68a; margin-bottom: 4px; }
+    .subtitle { color: var(--text-muted); font-size: 0.92rem; line-height: 1.4; }
+
+    .app { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+    .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    label { font-size: 0.84rem; color: var(--text-muted); font-weight: 600; }
+    select {
+      background: var(--bg-panel); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.86rem;
+    }
+    button {
+      font-family: inherit; cursor: pointer; border-radius: 8px; padding: 7px 12px;
+      font-size: 0.86rem; font-weight: 700; border: 1px solid transparent;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: #c2410c; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #9a3412; }
+    .btn-secondary { background: var(--bg-panel); color: var(--text-main); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #4a3525; }
+
+    .stats-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 10px;
+      text-align: center;
+    }
+    .stat-box {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 16px; min-width: 150px;
+    }
+    .stat-lbl { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+    .stat-val { font-size: 1.3rem; font-weight: 800; color: #fde68a; margin-top: 2px; }
+
+    .banner {
+      display: none; text-align: center; padding: 10px 14px; border-radius: 10px;
+      font-weight: 700; font-size: 0.96rem; background: rgba(74,222,128,0.16); border: 2px solid var(--win); color: #dcfce7;
+    }
+    .banner.warn { background: rgba(251,113,133,0.16); border-color: #fb7185; color: #ffe4e6; }
+    .banner.info { background: rgba(251,191,36,0.16); border-color: var(--gold); color: #fef3c7; }
+    .banner.visible { display: block; }
+
+    /* Escenario de las 3 torres */
+    .stage {
+      background: rgba(11, 9, 24, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 14px 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      min-height: 310px;
+      align-items: end;
+    }
+
+    .peg-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding: 10px 6px 6px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      position: relative;
+    }
+    .peg-col:hover { background: rgba(255, 255, 255, 0.05); }
+    .peg-col.selected {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: var(--gold);
+    }
+    .peg-col.goal-peg .peg-label { color: #4ade80; }
+
+    .peg-area {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      justify-content: flex-start;
+      padding-bottom: 4px;
+    }
+    .peg-rod {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 205px;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(90deg, #7c522d 0%, #c89b65 45%, #8f6036 100%);
+      border: 1px solid #4a2e16;
+      z-index: 1;
+    }
+
+    .disk {
+      position: relative;
+      z-index: 2;
+      height: 28px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      border: 2px solid rgba(40, 22, 8, 0.55);
+      box-shadow: 0 4px 0 rgba(25, 14, 6, 0.5), inset 0 3px 4px rgba(255, 248, 230, 0.32), inset 0 -3px 5px rgba(45, 24, 8, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fffdf7;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      transition: transform 0.16s ease;
+    }
+    .disk.lifted {
+      transform: translateY(-22px) scale(1.04);
+      outline: 3px solid #fde047;
+      outline-offset: 2px;
+    }
+
+    .peg-base {
+      width: 94%;
+      height: 18px;
+      border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0 8px, rgba(0,0,0,0.06) 8px 16px),
+        linear-gradient(180deg, #b5834b 0%, #7d5329 100%);
+      border: 2px solid #452912;
+      z-index: 2;
+    }
+    .peg-label {
+      margin-top: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗼 Torres de Hanói</h1>
+    <p class="subtitle">Mueve toda la torre de discos de colores hasta la <strong>Torre C (Meta)</strong>. ¡Nunca pongas un disco grande encima de uno más pequeño!</p>
+  </header>
+
+  <main class="app">
+    <section class="panel">
+      <div class="controls">
+        <div class="grp">
+          <label for="disksSelect">Nivel de dificultad:</label>
+          <select id="disksSelect">
+            <option value="3" selected>Fácil · 3 discos (7 pasos)</option>
+            <option value="4">Medio · 4 discos (15 pasos)</option>
+            <option value="5">Difícil · 5 discos (31 pasos)</option>
+            <option value="6">Experto · 6 discos (63 pasos)</option>
+            <option value="7">Maestro · 7 discos (127 pasos)</option>
+          </select>
+        </div>
+        <div class="grp">
+          <button id="newGameBtn" class="btn-primary">Reiniciar</button>
+          <button id="tutBtn" class="btn-secondary">📖 Cómo jugar</button>
+          <button id="demoBtn" class="btn-secondary">▶ Ver solución</button>
+          <button id="undoBtn" class="btn-secondary" disabled>↩ Deshacer</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel stats-bar">
+      <div class="stat-box">
+        <div class="stat-lbl">Movimientos</div>
+        <div class="stat-val" id="movesVal">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Mínimo posible</div>
+        <div class="stat-val" id="minVal">7</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Récord personal</div>
+        <div class="stat-val" id="bestVal">—</div>
+      </div>
+    </section>
+
+    <div id="banner" class="banner" role="alert"></div>
+
+    <section class="panel">
+      <div class="stage" id="stage" aria-label="Las tres torres de Hanói"></div>
+    </section>
+  </main>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      // Discos de madera barnizada pintada en tonos cálidos (rojo, amarillo, verde, madera natural y terracota)
+      const WOOD_GRAIN = 'repeating-linear-gradient(180deg, rgba(255,255,255,0.08) 0 2px, rgba(60,30,10,0.08) 2px 5px)';
+      const DISK_COLORS = [
+        `${WOOD_GRAIN}, linear-gradient(180deg, #e05246, #b32d22)`, // Rojo madera
+        `${WOOD_GRAIN}, linear-gradient(180deg, #f2c94c, #c99714)`, // Amarillo madera
+        `${WOOD_GRAIN}, linear-gradient(180deg, #52a858, #2f7334)`, // Verde madera
+        `${WOOD_GRAIN}, linear-gradient(180deg, #d4a36a, #9e6b35)`, // Madera natural
+        `${WOOD_GRAIN}, linear-gradient(180deg, #e07b39, #ad5119)`, // Naranja terracota
+        `${WOOD_GRAIN}, linear-gradient(180deg, #4b8f7a, #2c5e4e)`, // Verde bosque
+        `${WOOD_GRAIN}, linear-gradient(180deg, #c75b6b, #8f3140)`, // Granate madera
+      ];
+      const PEG_NAMES = ['Torre A (Inicio)', 'Torre B (Apoyo)', 'Torre C (Meta 🎯)'];
+
+      const state = {
+        numDisks: 3,
+        pegs: [[], [], []], // Cada torre guarda tamaños de abajo hacia arriba (ej. [3, 2, 1])
+        selectedPeg: null,
+        moves: 0,
+        history: [],
+        best: {},
+        won: false,
+        solving: false,
+      };
+
+      let audioCtx = null;
+      function playTone(freq, dur = 0.07, type = 'triangle', delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function showBanner(text, kind = 'win') {
+        const b = $('banner');
+        b.textContent = text;
+        b.className = 'banner visible' + (kind === 'warn' ? ' warn' : kind === 'info' ? ' info' : '');
+      }
+      function hideBanner() { $('banner').className = 'banner'; }
+
+      function startNewGame() {
+        state.solving = false;
+        state.numDisks = parseInt($('disksSelect').value, 10);
+        state.pegs = [[], [], []];
+        for (let d = state.numDisks; d >= 1; d--) state.pegs[0].push(d);
+        state.selectedPeg = null;
+        state.moves = 0;
+        state.history = [];
+        state.won = false;
+        hideBanner();
+        renderAll();
+      }
+
+      function moveDisk(from, to, fromDemo = false) {
+        if (state.pegs[from].length === 0) return false;
+        const disk = state.pegs[from][state.pegs[from].length - 1];
+        const topTarget = state.pegs[to][state.pegs[to].length - 1];
+        if (topTarget !== undefined && topTarget < disk) {
+          playTone(170, 0.14, 'sawtooth');
+          showBanner('⚠️ ¡Ups! No puedes poner un disco más grande encima de uno más pequeño.', 'warn');
+          return false;
+        }
+
+        state.history.push({ from, to });
+        state.pegs[from].pop();
+        state.pegs[to].push(disk);
+        state.moves++;
+        state.selectedPeg = null;
+        playTone(340 + (state.numDisks - disk) * 85, 0.07);
+        if (!fromDemo) hideBanner();
+
+        if (state.pegs[2].length === state.numDisks) {
+          state.won = true;
+          const minMoves = Math.pow(2, state.numDisks) - 1;
+          if (!fromDemo) {
+            if (!state.best[state.numDisks] || state.moves < state.best[state.numDisks]) {
+              state.best[state.numDisks] = state.moves;
+            }
+          }
+          [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.2, 'square', i * 0.09));
+          const extra = state.moves === minMoves ? ' ¡EN EL MÍNIMO PERFECTO!' : ` (el mínimo es ${minMoves})`;
+          showBanner(fromDemo ? `✅ Solución completada en ${state.moves} movimientos.` : `🏆 ¡Torre completada en ${state.moves} movimientos!${extra}`);
+        }
+
+        renderAll();
+        return true;
+      }
+
+      function handlePegClick(pegIdx) {
+        if (state.won || state.solving) return;
+        if (state.selectedPeg === null) {
+          if (state.pegs[pegIdx].length === 0) return;
+          state.selectedPeg = pegIdx;
+          playTone(460, 0.04);
+          renderAll();
+        } else if (state.selectedPeg === pegIdx) {
+          state.selectedPeg = null;
+          renderAll();
+        } else {
+          const ok = moveDisk(state.selectedPeg, pegIdx);
+          if (!ok) {
+            state.selectedPeg = null;
+            renderAll();
+          }
+        }
+      }
+
+      function undoMove() {
+        if (!state.history.length || state.solving) return;
+        const last = state.history.pop();
+        const disk = state.pegs[last.to].pop();
+        state.pegs[last.from].push(disk);
+        state.moves = Math.max(0, state.moves - 1);
+        state.won = false;
+        state.selectedPeg = null;
+        hideBanner();
+        renderAll();
+      }
+
+      async function runSolutionDemo() {
+        if (state.solving) return;
+        startNewGame();
+        state.solving = true;
+        const steps = [];
+        function hanoi(n, a, c, b) {
+          if (n === 0) return;
+          hanoi(n - 1, a, b, c);
+          steps.push([a, c]);
+          hanoi(n - 1, b, c, a);
+        }
+        hanoi(state.numDisks, 0, 2, 1);
+
+        showBanner(`🎬 Mostrando solución óptima (${steps.length} pasos)…`, 'info');
+        const delay = state.numDisks <= 4 ? 420 : 220;
+        for (const [from, to] of steps) {
+          if (!state.solving) return;
+          await new Promise((r) => setTimeout(r, delay));
+          if (!state.solving) return;
+          moveDisk(from, to, true);
+        }
+        state.solving = false;
+      }
+
+      function renderAll() {
+        const minMoves = Math.pow(2, state.numDisks) - 1;
+        $('movesVal').textContent = state.moves;
+        $('minVal').textContent = minMoves;
+        $('bestVal').textContent = state.best[state.numDisks] ? state.best[state.numDisks] : '—';
+        $('undoBtn').disabled = !state.history.length || state.solving;
+
+        const stage = $('stage');
+        stage.innerHTML = '';
+
+        state.pegs.forEach((peg, pIdx) => {
+          const col = document.createElement('div');
+          col.className = 'peg-col' + (state.selectedPeg === pIdx ? ' selected' : '') + (pIdx === 2 ? ' goal-peg' : '');
+          col.onclick = () => handlePegClick(pIdx);
+
+          const area = document.createElement('div');
+          area.className = 'peg-area';
+          const rod = document.createElement('div');
+          rod.className = 'peg-rod';
+          area.appendChild(rod);
+
+          peg.forEach((diskSize, dIdx) => {
+            const d = document.createElement('div');
+            const isTop = dIdx === peg.length - 1;
+            d.className = 'disk' + (state.selectedPeg === pIdx && isTop ? ' lifted' : '');
+            const pctWidth = 30 + (diskSize / state.numDisks) * 62;
+            d.style.width = `${pctWidth}%`;
+            d.style.background = DISK_COLORS[(diskSize - 1) % DISK_COLORS.length];
+            d.textContent = diskSize;
+            area.appendChild(d);
+          });
+
+          const base = document.createElement('div');
+          base.className = 'peg-base';
+          const lbl = document.createElement('div');
+          lbl.className = 'peg-label';
+          lbl.textContent = PEG_NAMES[pIdx];
+
+          col.append(area, base, lbl);
+          stage.appendChild(col);
+        });
+      }
+
+      $('disksSelect').onchange = startNewGame;
+      $('newGameBtn').onclick = startNewGame;
+      $('demoBtn').onclick = runSolutionDemo;
+      $('undoBtn').onclick = undoMove;
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'Torres de Hanói',
+          avatar: '🗼',
+          steps: [
+            { title: '¡Mueve toda la torre!', text: 'Tu misión es llevar todos los discos de colores desde la <strong>Torre A</strong> hasta la <strong>Torre C (Meta)</strong>.' },
+            { title: 'Un disco cada vez', text: 'Haz clic en una torre para levantar su disco superior, y luego haz clic en otra torre para soltarlo.', highlight: '#stage' },
+            { title: '¡La regla mágica!', text: '<strong>Nunca</strong> puedes poner un disco más grande encima de uno más pequeño. ¡Intenta lograrlo en el mínimo de pasos posible!' },
+          ],
+        });
+      }
+
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>

@@ -393,6 +393,7 @@
         <option value="multi">3 · Varios iguales (2x + a = b)</option>
         <option value="ineq">4 · Balanza inclinada (&lt; o &gt;)</option>
         <option value="chain">5 · Pista encadenada (2 pasos)</option>
+        <option value="socratic">6 · Exploración socrática (2 incógnitas)</option>
         <option value="free">🧪 Taller libre (probar pesos)</option>
       </select>
       <button id="newChallengeBtn" class="mc-btn emerald">Nuevo reto</button>
@@ -453,18 +454,18 @@
        * 1. CATÁLOGO DE ELEMENTOS Y CRIATURAS DE MINECRAFT (con curiosidades)
        * ===================================================================== */
       const ITEMS = [
-        { id: 'manzana', name: 'Manzana dorada', short: 'Manzana', emoji: '🍎', color: '#f59e0b', fact: 'En Minecraft, la Manzana dorada se fabrica rodeando una manzana con 8 lingotes de oro y da corazones extra de absorción.' },
-        { id: 'papa', name: 'Patata horneada', short: 'Patata', emoji: '🥔', color: '#d97706', fact: 'Las patatas de Minecraft a veces sueltan una Patata venenosa… ¡pero esta está recién sacada del horno y es segura!' },
-        { id: 'chorus', name: 'Fruta chorus', short: 'Chorus', emoji: '🟣', color: '#a855f7', fact: 'La Fruta chorus crece en las islas del End. Si te la comes, ¡te teletransporta unos bloques al azar!' },
-        { id: 'baya', name: 'Baya luminosa', short: 'Baya', emoji: '✨', color: '#eab308', fact: 'Las Bayas luminosas cuelgan en las cuevas frondosas e iluminan la oscuridad sin necesidad de antorchas.' },
-        { id: 'cabra', name: 'Cabra de montaña', short: 'Cabra', emoji: '🐐', color: '#e2e8f0', fact: 'Las cabras de Minecraft saltan hasta 10 bloques de altura y, si chocan contra un árbol o piedra, ¡pueden soltar un cuerno musical!' },
-        { id: 'oveja', name: 'Oveja lanuda', short: 'Oveja', emoji: '🐑', color: '#f8fafc', fact: 'Si a una oveja de Minecraft le pones la etiqueta «jeb_», ¡su lana cambia de colores como un arcoíris!' },
-        { id: 'ajolote', name: 'Ajolote', short: 'Ajolote', emoji: '🦎', color: '#f472b6', fact: 'El Ajolote vive en las cuevas frondosas y puede fingir que duerme bajo el agua para recuperar salud. ¡El ajolote azul es rarísimo!' },
-        { id: 'sniffer', name: 'Sniffer (Husmeador)', short: 'Sniffer', emoji: '🦕', color: '#10b981', fact: 'El Sniffer es una criatura antigua que nace de huevos encontrados en la arena del océano y olfatea semillas prehistóricas.' },
-        { id: 'armadillo', name: 'Armadillo', short: 'Armadillo', emoji: '🦔', color: '#b45309', fact: 'El Armadillo se enrolla como un bloque cuadrado si se asusta, y con sus escamas puedes fabricar armadura para tu lobo.' },
-        { id: 'allay', name: 'Allay', short: 'Allay', emoji: '🧚', color: '#38bdf8', fact: 'El Allay es un pequeño espíritu azul al que le encanta la música y recoge del suelo los objetos iguales al que le entregues.' },
-        { id: 'nautilo', name: 'Caparazón de nautilo', short: 'Nautilo', emoji: '🐚', color: '#fbbf24', fact: 'Con 8 caparazones de nautilo y un Corazón del mar puedes construir un Canalizador para respirar bajo el agua.' },
-        { id: 'amatista', name: 'Bloque de amatista', short: 'Amatista', emoji: '💎', color: '#c084fc', fact: 'Las geodas de amatista suenan como campanitas de cristal cada vez que caminas por encima.' },
+        { id: 'manzana', name: 'Manzana dorada', short: 'Manzana', emoji: '🍎', color: '#f59e0b', minW: 1, maxW: 3, fact: 'En Minecraft, la Manzana dorada se fabrica rodeando una manzana con 8 lingotes de oro y da corazones extra de absorción.' },
+        { id: 'platano', name: 'Racimo de plátanos', short: 'Plátanos', emoji: '🍌', color: '#facc15', minW: 1, maxW: 4, fact: 'Un buen racimo de plátanos pesa unos pocos kilos, ideal para comparar con otras frutas en el mercado.' },
+        { id: 'papa', name: 'Saco de patatas', short: 'Patatas', emoji: '🥔', color: '#d97706', minW: 2, maxW: 6, fact: 'Las patatas de Minecraft a veces sueltan una Patata venenosa… ¡pero este saco está lleno de patatas recién cosechadas!' },
+        { id: 'chorus', name: 'Fruta chorus', short: 'Chorus', emoji: '🟣', color: '#a855f7', minW: 1, maxW: 4, fact: 'La Fruta chorus crece en las islas del End. Si te la comes, ¡te teletransporta unos bloques al azar!' },
+        { id: 'baya', name: 'Cesta de bayas luminosas', short: 'Bayas', emoji: '✨', color: '#eab308', minW: 1, maxW: 3, fact: 'Las Bayas luminosas cuelgan en las cuevas frondosas e iluminan la oscuridad sin necesidad de antorchas.' },
+        { id: 'ajolote', name: 'Cubo con Ajolote', short: 'Ajolote', emoji: '🦎', color: '#f472b6', minW: 3, maxW: 7, fact: 'El Ajolote vive en las cuevas frondosas y puede fingir que duerme bajo el agua para recuperar salud. ¡El ajolote azul es rarísimo!' },
+        { id: 'armadillo', name: 'Armadillo', short: 'Armadillo', emoji: '🦔', color: '#b45309', minW: 5, maxW: 10, fact: 'El Armadillo se enrolla como un bloque cuadrado si se asusta, y con sus escamas puedes fabricar armadura para tu lobo.' },
+        { id: 'cabra', name: 'Cabra de montaña', short: 'Cabra', emoji: '🐐', color: '#e2e8f0', minW: 22, maxW: 38, fact: 'Las cabras de Minecraft saltan hasta 10 bloques de altura y, si chocan contra un árbol o piedra, ¡pueden soltar un cuerno musical!' },
+        { id: 'oveja', name: 'Oveja lanuda', short: 'Oveja', emoji: '🐑', color: '#f8fafc', minW: 25, maxW: 45, fact: 'Si a una oveja de Minecraft le pones la etiqueta «jeb_», ¡su lana cambia de colores como un arcoíris!' },
+        { id: 'cochino', name: 'Cochino (Cerdo)', short: 'Cochino', emoji: '🐷', color: '#fb7185', minW: 30, maxW: 55, fact: 'En Minecraft puedes montar en un cochino usando una montura y una caña con zanahoria para guiarlo.' },
+        { id: 'sniffer', name: 'Sniffer (Husmeador)', short: 'Sniffer', emoji: '🦕', color: '#10b981', minW: 35, maxW: 60, fact: 'El Sniffer es una criatura antigua que nace de huevos encontrados en la arena del océano y olfatea semillas prehistóricas.' },
+        { id: 'amatista', name: 'Bloque de amatista', short: 'Amatista', emoji: '💎', color: '#c084fc', minW: 6, maxW: 15, fact: 'Las geodas de amatista suenan como campanitas de cristal cada vez que caminas por encima.' },
       ];
 
       const state = {
@@ -514,12 +515,38 @@
       }
 
       function generatePuzzle(type) {
-        const chosenType = type === 'mix' ? pick(['direct', 'both', 'multi', 'ineq', 'chain']) : type;
+        const chosenType = type === 'mix' ? pick(['direct', 'both', 'multi', 'ineq', 'chain', 'socratic']) : type;
         const item = pick(ITEMS);
+        const realisticW = (it) => randInt(it.minW, it.maxW);
+
+        if (chosenType === 'socratic') {
+          // Dos incógnitas sin respuesta única: el alumno propone una pareja que equilibre la balanza
+          const smallItems = ITEMS.filter((it) => it.maxW <= 7);
+          const itemA = pick(smallItems);
+          const itemB = pick(smallItems.filter((it) => it.id !== itemA.id));
+          const wA = realisticW(itemA);
+          const wB = realisticW(itemB);
+          const total = wA + wB;
+          return {
+            type: 'socratic',
+            typeLabel: 'Nivel 6 · Exploración socrática',
+            item: itemA,
+            itemB,
+            total,
+            answer: total,
+            left: [{ kind: 'item', item: itemA, weight: wA }, { kind: 'item', item: itemB, weight: wB }],
+            right: [{ kind: 'weight', weight: total }],
+            canSimplify: false,
+            intro: `Pregunta abierta: en la izquierda hay <strong>1 ${itemA.name}</strong> y <strong>1 ${itemB.name}</strong>, y juntos equilibran <strong>${total} kg</strong>. Aquí no hay una única respuesta: <strong>¿qué peso podría tener cada uno?</strong>`,
+            logicHint: `Cualquier pareja de números positivos que sumen <strong>${total} kg</strong> equilibra la balanza (por ejemplo, ${wA} kg y ${wB} kg, o ${Math.max(1, total - 1)} kg y 1 kg).`,
+            percHint: `Hay dos objetos distintos en la izquierda y una sola pesa de ${total} kg en la derecha. Con una sola balanza podemos descubrir infinitas posibilidades.`,
+            options: [],
+          };
+        }
 
         if (chosenType === 'direct') {
-          const x = randInt(2, 11);
-          const a = randInt(1, 6);
+          const x = realisticW(item);
+          const a = item.maxW > 15 ? randInt(3, 12) : randInt(1, 5);
           const b = x + a;
           return {
             type: 'direct',
@@ -533,14 +560,14 @@
             intro: `He puesto <strong>1 ${item.name}</strong> junto a una pesa de <strong>${a} kg</strong> en la izquierda, y una pesa de <strong>${b} kg</strong> en la derecha. La balanza está clavada en equilibrio. ¿Cuánto pesa ${item.name}?`,
             logicHint: `Si los dos platillos pesan lo mismo, puedes quitar <strong>${a} kg de ambos lados</strong> sin romper el equilibrio: ${b} − ${a} = <strong>${x} kg</strong>.`,
             percHint: `La aguja central está completamente vertical. El platillo izquierdo (${item.short} + ${a} kg) iguala exactamente al derecho (${b} kg).`,
-            options: buildOptions(x),
+            options: buildOptions(x, 1, Math.max(25, x + 8)),
           };
         }
 
         if (chosenType === 'both') {
-          const x = randInt(3, 10);
-          const a = randInt(2, 5);
-          const r1 = randInt(2, 6);
+          const x = realisticW(item);
+          const a = item.maxW > 15 ? randInt(4, 10) : randInt(2, 5);
+          const r1 = Math.max(2, Math.floor((x + a) / 2) - randInt(0, 2));
           const r2 = x + a - r1;
           return {
             type: 'both',
@@ -554,13 +581,13 @@
             intro: `En la izquierda hay <strong>1 ${item.name}</strong> y <strong>${a} kg</strong>. En la derecha hay dos pesas: <strong>${r1} kg</strong> y <strong>${r2} kg</strong>. Todo está en equilibrio. ¿Cuánto pesa ${item.name}?`,
             logicHint: `Primero suma la derecha: ${r1} + ${r2} = <strong>${r1 + r2} kg</strong>. Ahora réstale los <strong>${a} kg</strong> que acompañan a ${item.short}.`,
             percHint: `La balanza no se inclina ni un milímetro. A la derecha hay dos pesas que juntas suman ${r1 + r2} kg.`,
-            options: buildOptions(x),
+            options: buildOptions(x, 1, Math.max(25, x + 8)),
           };
         }
 
         if (chosenType === 'multi') {
-          const x = randInt(2, 8);
-          const a = randInt(1, 5);
+          const x = realisticW(item);
+          const a = item.maxW > 15 ? randInt(4, 12) : randInt(1, 5);
           const b = 2 * x + a;
           return {
             type: 'multi',
@@ -574,7 +601,7 @@
             intro: `¡Atención! En el platillo izquierdo hay <strong>2 ${item.short}s iguales</strong> más <strong>${a} kg</strong>, equilibrados con <strong>${b} kg</strong> a la derecha. ¿Cuánto pesa <strong>uno solo</strong>?`,
             logicHint: `Quita primero los ${a} kg de ambos lados: te quedan <strong>2 ${item.short}s = ${2 * x} kg</strong>. Como son iguales, reparte ${2 * x} entre 2.`,
             percHint: `Ves dos iconos idénticos de ${item.short} en el platillo izquierdo. ¡No respondas el peso de los dos juntos, solo de uno!`,
-            options: buildOptions(x),
+            options: buildOptions(x, 1, Math.max(25, x + 8)),
           };
         }
 
@@ -788,24 +815,63 @@
         // 0. Campo libre para introducir cualquier resultado manualmente
         const freeRow = document.createElement('div');
         freeRow.className = 'free-ans-row';
-        freeRow.innerHTML = `
-          <label for="freeAnsInput">Tu respuesta:</label>
-          <input id="freeAnsInput" type="number" step="1" placeholder="?" aria-label="Introduce el peso en kilos" />
-          <span style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">kg</span>
-          <button type="button" id="freeAnsBtn" class="mc-btn emerald" style="margin-left:auto;">Comprobar</button>
-        `;
-        box.appendChild(freeRow);
-        const inp = freeRow.querySelector('#freeAnsInput');
-        const submitFree = () => {
-          const val = parseFloat(inp.value);
-          if (Number.isNaN(val)) {
-            addEntry('voice-percepcion', 'PERCEPCIÓN', 'Primero escribe un número en la casilla (por ejemplo, 5) o elige una opción de abajo.');
-            return;
-          }
-          handleAnswer(val);
-        };
-        freeRow.querySelector('#freeAnsBtn').onclick = submitFree;
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFree(); });
+        if (p.type === 'socratic') {
+          freeRow.innerHTML = `
+            <label for="socA">${p.item.emoji}</label>
+            <input id="socA" type="number" step="1" placeholder="?" style="width:56px" aria-label="Peso de ${p.item.name}" />
+            <span style="font-weight:800;">+</span>
+            <label for="socB">${p.itemB.emoji}</label>
+            <input id="socB" type="number" step="1" placeholder="?" style="width:56px" aria-label="Peso de ${p.itemB.name}" />
+            <button type="button" id="freeAnsBtn" class="mc-btn emerald" style="margin-left:auto;">Proponer</button>
+          `;
+          box.appendChild(freeRow);
+          const submitSoc = () => {
+            const a = parseFloat(freeRow.querySelector('#socA').value);
+            const b = parseFloat(freeRow.querySelector('#socB').value);
+            if (Number.isNaN(a) || Number.isNaN(b)) {
+              addEntry('voice-percepcion', 'PERCEPCIÓN', 'Escribe un peso para cada uno de los dos objetos.');
+              return;
+            }
+            addEntry('voice-jugador', 'TÚ', `«Podría ser ${p.item.short} = ${a} kg y ${p.itemB.short} = ${b} kg.»`);
+            if (a <= 0 || b <= 0) {
+              beep(180, 0.16, 'sawtooth', 0.04);
+              addEntry('voice-curiosidad', 'CURIOSIDAD', 'Ambos objetos deben pesar más de 0 kg para apoyar sobre el platillo.');
+            } else if (a + b === p.total) {
+              state.solved = true;
+              state.score++;
+              state.streak++;
+              beep(660, 0.1, 'square', 0.04, 0);
+              beep(880, 0.16, 'square', 0.04, 0.09);
+              addEntry('voice-ok', 'ALDEANO MERCADER', `¡Excelente razonamiento! <strong>${a} + ${b} = ${p.total} kg</strong> equilibra la balanza perfectamente. ¿Te das cuenta de que había varias respuestas igualmente verdaderas?`);
+            } else {
+              state.streak = 0;
+              beep(180, 0.18, 'sawtooth', 0.04);
+              addEntry('voice-err', 'LÓGICA', `Con ${a} + ${b} = <strong>${a + b} kg</strong> la balanza no se equilibraría con los <strong>${p.total} kg</strong> de la derecha. Ajusta uno de los dos números.`);
+            }
+            $('scorePill').textContent = `Aciertos: ${state.score} · Racha: ${state.streak}`;
+            renderChoices();
+          };
+          freeRow.querySelector('#freeAnsBtn').onclick = submitSoc;
+        } else {
+          freeRow.innerHTML = `
+            <label for="freeAnsInput">Tu respuesta:</label>
+            <input id="freeAnsInput" type="number" step="1" placeholder="?" aria-label="Introduce el peso en kilos" />
+            <span style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">kg</span>
+            <button type="button" id="freeAnsBtn" class="mc-btn emerald" style="margin-left:auto;">Comprobar</button>
+          `;
+          box.appendChild(freeRow);
+          const inp = freeRow.querySelector('#freeAnsInput');
+          const submitFree = () => {
+            const val = parseFloat(inp.value);
+            if (Number.isNaN(val)) {
+              addEntry('voice-percepcion', 'PERCEPCIÓN', 'Primero escribe un número en la casilla (por ejemplo, 5) o elige una opción de abajo.');
+              return;
+            }
+            handleAnswer(val);
+          };
+          freeRow.querySelector('#freeAnsBtn').onclick = submitFree;
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFree(); });
+        }
 
         let num = 1;
         // 1. Opciones rápidas de respuesta (pesos candidatos)
