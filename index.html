@@ -890,6 +890,112 @@
     </footer>
   </div>
 
+  <!-- Toast discreto de invitación tras probar un juego -->
+  <div id="feedback-toast" class="hidden fixed bottom-4 right-4 z-40 max-w-sm pixel-panel bg-[var(--card)] p-3.5 space-y-2.5" role="status" aria-live="polite" style="position:fixed;bottom:1rem;right:1rem;z-index:40;max-width:22rem;">
+    <div class="flex items-start justify-between gap-2">
+      <div class="text-xs leading-relaxed">
+        <div class="font-bold text-[var(--foreground)]">💬 ¿Nos ayudas a mejorar?</div>
+        <p id="feedback-toast-msg" class="text-[var(--muted-foreground)] mt-0.5"></p>
+      </div>
+      <button type="button" id="feedback-toast-close" aria-label="Cerrar aviso" class="text-xs font-bold px-1.5 py-0.5 text-[var(--muted-foreground)]">✕</button>
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <button type="button" id="feedback-toast-later" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Ahora no</button>
+      <button type="button" id="feedback-toast-open" class="pixel-btn px-3 py-1 text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Dejar sugerencia</button>
+    </div>
+  </div>
+
+  <!-- Modal de críticas constructivas (anónimo) -->
+  <div id="feedback-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title" style="position:fixed;inset:0;z-index:50;background:rgba(24,34,45,0.55);padding:1rem;overflow-y:auto;">
+    <div class="pixel-panel bg-[var(--card)] p-5 space-y-4" style="max-width:30rem;margin:3rem auto;">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="feedback-modal-title" class="text-base font-bold">💬 Críticas constructivas y mejoras</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">100% anónimo si quieres · Tus ideas ayudan a mejorar estos juegos.</p>
+        </div>
+        <button type="button" id="feedback-close" aria-label="Cerrar ventana" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">✕</button>
+      </div>
+
+      <form id="feedback-form" class="space-y-3">
+        <div class="space-y-1">
+          <label for="feedback-target" class="block text-xs font-bold">¿Sobre qué quieres opinar?</label>
+          <select id="feedback-target" class="w-full px-3 py-2 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)] font-semibold"></select>
+        </div>
+
+        <div class="space-y-1">
+          <span class="block text-xs font-bold">Tipo de comentario</span>
+          <div id="feedback-categories" class="flex flex-wrap gap-1.5">
+            <button type="button" data-cat="mejora" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">💡 Mejora</button>
+            <button type="button" data-cat="estetica" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">🎨 Estética</button>
+            <button type="button" data-cat="fallo" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">🐛 Fallo</button>
+            <button type="button" data-cat="positivo" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">⭐ Me gustó</button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="feedback-text" class="block text-xs font-bold">Tu comentario constructivo</label>
+          <textarea id="feedback-text" rows="4" maxlength="600" required
+            placeholder="Ej.: En este juego vendría bien un botón de pista, o cambiar el tamaño de la letra..."
+            class="w-full px-3 py-2 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)]"></textarea>
+        </div>
+
+        <div class="space-y-1">
+          <label for="feedback-author" class="block text-xs font-bold">Nombre o apodo <span class="font-normal text-[var(--muted-foreground)]">(opcional)</span></label>
+          <input id="feedback-author" type="text" maxlength="40" placeholder="Anónimo"
+            class="w-full px-3 py-2 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)]" />
+        </div>
+
+        <div id="feedback-status" class="text-xs font-semibold min-h-[1rem]"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="feedback-cancel" class="pixel-btn px-3 py-2 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Cancelar</button>
+          <button type="submit" id="feedback-submit" class="pixel-btn px-4 py-2 text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Enviar comentario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Panel privado del creador para revisar comentarios catalogados por juego -->
+  <div id="creator-panel-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="creator-panel-title" style="position:fixed;inset:0;z-index:50;background:rgba(24,34,45,0.6);padding:1rem;overflow-y:auto;">
+    <div class="pixel-panel bg-[var(--card)] p-5 space-y-4" style="max-width:44rem;margin:2rem auto;">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="creator-panel-title" class="text-base font-bold">🔒 Panel del creador · Críticas recibidas</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Comentarios catalogados por juego, menú y estética.</p>
+        </div>
+        <button type="button" id="creator-panel-close" aria-label="Cerrar panel" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">✕</button>
+      </div>
+
+      <form id="creator-login-form" class="flex flex-wrap items-end gap-2">
+        <div class="flex-1 space-y-1" style="min-width:12rem;">
+          <label for="creator-key-input" class="block text-xs font-bold">Clave de creador</label>
+          <input id="creator-key-input" type="password" placeholder="Introduce tu clave..." required
+            class="w-full px-3 py-2 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)]" />
+        </div>
+        <button type="submit" class="pixel-btn px-4 py-2 text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Entrar</button>
+      </form>
+
+      <div id="creator-panel-status" class="text-xs font-semibold"></div>
+
+      <div id="creator-panel-body" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-soft)]">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="creator-filter-game" class="px-2.5 py-1.5 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)] font-semibold"></select>
+            <select id="creator-filter-cat" class="px-2.5 py-1.5 text-xs rounded border-2 border-[var(--border)] bg-[var(--background)] font-semibold">
+              <option value="all">Todas las categorías</option>
+              <option value="mejora">💡 Mejora</option>
+              <option value="estetica">🎨 Estética</option>
+              <option value="fallo">🐛 Fallo</option>
+              <option value="positivo">⭐ Positivo</option>
+            </select>
+          </div>
+          <button type="button" id="creator-refresh-btn" class="pixel-btn px-3 py-1.5 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">↻ Actualizar</button>
+        </div>
+        <div id="creator-comments-list" class="space-y-2.5" style="max-height:55vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     'use strict';
 
@@ -5600,28 +5706,63 @@
     const footerStatus = document.getElementById('footer-status');
 
     let activeModuleInstance = null;
+    let activeModuleMeta = null;
+    let activeModuleEnteredAt = 0;
     let activeSubject = 'all';
+    const invitedGamesThisSession = new Set();
+
+    const FEEDBACK_API = 'https://matdeo-comentarios.matdeo.workers.dev';
+    const LOCAL_FEEDBACK_KEY = 'matdeo_offline_feedback_v1';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     const hostApi = {
       navigateToMenu() {
+        const finishedMod = activeModuleMeta;
+        const elapsedMs = activeModuleEnteredAt ? (Date.now() - activeModuleEnteredAt) : 0;
         if (activeModuleInstance) {
           activeModuleInstance.unmount();
           activeModuleInstance = null;
         }
+        activeModuleMeta = null;
+        activeModuleEnteredAt = 0;
         renderMenu();
+        if (finishedMod && elapsedMs >= 15000 && !invitedGamesThisSession.has(finishedMod.id)) {
+          invitedGamesThisSession.add(finishedMod.id);
+          showFeedbackToast(finishedMod.id, finishedMod.title);
+        }
       },
       setHeaderActions(html) {
-        headerActions.innerHTML = html;
+        const feedbackBtn = `
+          <button type="button" id="btn-header-feedback" class="pixel-btn px-3 py-1.5 text-xs font-bold bg-[var(--card)] text-[var(--foreground)]" title="Enviar crítica constructiva o sugerencia">
+            💬 Opinar
+          </button>
+        `;
+        headerActions.innerHTML = html + feedbackBtn;
+        const fb = document.getElementById('btn-header-feedback');
+        if (fb) {
+          fb.onclick = () => openFeedbackModal(activeModuleMeta ? activeModuleMeta.id : 'menu_general');
+        }
       },
     };
 
     function openModule(moduleId) {
       const mod = GAME_REGISTRY.find((m) => m.id === moduleId);
       if (!mod) return;
+      hideFeedbackToast();
       if (activeModuleInstance) {
         activeModuleInstance.unmount();
         activeModuleInstance = null;
       }
+      activeModuleMeta = mod;
+      activeModuleEnteredAt = Date.now();
       const subj = SUBJECTS.find((s) => s.id === mod.subject);
       headerSubtitle.textContent = `${subj ? subj.title + ' · ' : ''}${mod.title} · v${mod.version}`;
       footerStatus.textContent = `Módulo activo: ${mod.id}`;
@@ -5664,7 +5805,7 @@
     function renderMenu() {
       const shell = document.getElementById('app-shell');
       if (shell) shell.classList.remove('tv-wide');
-      headerActions.innerHTML = '';
+      hostApi.setHeaderActions('');
       headerSubtitle.textContent = 'Plataforma modular por asignaturas · Educación Primaria (sin conexión)';
       footerStatus.textContent = `Menú principal · ${GAME_REGISTRY.length} juegos en ${SUBJECTS.length} asignaturas`;
 
@@ -5736,13 +5877,23 @@
                 </p>
               </div>
             </div>
-            <a href="mailto:tni.amadeo@gmail.com"
-              class="pixel-btn px-3.5 py-2 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] no-underline">
-              ✉️ tni.amadeo@gmail.com
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="mailto:tni.amadeo@gmail.com"
+                class="pixel-btn px-3.5 py-2 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] no-underline">
+                ✉️ tni.amadeo@gmail.com
+              </a>
+              <button type="button" id="btn-open-creator-panel"
+                class="pixel-btn px-3 py-2 text-xs font-bold bg-[var(--background)] text-[var(--foreground)]"
+                title="Acceso privado del creador para revisar sugerencias">
+                🔒 Panel creador
+              </button>
+            </div>
           </aside>
         </section>
       `;
+
+      const creatorBtn = document.getElementById('btn-open-creator-panel');
+      if (creatorBtn) creatorBtn.onclick = () => openCreatorPanel();
 
       platformRoot.querySelectorAll('[data-filter-subject]').forEach((btn) => {
         btn.onclick = () => {
@@ -5755,6 +5906,307 @@
         btn.onclick = () => openModule(btn.getAttribute('data-open-game'));
       });
     }
+
+    /* =========================================================================
+     * 8. SISTEMA DE CRÍTICAS CONSTRUCTIVAS ANÓNIMAS Y PANEL DEL CREADOR
+     * ========================================================================= */
+    const feedbackToast = document.getElementById('feedback-toast');
+    const feedbackToastMsg = document.getElementById('feedback-toast-msg');
+    const feedbackModal = document.getElementById('feedback-modal');
+    const feedbackTargetSel = document.getElementById('feedback-target');
+    const feedbackForm = document.getElementById('feedback-form');
+    const feedbackText = document.getElementById('feedback-text');
+    const feedbackAuthor = document.getElementById('feedback-author');
+    const feedbackStatus = document.getElementById('feedback-status');
+    const feedbackSubmit = document.getElementById('feedback-submit');
+    let selectedFeedbackCat = 'mejora';
+    let toastTargetId = 'menu_general';
+
+    const FEEDBACK_EXTRA_TARGETS = [
+      { id: 'menu_general', label: '🏠 Menú principal y navegación' },
+      { id: 'estetica_diseno', label: '🎨 Estética y diseño general' },
+    ];
+
+    function getFeedbackTargets() {
+      return [
+        ...FEEDBACK_EXTRA_TARGETS,
+        ...GAME_REGISTRY.map((g) => ({ id: g.id, label: `${g.icon} ${g.title}` })),
+      ];
+    }
+
+    function populateFeedbackSelect(defaultId) {
+      const targets = getFeedbackTargets();
+      feedbackTargetSel.innerHTML = targets
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`)
+        .join('');
+      if (targets.some((t) => t.id === defaultId)) {
+        feedbackTargetSel.value = defaultId;
+      }
+    }
+
+    function showFeedbackToast(gameId, gameTitle) {
+      toastTargetId = gameId;
+      feedbackToastMsg.textContent = `Has probado "${gameTitle}". ¿Quieres dejar una crítica constructiva anónima?`;
+      feedbackToast.classList.remove('hidden');
+    }
+
+    function hideFeedbackToast() {
+      feedbackToast.classList.add('hidden');
+    }
+
+    function openFeedbackModal(defaultTargetId = 'menu_general') {
+      hideFeedbackToast();
+      populateFeedbackSelect(defaultTargetId);
+      feedbackStatus.textContent = '';
+      feedbackStatus.style.color = '';
+      feedbackModal.classList.remove('hidden');
+      setTimeout(() => feedbackText.focus(), 30);
+    }
+
+    function closeFeedbackModal() {
+      feedbackModal.classList.add('hidden');
+    }
+
+    document.getElementById('feedback-toast-close').onclick = hideFeedbackToast;
+    document.getElementById('feedback-toast-later').onclick = hideFeedbackToast;
+    document.getElementById('feedback-toast-open').onclick = () => openFeedbackModal(toastTargetId);
+    document.getElementById('feedback-close').onclick = closeFeedbackModal;
+    document.getElementById('feedback-cancel').onclick = closeFeedbackModal;
+    feedbackModal.addEventListener('click', (e) => {
+      if (e.target === feedbackModal) closeFeedbackModal();
+    });
+
+    document.querySelectorAll('#feedback-categories button[data-cat]').forEach((btn) => {
+      btn.onclick = () => {
+        selectedFeedbackCat = btn.getAttribute('data-cat');
+        document.querySelectorAll('#feedback-categories button[data-cat]').forEach((b) => {
+          const active = b.getAttribute('data-cat') === selectedFeedbackCat;
+          b.className = `pixel-btn px-2.5 py-1 text-xs font-bold ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]'}`;
+        });
+      };
+    });
+
+    function saveLocalFeedback(item) {
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_FEEDBACK_KEY) || '[]');
+        list.unshift(item);
+        localStorage.setItem(LOCAL_FEEDBACK_KEY, JSON.stringify(list.slice(0, 100)));
+      } catch {}
+    }
+
+    feedbackForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const targetId = feedbackTargetSel.value;
+      const targetOpt = getFeedbackTargets().find((t) => t.id === targetId);
+      const targetLabel = targetOpt ? targetOpt.label : targetId;
+      const text = feedbackText.value.trim();
+      const author = feedbackAuthor.value.trim() || 'Anónimo';
+      if (text.length < 3) {
+        feedbackStatus.style.color = 'var(--danger)';
+        feedbackStatus.textContent = 'Escribe al menos 3 caracteres.';
+        return;
+      }
+
+      feedbackSubmit.disabled = true;
+      feedbackStatus.style.color = 'var(--muted-foreground)';
+      feedbackStatus.textContent = 'Enviando comentario...';
+
+      const payload = { targetId, targetLabel, category: selectedFeedbackCat, author, text };
+      try {
+        const res = await fetch(`${FEEDBACK_API}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Error al enviar');
+        feedbackStatus.style.color = 'var(--success)';
+        feedbackStatus.textContent = '✓ ¡Gracias! Tu crítica constructiva se ha enviado al creador.';
+        feedbackText.value = '';
+        setTimeout(closeFeedbackModal, 1200);
+      } catch {
+        saveLocalFeedback({
+          id: 'local-' + Date.now(),
+          ...payload,
+          createdAt: new Date().toISOString(),
+          offline: true,
+        });
+        feedbackStatus.style.color = 'var(--warning)';
+        feedbackStatus.textContent = '✓ Guardado en este navegador (sin conexión a internet).';
+        feedbackText.value = '';
+        setTimeout(closeFeedbackModal, 1500);
+      } finally {
+        feedbackSubmit.disabled = false;
+      }
+    };
+
+    /* Panel privado del creador */
+    const creatorModal = document.getElementById('creator-panel-modal');
+    const creatorLoginForm = document.getElementById('creator-login-form');
+    const creatorKeyInput = document.getElementById('creator-key-input');
+    const creatorStatus = document.getElementById('creator-panel-status');
+    const creatorBody = document.getElementById('creator-panel-body');
+    const creatorFilterGame = document.getElementById('creator-filter-game');
+    const creatorFilterCat = document.getElementById('creator-filter-cat');
+    const creatorList = document.getElementById('creator-comments-list');
+    let creatorCommentsCache = [];
+
+    const CAT_LABELS = {
+      mejora: '💡 Mejora',
+      estetica: '🎨 Estética',
+      fallo: '🐛 Fallo',
+      positivo: '⭐ Positivo',
+      menu: '🏠 Menú',
+    };
+
+    function openCreatorPanel() {
+      creatorModal.classList.remove('hidden');
+      const savedKey = sessionStorage.getItem('matdeo_creator_key') || '';
+      if (savedKey) {
+        creatorKeyInput.value = savedKey;
+        loadCreatorComments(savedKey);
+      } else {
+        creatorBody.classList.add('hidden');
+        creatorStatus.textContent = '';
+        setTimeout(() => creatorKeyInput.focus(), 30);
+      }
+    }
+
+    function closeCreatorPanel() {
+      creatorModal.classList.add('hidden');
+    }
+
+    document.getElementById('creator-panel-close').onclick = closeCreatorPanel;
+    creatorModal.addEventListener('click', (e) => {
+      if (e.target === creatorModal) closeCreatorPanel();
+    });
+
+    async function loadCreatorComments(key) {
+      creatorStatus.style.color = 'var(--muted-foreground)';
+      creatorStatus.textContent = 'Cargando comentarios...';
+      try {
+        const res = await fetch(`${FEEDBACK_API}/admin/comments`, {
+          headers: { 'X-Creator-Key': key },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          sessionStorage.removeItem('matdeo_creator_key');
+          creatorBody.classList.add('hidden');
+          creatorStatus.style.color = 'var(--danger)';
+          creatorStatus.textContent = data.error || 'Clave incorrecta.';
+          return;
+        }
+        sessionStorage.setItem('matdeo_creator_key', key);
+        const localItems = JSON.parse(localStorage.getItem(LOCAL_FEEDBACK_KEY) || '[]');
+        creatorCommentsCache = [...(data.comments || []), ...localItems];
+        creatorStatus.style.color = 'var(--success)';
+        creatorStatus.textContent = `✓ ${creatorCommentsCache.length} comentario(s) cargados.`;
+        creatorBody.classList.remove('hidden');
+        renderCreatorFilters();
+        renderCreatorList();
+      } catch {
+        creatorStatus.style.color = 'var(--danger)';
+        creatorStatus.textContent = 'No se pudo conectar con el servidor de comentarios.';
+      }
+    }
+
+    function renderCreatorFilters() {
+      const counts = {};
+      creatorCommentsCache.forEach((c) => {
+        counts[c.targetId] = (counts[c.targetId] || 0) + 1;
+      });
+      const currentVal = creatorFilterGame.value || 'all';
+      const opts = [
+        `<option value="all">Todos los apartados (${creatorCommentsCache.length})</option>`,
+        ...getFeedbackTargets()
+          .filter((t) => counts[t.id])
+          .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)} (${counts[t.id]})</option>`),
+      ];
+      creatorFilterGame.innerHTML = opts.join('');
+      if ([...creatorFilterGame.options].some((o) => o.value === currentVal)) {
+        creatorFilterGame.value = currentVal;
+      }
+    }
+
+    function renderCreatorList() {
+      const gameF = creatorFilterGame.value || 'all';
+      const catF = creatorFilterCat.value || 'all';
+      const filtered = creatorCommentsCache.filter((c) => {
+        if (gameF !== 'all' && c.targetId !== gameF) return false;
+        if (catF !== 'all' && c.category !== catF) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        creatorList.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">No hay comentarios en este filtro todavía.</p>`;
+        return;
+      }
+
+      creatorList.innerHTML = filtered.map((c) => {
+        const dt = c.createdAt ? new Date(c.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        const catTxt = CAT_LABELS[c.category] || c.category;
+        return `
+          <article class="p-3 rounded border-2 border-[var(--border)] bg-[var(--background)] space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]">${escapeHtml(c.targetLabel || c.targetId)}</span>
+                <span class="font-semibold px-2 py-0.5 rounded bg-[var(--secondary)]">${escapeHtml(catTxt)}</span>
+                <span class="text-[var(--muted-foreground)]">por <strong>${escapeHtml(c.author || 'Anónimo')}</strong> · ${escapeHtml(dt)}</span>
+              </div>
+              <button type="button" data-delete-comment="${escapeHtml(c.id)}" data-offline="${c.offline ? '1' : '0'}"
+                class="pixel-btn px-2 py-0.5 text-xs font-bold bg-[var(--card)] text-[var(--foreground)]">
+                ✓ Archivar
+              </button>
+            </div>
+            <p class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(c.text)}</p>
+          </article>
+        `;
+      }).join('');
+
+      creatorList.querySelectorAll('[data-delete-comment]').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute('data-delete-comment');
+          const isOffline = btn.getAttribute('data-offline') === '1';
+          if (isOffline) {
+            const list = JSON.parse(localStorage.getItem(LOCAL_FEEDBACK_KEY) || '[]').filter((x) => x.id !== id);
+            localStorage.setItem(LOCAL_FEEDBACK_KEY, JSON.stringify(list));
+            creatorCommentsCache = creatorCommentsCache.filter((x) => x.id !== id);
+            renderCreatorFilters();
+            renderCreatorList();
+            return;
+          }
+          const key = sessionStorage.getItem('matdeo_creator_key') || creatorKeyInput.value;
+          const res = await fetch(`${FEEDBACK_API}/admin/comments?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { 'X-Creator-Key': key },
+          });
+          if (res.ok) {
+            creatorCommentsCache = creatorCommentsCache.filter((x) => x.id !== id);
+            creatorStatus.textContent = `✓ ${creatorCommentsCache.length} comentario(s) pendientes.`;
+            renderCreatorFilters();
+            renderCreatorList();
+          }
+        };
+      });
+    }
+
+    creatorLoginForm.onsubmit = (e) => {
+      e.preventDefault();
+      loadCreatorComments(creatorKeyInput.value.trim());
+    };
+    creatorFilterGame.onchange = renderCreatorList;
+    creatorFilterCat.onchange = renderCreatorList;
+    document.getElementById('creator-refresh-btn').onclick = () => {
+      const key = sessionStorage.getItem('matdeo_creator_key') || creatorKeyInput.value.trim();
+      if (key) loadCreatorComments(key);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeFeedbackModal();
+        closeCreatorPanel();
+      }
+    });
 
     /* API de verificación automatizada (solo lectura sobre la lógica pura) */
     window.__MAT_BLOQUES_API__ = Object.freeze({
