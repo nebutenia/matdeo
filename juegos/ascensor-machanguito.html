@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Ascensor del Machanguito</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
+<style>
+:root{--H:40px;--lab:58px;--shaft:84px;--cab:64px;--ui:#c6c6c6;--uid:#555;--uil:#fff;--ink:#3f3f3f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'VT323',monospace;font-size:22px;color:#fff;background-color:#1e1e1e;background-size:64px;image-rendering:pixelated;min-height:100vh}
+h1{font-family:'Press Start 2P',monospace;font-size:clamp(14px,3.4vw,26px);text-align:center;margin:20px 10px 8px;color:#fff;text-shadow:3px 3px 0 #3f3f3f;line-height:1.4}
+.sub{text-align:center;color:#ffff55;font-family:'Press Start 2P',monospace;font-size:10px;margin:0 10px 16px;text-shadow:2px 2px 0 #3f3f15}
+.wrap{display:grid;grid-template-columns:minmax(290px,400px) minmax(300px,560px);gap:18px;justify-content:center;padding:0 12px 28px;align-items:start}
+@media (max-width:780px){.wrap{grid-template-columns:1fr}}
+.gui{background:var(--ui);color:var(--ink);border:3px solid #000;box-shadow:inset 3px 3px 0 var(--uil),inset -3px -3px 0 var(--uid);padding:14px}
+.label{font-family:'Press Start 2P',monospace;font-size:11px;color:#3f3f3f;margin:4px 0 8px}
+.slot{width:100%;font-family:'VT323',monospace;font-size:30px;padding:6px 10px;background:#8b8b8b;color:#fff;border:0;outline:0;
+ box-shadow:inset 3px 3px 0 #373737,inset -3px -3px 0 #fff;text-shadow:2px 2px 0 #3f3f3f}
+.slot::placeholder{color:#d8d8d8;text-shadow:none}
+.hint{font-size:19px;line-height:1.1;margin:8px 0 10px;color:#3f3f3f}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.btn{font-family:'VT323',monospace;font-size:24px;color:#fff;text-shadow:2px 2px 0 #3f3f3f;background:#7a7a7a;border:2px solid #000;
+ box-shadow:inset 2px 2px 0 #aaa,inset -2px -3px 0 #4a4a4a;padding:6px 8px;cursor:pointer;min-height:44px}
+.btn:hover:not(:disabled){background:#7d86c4;box-shadow:inset 2px 2px 0 #b5bdf5,inset -2px -3px 0 #4b5290;color:#ffffa0}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{color:#a0a0a0;background:#5a5a5a;cursor:default}
+.btn.go{background:#3c8a2e;box-shadow:inset 2px 2px 0 #7fd06a,inset -2px -3px 0 #23561a;font-family:'Press Start 2P',monospace;font-size:13px}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.msg{min-height:0;margin:10px 0 4px;font-size:21px;line-height:1.1}
+.msg.err{background:#3a1515;color:#ff7b7b;border:2px solid #000;padding:8px 10px;text-shadow:1px 1px 0 #000}
+.steps{list-style:none;margin:0 0 10px;padding:0;background:#8b8b8b;box-shadow:inset 3px 3px 0 #373737,inset -3px -3px 0 #fff;min-height:52px;padding:6px}
+.steps li{color:#e8e8e8;text-shadow:2px 2px 0 #3f3f3f;padding:3px 6px;font-size:23px;display:flex;justify-content:space-between;gap:8px}
+.steps li .act{color:#d0d0d0}
+.steps li.now{background:#3f3f3f;color:#ffff55}
+.steps li.now .act{color:#ffff55}
+.steps li.done .act.up{color:#7dff7d}.steps li.done .act.down{color:#ff8a8a}
+.steps .empty{color:#d8d8d8;font-size:20px}
+.small{font-size:20px;min-height:36px;padding:2px 10px}
+.bld{padding:10px}
+.hud{display:flex;gap:10px;align-items:stretch;margin-bottom:8px}
+.disp{background:#111;border:3px solid #000;box-shadow:inset 0 0 0 2px #444;padding:6px 10px;display:flex;align-items:center;gap:10px;min-width:150px}
+.disp .dl{font-family:'Press Start 2P',monospace;font-size:8px;color:#888;writing-mode:vertical-rl;transform:rotate(180deg)}
+#arrow{font-family:'Press Start 2P',monospace;font-size:14px;color:#555;width:16px}
+#arrow.up{color:#55ff55}#arrow.down{color:#ff5555}
+#floorNum{font-family:'Press Start 2P',monospace;font-size:26px;color:#ffaa00;text-shadow:0 0 8px #ff6a00;min-width:70px;text-align:right}
+.stepnow{flex:1;background:#8b8b8b;box-shadow:inset 3px 3px 0 #373737,inset -3px -3px 0 #fff;color:#fff;text-shadow:2px 2px 0 #3f3f3f;padding:6px 10px;font-size:22px;line-height:1.05;display:flex;align-items:center}
+.scroller{height:min(calc(100vh - 190px),920px);min-height:360px;overflow-y:auto;overflow-x:hidden;border:3px solid #000;background:#7fb2ff;scroll-behavior:auto}
+@media (max-width:780px){.scroller{height:68vh}}
+.tower{position:relative;width:100%}
+.floor{position:relative;display:flex;height:var(--H)}
+.floor::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.38);pointer-events:none}
+.cell{height:100%;background-size:32px 32px;image-rendering:pixelated;position:relative}
+.lab{width:var(--lab);display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;font-size:12px;text-shadow:2px 2px 0 #000}
+.lab.pos{color:#55ff55}.lab.neg{color:#ff6b6b}.lab.zero{color:#ffff55}
+.lab.here{outline:3px solid #ffff55;outline-offset:-3px;background-color:#000}
+.shaft{width:var(--shaft)}
+.room{flex:1;overflow:hidden}
+.win{position:absolute;top:7px;width:36px;height:22px;background-size:16px 16px;image-rendering:pixelated;border:3px solid #6b5232}
+.torch{position:absolute;top:9px;width:6px;height:18px;background:linear-gradient(#ffdd55 0 5px,#ff8800 5px 8px,#6b5232 8px)}
+.goal::before{content:"";position:absolute;inset:0;border:4px solid #ffdd33;box-shadow:inset 0 0 18px rgba(255,221,51,.8);animation:glow .7s steps(2) infinite;z-index:2}
+@keyframes glow{50%{border-color:#fff7b0;box-shadow:inset 0 0 6px rgba(255,221,51,.5)}}
+.roof{height:var(--H);position:relative;display:flex;background:#7fb2ff}
+.cloud{position:absolute;background:#fff;height:10px;box-shadow:10px -8px 0 #fff,20px 0 0 #fff}
+.sun{position:absolute;right:16px;top:8px;width:22px;height:22px;background:#fff7a8;box-shadow:0 0 0 3px #ffe75a}
+.motor{position:absolute;top:4px;width:var(--shaft);height:calc(var(--H) - 4px);background-size:32px;image-rendering:pixelated;border:2px solid #222}
+.motor::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;background:#444;border:3px solid #222;border-radius:0;box-shadow:0 0 0 2px #888}
+.bedrock{height:calc(var(--H)/2);background-size:32px;image-rendering:pixelated}
+.cable{position:absolute;width:3px;background:repeating-linear-gradient(#222 0 3px,#555 3px 6px);z-index:3}
+.cabin{position:absolute;width:var(--cab);height:calc(var(--H) - 4px);z-index:4;border:3px solid #1a1a1a;overflow:hidden;
+ background-size:32px;image-rendering:pixelated;box-shadow:inset 0 0 0 2px #e6e6e6,0 0 0 1px #000}
+.cabin .inner{position:absolute;inset:2px;background:#3a2c1c;background-size:16px;image-rendering:pixelated}
+.cabin canvas{position:absolute;left:50%;bottom:2px;width:20px;height:32px;margin-left:-10px;image-rendering:pixelated;z-index:1}
+.cabin.jump canvas{animation:hop .32s steps(3) 4}
+@keyframes hop{50%{transform:translateY(-5px)}}
+.door{position:absolute;top:0;bottom:0;width:50%;z-index:2;background-size:16px;image-rendering:pixelated;border:2px solid #9aa;transition:transform .3s steps(5)}
+.door.l{left:0;border-right:1px solid #567}.door.r{right:0;border-left:1px solid #567}
+.cabin.open .door.l{transform:translateX(-100%)}.cabin.open .door.r{transform:translateX(100%)}
+.orb{position:absolute;width:8px;height:8px;background:#c6ff3a;box-shadow:0 0 0 2px #4f8f00,0 0 10px #c6ff3a;z-index:6;pointer-events:none;animation:orb 1.4s ease-out forwards}
+@keyframes orb{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.toast{position:fixed;top:14px;right:14px;z-index:50;background:#212121;border:3px solid #000;box-shadow:inset 0 0 0 2px #555;padding:10px 14px;display:flex;gap:12px;align-items:center;
+ transform:translateX(130%);transition:transform .35s steps(6)}
+.toast.show{transform:none}
+.toast .ic{width:32px;height:32px;background-size:32px;image-rendering:pixelated}
+.toast .t1{font-family:'Press Start 2P',monospace;font-size:10px;color:#ffff55;margin-bottom:6px}
+.toast .t2{font-size:22px;color:#fff}
+.foot{text-align:center;font-size:18px;color:#aaa;padding-bottom:16px}
+</style>
+</head>
+<body>
+<h1>El Ascensor del Machanguito</h1>
+<div class="sub">Sumas y restas de números enteros</div>
+
+<div class="wrap">
+ <section class="gui">
+  <div class="label">Operación</div>
+  <input id="expr" class="slot" autocomplete="off" spellcheck="false" placeholder="3 + (−5) − 2">
+  <div class="hint">Escribe una suma o resta de números enteros. El resultado debe ser <b>mayor que −11</b> y <b>menor que 11</b>. Los números negativos se escriben entre paréntesis: 4 + (−7).</div>
+  <div class="keys" id="keys"></div>
+  <div class="row">
+   <button id="go" class="btn go">▶ En marcha</button>
+   <button id="rand" class="btn">Aleatoria</button>
+  </div>
+  <div id="msg" class="msg"></div>
+  <div class="label">Pasos</div>
+  <ol id="steps" class="steps"><li class="empty">Aquí aparecerá cada paso del viaje.</li></ol>
+  <button id="mute" class="btn small">Sonido: SÍ</button>
+ </section>
+
+ <section class="gui bld" id="bld">
+  <div class="hud">
+   <div class="disp"><span class="dl">PLANTA</span><span id="arrow">■</span><span id="floorNum">0</span></div>
+   <div class="stepnow" id="stepNow">El machanguito espera en la planta 0.</div>
+  </div>
+  <div class="scroller" id="scroller"><div class="tower" id="tower"></div></div>
+ </section>
+</div>
+<div class="foot">Planta 0 = planta de calle · arriba, positivos · abajo, negativos</div>
+
+<div class="toast" id="toast"><div class="ic" id="toastIc"></div><div><div class="t1">¡Has llegado!</div><div class="t2" id="toastTxt">Planta 0</div></div></div>
+
+<script>
+(() => {
+const MIN = -10, MAX = 10, H = 40;
+const LAB = 58, SHAFT = 84, CAB = 64;
+const $ = id => document.getElementById(id);
+const fmt = n => n < 0 ? '−' + (-n) : String(n);
+
+/* ---------- Texturas pixel (generadas, 16x16) ---------- */
+function rng(seed){ return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function tex(draw, seed = 1){
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d'); draw(g, rng(seed)); return c.toDataURL();
+}
+function noise(g, r, pal, y0 = 0, y1 = 16){
+  for (let y = y0; y < y1; y++) for (let x = 0; x < 16; x++){ g.fillStyle = pal[Math.floor(r() * pal.length)]; g.fillRect(x, y, 1, 1); }
+}
+const P = {
+  stone: ['#7f7f7f','#8a8a8a','#747474','#6b6b6b','#959595'],
+  dirt:  ['#866043','#79553a','#96694a','#6c4a30','#5d3f28'],
+  grass: ['#5d9c35','#6aae3c','#4f8a2c','#79c043'],
+  plank: ['#b8945f','#a88754','#9c7c4b','#c29d65'],
+  deep:  ['#4d4d55','#45454d','#3a3a40','#55555c','#303036'],
+  iron:  ['#d8d8d8','#c6c6c6','#bdbdbd','#e4e4e4'],
+  dark:  ['#262626','#2e2e2e','#222','#1c1c1c'],
+  bed:   ['#111','#333','#555','#222','#777']
+};
+function ore(base, colors, seed){
+  return tex((g, r) => {
+    noise(g, r, base);
+    for (let k = 0; k < 3; k++){
+      const cx = 2 + Math.floor(r() * 11), cy = 2 + Math.floor(r() * 11);
+      [[0,0],[1,0],[0,1],[1,1],[2,1],[1,2]].forEach(([dx,dy]) => { if (r() < .8){ g.fillStyle = colors[Math.floor(r()*colors.length)]; g.fillRect(cx+dx, cy+dy, 1, 1); } });
+    }
+  }, seed);
+}
+const T = {
+  stone: tex((g,r) => noise(g,r,P.stone), 3),
+  dirt:  tex((g,r) => noise(g,r,P.dirt), 5),
+  grass: tex((g,r) => { noise(g,r,P.dirt); noise(g,r,P.grass,0,3); for (let x=0;x<16;x++) if (r()<.5){ g.fillStyle=P.grass[2]; g.fillRect(x,3,1,1+(r()<.4?1:0)); } }, 7),
+  plank: tex((g,r) => { noise(g,r,P.plank); g.fillStyle='#6b5232'; [3,7,11,15].forEach(y=>g.fillRect(0,y,16,1)); [[2,0],[11,4],[6,8],[14,12]].forEach(([x,y])=>g.fillRect(x,y,1,3)); }, 9),
+  brick: tex((g,r) => { noise(g,r,P.stone); g.fillStyle='#585858'; g.fillRect(0,7,16,1); g.fillRect(0,15,16,1); g.fillRect(7,0,1,7); g.fillRect(15,8,1,7); }, 11),
+  deep:  tex((g,r) => noise(g,r,P.deep), 13),
+  iron:  tex((g,r) => { noise(g,r,P.iron); g.fillStyle='#9a9a9a'; g.fillRect(0,0,16,1); g.fillRect(0,0,1,16); g.fillStyle='#f2f2f2'; g.fillRect(0,15,16,1); g.fillRect(15,0,1,16); }, 15),
+  dark:  tex((g,r) => noise(g,r,P.dark), 17),
+  bed:   tex((g,r) => noise(g,r,P.bed), 19),
+  glass: tex((g,r) => { g.fillStyle='rgba(190,230,245,.28)'; g.fillRect(0,0,16,16); g.fillStyle='#e8f6fb'; g.fillRect(0,0,16,1); g.fillRect(0,0,1,16); g.fillRect(15,0,1,16); g.fillRect(0,15,16,1);
+                     g.fillStyle='rgba(255,255,255,.75)'; [[3,3],[4,4],[5,5],[9,9],[10,10]].forEach(([x,y])=>g.fillRect(x,y,1,1)); }, 21),
+  coal:  ore(P.stone, ['#2b2b2b','#1a1a1a'], 23),
+  ironO: ore(P.stone, ['#d8af93','#c79a7d'], 25),
+  gold:  ore(P.stone, ['#fcee4b','#e0b52c'], 27),
+  dia:   ore(P.deep,  ['#4aedd9','#a1fbe8'], 29),
+  redst: ore(P.deep,  ['#ff2020','#a00000'], 31)
+};
+document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url(${T.dirt})`;
+$('toastIc').style.backgroundImage = `url(${T.grass})`;
+
+/* ---------- Machanguito (personaje original, 10x16) ---------- */
+const MAN = [
+"...hhhh...",
+"..hnnnnh..",
+"hhhhhhhhhh",
+"..bbbbbb..",
+"..bssssb..",
+"..sesses..",
+"..ssssss..",
+"...smms...",
+"..wwwwww..",
+".swwwwwws.",
+".swwwwwws.",
+".srrrrrrs.",
+"..pppppp..",
+"..pp..pp..",
+"..pp..pp..",
+"..kk..kk.."];
+const MC = {h:'#e2c26a',n:'#7a2b2b',b:'#4a2f1b',s:'#e0a878',e:'#2b2b6b',m:'#9c4b3b',w:'#f2f2f2',r:'#c23b2b',p:'#2f4f8f',k:'#3b2a1a'};
+function drawMan(){
+  const c = document.createElement('canvas'); c.width = 10; c.height = 16;
+  const g = c.getContext('2d');
+  MAN.forEach((row,y) => [...row].forEach((ch,x) => { if (MC[ch]){ g.fillStyle = MC[ch]; g.fillRect(x,y,1,1); } }));
+  return c;
+}
+
+/* ---------- Edificio ---------- */
+const tower = $('tower'), scroller = $('scroller');
+const labels = {}, rooms = {};
+function roomTex(f){
+  if (f > 0) return T.plank;
+  if (f === 0) return T.plank;
+  if (f === -1) return T.grass;
+  if (f >= -3) return T.dirt;
+  if (f >= -7) return [T.stone, T.coal, T.stone, T.ironO, T.gold][(-f) % 5];
+  return [T.deep, T.dia, T.redst][(-f) % 3];
+}
+function build(){
+  // tejado / cielo
+  const roof = document.createElement('div'); roof.className = 'roof';
+  roof.innerHTML = `<div class="cloud" style="left:110px;top:16px;width:30px"></div><div class="cloud" style="left:62%;top:22px;width:24px"></div><div class="sun"></div>`;
+  const motor = document.createElement('div'); motor.className = 'motor';
+  motor.style.left = LAB + 'px'; motor.style.backgroundImage = `url(${T.iron})`;
+  roof.appendChild(motor); tower.appendChild(roof);
+
+  for (let f = MAX; f >= MIN; f--){
+    const row = document.createElement('div'); row.className = 'floor'; row.dataset.f = f;
+    const lab = document.createElement('div');
+    lab.className = 'cell lab ' + (f > 0 ? 'pos' : f < 0 ? 'neg' : 'zero');
+    lab.textContent = fmt(f);
+    lab.style.backgroundImage = `url(${f >= 0 ? T.brick : (f <= -8 ? T.deep : T.stone)})`;
+    const sh = document.createElement('div'); sh.className = 'cell shaft';
+    sh.style.backgroundImage = `linear-gradient(90deg,transparent 7px,#8a8a8a 7px,#8a8a8a 10px,transparent 10px,transparent calc(100% - 10px),#8a8a8a calc(100% - 10px),#8a8a8a calc(100% - 7px),transparent calc(100% - 7px)),url(${T.dark})`;
+    const room = document.createElement('div'); room.className = 'cell room';
+    room.style.backgroundImage = `url(${roomTex(f)})`;
+    if (f > 0){
+      [18, 90, 162, 234].forEach(x => { const w = document.createElement('div'); w.className = 'win'; w.style.left = x + 'px'; w.style.backgroundImage = `url(${T.glass}),linear-gradient(#9fd0ff,#cfe8ff)`; room.appendChild(w); });
+    } else if (f === 0){
+      [40, 200].forEach(x => { const t = document.createElement('div'); t.className = 'torch'; t.style.left = x + 'px'; room.appendChild(t); });
+    }
+    row.append(lab, sh, room);
+    tower.appendChild(row);
+    labels[f] = lab; rooms[f] = room;
+  }
+  const bed = document.createElement('div'); bed.className = 'bedrock'; bed.style.backgroundImage = `url(${T.bed})`;
+  tower.appendChild(bed);
+}
+build();
+
+const cable = document.createElement('div'); cable.className = 'cable';
+cable.style.left = (LAB + SHAFT / 2 - 1) + 'px'; cable.style.top = H + 'px';
+const cabin = document.createElement('div'); cabin.className = 'cabin open';
+cabin.style.left = (LAB + (SHAFT - CAB) / 2) + 'px';
+cabin.style.backgroundImage = `url(${T.iron})`;
+cabin.innerHTML = `<div class="inner"></div><div class="door l"></div><div class="door r"></div>`;
+cabin.querySelector('.inner').style.backgroundImage = `url(${T.plank})`;
+cabin.querySelectorAll('.door').forEach(d => d.style.backgroundImage = `url(${T.glass})`);
+cabin.appendChild(drawMan());
+tower.append(cable, cabin);
+
+const topFor = lv => H + (MAX - lv) * H + 2;
+let level = 0, vis = 0;
+function place(lv, follow = true){
+  const t = topFor(lv);
+  cabin.style.top = t + 'px';
+  cable.style.height = Math.max(0, t - H) + 'px';
+  if (follow) scroller.scrollTop = t + H / 2 - scroller.clientHeight / 2;
+}
+function markHere(){
+  Object.values(labels).forEach(l => l.classList.remove('here'));
+  labels[level].classList.add('here');
+  $('floorNum').textContent = fmt(level);
+}
+place(0); markHere();
+
+/* ---------- Sonido ---------- */
+let AC = null, muted = false;
+function beep(f, d, type = 'square', vol = .05, delay = 0){
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch(e){}
+}
+const tick = dir => beep(dir > 0 ? 660 : 440, .05);
+const ding = () => { beep(880, .3, 'triangle', .12); beep(1175, .4, 'triangle', .12, .12); };
+const fanfare = () => [523, 659, 784, 1047].forEach((f,i) => beep(f, .25, 'square', .06, i * .1));
+const buzz = () => beep(150, .25, 'sawtooth', .05);
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = 'Sonido: ' + (muted ? 'NO' : 'SÍ'); };
+
+/* ---------- Animación ---------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function animateTo(target, ms){
+  return new Promise(res => {
+    const start = vis, t0 = performance.now();
+    function f(t){
+      const k = Math.min(1, (t - t0) / ms);
+      const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      vis = start + (target - start) * e; place(vis);
+      if (k < 1) requestAnimationFrame(f); else { vis = target; res(); }
+    }
+    requestAnimationFrame(f);
+  });
+}
+function setArrow(d){ const a = $('arrow'); a.className = d > 0 ? 'up' : d < 0 ? 'down' : ''; a.textContent = d > 0 ? '▲' : d < 0 ? '▼' : '■'; }
+async function travel(target, ms, sound){
+  const dir = Math.sign(target - level); setArrow(dir);
+  while (level !== target){
+    const next = level + dir;
+    await animateTo(next, ms);
+    level = next; markHere(); if (sound) tick(dir);
+  }
+  setArrow(0);
+}
+async function doors(open){
+  if (cabin.classList.contains('open') === open) return;
+  cabin.classList.toggle('open', open); await wait(320);
+}
+function celebrate(n){
+  rooms[n].classList.add('goal');
+  cabin.classList.remove('jump'); void cabin.offsetWidth; cabin.classList.add('jump');
+  fanfare();
+  const cx = LAB + SHAFT / 2, cy = topFor(n) + H / 2;
+  for (let i = 0; i < 14; i++){
+    const o = document.createElement('div'); o.className = 'orb';
+    o.style.left = cx + 'px'; o.style.top = cy + 'px';
+    o.style.setProperty('--dx', (Math.random() * 160 - 40) + 'px');
+    o.style.setProperty('--dy', (Math.random() * -70 - 10) + 'px');
+    o.style.animationDelay = (i * 40) + 'ms';
+    tower.appendChild(o); setTimeout(() => o.remove(), 2000);
+  }
+  $('toastTxt').textContent = 'Planta ' + fmt(n);
+  $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 3200);
+}
+
+/* ---------- Lectura de la operación ---------- */
+function parse(str){
+  const s = str.replace(/[−–—]/g, '-').replace(/\s+/g, '');
+  if (!s) throw 'Escribe primero una operación.';
+  if (/[x×*·:/÷]/i.test(s)) throw 'Este ascensor solo entiende sumas y restas.';
+  let i = 0;
+  const num = () => { const m = /^\d+/.exec(s.slice(i)); if (!m) return null; i += m[0].length; return parseInt(m[0], 10); };
+  function term(first){
+    if (s[i] === '('){
+      i++; let sign = 1;
+      if (s[i] === '+' || s[i] === '-'){ if (s[i] === '-') sign = -1; i++; }
+      const n = num(); if (n === null) throw 'Dentro del paréntesis tiene que ir un número.';
+      if (s[i] !== ')') throw 'Falta cerrar el paréntesis.';
+      i++; return sign * n;
+    }
+    if (first && (s[i] === '-' || s[i] === '+')){
+      const sign = s[i] === '-' ? -1 : 1; i++;
+      const n = num(); if (n === null) throw 'Después del signo tiene que ir un número.';
+      return sign * n;
+    }
+    const n = num();
+    if (n === null) throw i >= s.length ? 'La operación termina en un signo: falta un número.' : `No entiendo «${s[i]}».`;
+    return n;
+  }
+  const terms = [{ op: '+', v: term(true) }];
+  while (i < s.length){
+    const op = s[i];
+    if (op !== '+' && op !== '-') throw `Esperaba un + o un −, y he encontrado «${op}».`;
+    i++;
+    if (s[i] === '+' || s[i] === '-') throw 'Hay dos signos seguidos. El número negativo va entre paréntesis: 3 − (−2).';
+    terms.push({ op, v: term(false) });
+  }
+  return terms;
+}
+
+/* ---------- Interfaz ---------- */
+const input = $('expr');
+const KEYS = ['7','8','9','+','4','5','6','−','1','2','3','(','0','⌫','C',')'];
+KEYS.forEach(k => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = k;
+  b.onclick = () => press(k); $('keys').appendChild(b);
+});
+function press(k){
+  let v = input.value;
+  if (k === 'C') v = '';
+  else if (k === '⌫') v = v.replace(/\s*\S\s*$/, '');
+  else if (k === '+' || k === '−'){
+    const last = v.trim().slice(-1);
+    if (k === '−' && (last === '' || last === '(')) v = v.trimEnd() + '−';
+    else v = v.trimEnd() + ' ' + k + ' ';
+  }
+  else v += k;
+  input.value = v; clearMsg();
+}
+input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+input.addEventListener('input', clearMsg);
+
+function showErr(t){ const m = $('msg'); m.className = 'msg err'; m.textContent = t; buzz(); }
+function clearMsg(){ const m = $('msg'); m.className = 'msg'; m.textContent = ''; }
+
+function stepText(m){
+  const opS = m.op === '-' ? '−' : '+';
+  const vS = m.v < 0 ? `(−${-m.v})` : String(m.v);
+  return `${fmt(m.from)} ${opS} ${vS} = ${fmt(m.to)}`;
+}
+function actText(m){ return m.d > 0 ? `▲ sube ${m.d}` : m.d < 0 ? `▼ baja ${-m.d}` : '■ se queda'; }
+function renderSteps(moves){
+  const ol = $('steps'); ol.innerHTML = '';
+  moves.forEach(m => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${stepText(m)}</span><span class="act ${m.d > 0 ? 'up' : m.d < 0 ? 'down' : ''}">${actText(m)}</span>`;
+    ol.appendChild(li);
+  });
+  return [...ol.children];
+}
+
+let busy = false;
+function setUI(on){ document.querySelectorAll('.btn:not(#mute)').forEach(b => b.disabled = !on); input.disabled = !on; }
+
+function randomOp(){
+  for (;;){
+    const n = 2 + Math.floor(Math.random() * 2);
+    let pos = 0, parts = [], ok = true;
+    for (let k = 0; k < n; k++){
+      const v = Math.floor(Math.random() * 19) - 9;
+      if (v === 0){ ok = false; break; }
+      const op = k === 0 ? '+' : (Math.random() < .5 ? '+' : '-');
+      pos += op === '+' ? v : -v;
+      if (pos < MIN || pos > MAX){ ok = false; break; }
+      if (k === 0) parts.push(fmt(v));
+      else parts.push(`${op === '-' ? '−' : '+'} ${v < 0 ? '(−' + (-v) + ')' : v}`);
+    }
+    if (ok) return parts.join(' ');
+  }
+}
+$('rand').onclick = () => { input.value = randomOp(); clearMsg(); };
+$('go').onclick = run;
+
+async function run(){
+  if (busy) return;
+  clearMsg();
+  let terms;
+  try { terms = parse(input.value); } catch(e){ showErr(e); return; }
+  const moves = []; let pos = 0;
+  for (const t of terms){
+    const d = t.op === '+' ? t.v : -t.v;
+    moves.push({ ...t, d, from: pos, to: pos + d }); pos += d;
+  }
+  if (!(pos > -11 && pos < 11)){
+    showErr(`El resultado es ${fmt(pos)}. Tiene que ser mayor que −11 y menor que 11: el edificio solo va de la planta −10 a la 10.`);
+    return;
+  }
+  const out = moves.find(m => m.to < MIN || m.to > MAX);
+  if (out){
+    showErr(`El resultado vale, pero a mitad de camino el ascensor tendría que ir a la planta ${fmt(out.to)}, y el edificio solo va de la −10 a la 10. Prueba a cambiar el orden de los números.`);
+    return;
+  }
+
+  busy = true; setUI(false);
+  Object.values(rooms).forEach(r => r.classList.remove('goal'));
+  const lis = renderSteps(moves);
+  if (window.matchMedia('(max-width:780px)').matches) $('bld').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  if (level !== 0){
+    $('stepNow').textContent = 'Primero vuelve a la planta 0…';
+    await doors(false); await travel(0, 90, false); await wait(250);
+  }
+  $('stepNow').textContent = 'Sale de la planta 0.';
+  await doors(false); await wait(200);
+
+  for (let k = 0; k < moves.length; k++){
+    const m = moves[k];
+    lis.forEach(l => l.classList.remove('now')); lis[k].classList.add('now');
+    $('stepNow').textContent = `Paso ${k + 1}: ${stepText(m)} → ${actText(m).slice(2)}`;
+    if (m.d === 0) await wait(700);
+    else await travel(m.to, 320, true);
+    ding();
+    lis[k].classList.remove('now'); lis[k].classList.add('done');
+    await wait(600);
+  }
+  $('stepNow').textContent = `¡Resultado: ${fmt(pos)}! El machanguito sale en la planta ${fmt(pos)}.`;
+  await doors(true);
+  celebrate(pos);
+  busy = false; setUI(true);
+}
+})();
+</script>
+</body>
+</html>

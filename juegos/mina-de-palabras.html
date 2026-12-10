@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mina de Palabras</title>
+<style>
+  :root {
+    --basalto-bg: #2A2F3A;
+    --basalto: #3A3F4B;
+    --picon: #B36A45;
+    --picon-hi: #D99466;
+    --picon-lo: #743E23;
+    --arena: #D8B77A;
+    --verde: #4E9A3E;
+    --verde-hi: #7AD168;
+    --verde-lo: #2B5921;
+    --azul: #236B9E;
+    --azul-hi: #398AC2;
+    --azul-lo: #16476B;
+    --cielo: #A6DCF2;
+    --crema: #FFF4D6;
+    --tinta: #2A2118;
+    --naranja: #F08A24;
+    --naranja-hi: #FFB15C;
+    --naranja-lo: #A4530A;
+    --turquesa: #2AA7A0;
+    --turquesa-hi: #5FD1CA;
+    --turquesa-lo: #166661;
+    --violeta: #7E56C4;
+    --violeta-hi: #A884E6;
+    --violeta-lo: #4B2E82;
+    --lima: #8DBF2C;
+    --lima-hi: #B8E35C;
+    --lima-lo: #537513;
+    --oro: #FFD43B;
+    --oro-hi: #FFF099;
+    --oro-lo: #B5870A;
+    --granito: #7A8494;
+    --granito-hi: #A6B0C0;
+    --granito-lo: #4A5260;
+    --font-ui: Verdana, 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+    --font-title: 'Trebuchet MS', Verdana, system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #1A1D24;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--tinta);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stage-wrap {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    transform-origin: center center;
+    background: var(--basalto-bg);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+    border: 4px solid #12151C;
+  }
+
+  #bg-canvas, #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 960px;
+    height: 540px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+  }
+
+  #fx-canvas { z-index: 30; }
+
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- TOP HUD ---- */
+  #hud {
+    height: 54px;
+    background: var(--azul);
+    border-bottom: 4px solid var(--azul-lo);
+    box-shadow: inset 0 4px 0 var(--azul-hi);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 6px;
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #game-title-btn {
+    background: none;
+    border: none;
+    color: var(--oro);
+    font-family: var(--font-title);
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.3px;
+    text-shadow: 2px 2px 0 var(--azul-lo);
+    cursor: pointer;
+    padding: 4px 5px;
+    white-space: nowrap;
+  }
+
+  .level-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .lvl-tab {
+    min-width: 38px;
+    height: 36px;
+    padding: 0 7px;
+    border: 3px solid var(--azul-lo);
+    background: #1B547E;
+    color: #DCEEFF;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.18);
+  }
+
+  .lvl-tab.active {
+    background: var(--oro);
+    color: var(--tinta);
+    border-color: var(--oro-lo);
+    box-shadow: inset 0 3px 0 var(--oro-hi);
+  }
+
+  .lvl-tab.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .hud-btn {
+    min-width: 42px;
+    height: 38px;
+    padding: 0 9px;
+    background: var(--crema);
+    color: var(--tinta);
+    border: 3px solid var(--azul-lo);
+    box-shadow: inset 0 3px 0 #FFFFFF, inset 0 -3px 0 #E3D2AA;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .hud-btn:hover { filter: brightness(1.04); }
+  .hud-btn:active { transform: translateY(2px); }
+  .hud-btn.active-toggle {
+    background: var(--oro);
+    box-shadow: inset 0 3px 0 var(--oro-hi), inset 0 -3px 0 var(--oro-lo);
+  }
+
+  /* ---- MAIN PLAYFIELD ---- */
+  #playfield {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px 8px 16px;
+    overflow: hidden;
+  }
+
+  #goal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(24, 28, 36, 0.85);
+    border: 3px solid #141820;
+    padding: 5px 14px;
+    color: var(--crema);
+    margin-bottom: 6px;
+    min-height: 40px;
+  }
+
+  #goal-text {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  #goal-text .hl { color: var(--oro); }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .p-dot {
+    width: 18px;
+    height: 18px;
+    background: #3A3F4B;
+    border: 3px solid #141820;
+  }
+
+  .p-dot.done {
+    background: var(--oro);
+    box-shadow: inset 0 3px 0 var(--oro-hi);
+  }
+
+  /* ---- WORKSPACE AREA ---- */
+  #game-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+  }
+
+  #prompt-card {
+    background: var(--crema);
+    border: 4px solid var(--tinta);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.35), inset 0 4px 0 #FFFFFF;
+    padding: 8px 20px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--tinta);
+    text-align: center;
+    max-width: 850px;
+    line-height: 1.32;
+    display: none;
+  }
+
+  #prompt-card .blank {
+    display: inline-block;
+    min-width: 112px;
+    border-bottom: 4px dashed var(--azul);
+    color: var(--azul);
+    padding: 0 6px;
+  }
+
+  .gender-tag {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    background: #E8DEC0;
+    color: var(--tinta);
+    border: 2px solid var(--tinta);
+    padding: 1px 8px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  #craft-bench {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 24px;
+    background: rgba(20, 24, 32, 0.62);
+    border: 4px solid rgba(255, 244, 214, 0.28);
+    min-height: 108px;
+    min-width: 520px;
+    position: relative;
+  }
+
+  /* ---- PIXEL BLOCKS ---- */
+  .block {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 74px;
+    padding: 8px 14px;
+    border: 4px solid var(--picon-lo);
+    background: var(--picon);
+    box-shadow: inset 0 4px 0 var(--picon-hi), inset 0 -4px 0 var(--picon-lo), 0 4px 0 rgba(0,0,0,0.35);
+    cursor: default;
+    transition: transform 0.12s ease;
+    touch-action: none;
+  }
+
+  .block .label {
+    background: var(--crema);
+    color: var(--tinta);
+    border: 3px solid var(--tinta);
+    padding: 4px 14px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .block-base {
+    background-image:
+      linear-gradient(90deg, rgba(0,0,0,0.08) 4px, transparent 4px),
+      linear-gradient(rgba(255,255,255,0.07) 4px, transparent 4px);
+    background-size: 16px 16px;
+  }
+
+  .block-base.has-notch-right::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    top: 21px;
+    width: 10px;
+    height: 24px;
+    background: rgba(20, 24, 32, 0.72);
+    border-left: 4px solid var(--picon-lo);
+    border-top: 4px solid var(--picon-lo);
+    border-bottom: 4px solid var(--picon-lo);
+  }
+
+  .block-base.has-notch-left::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 21px;
+    width: 10px;
+    height: 24px;
+    background: rgba(20, 24, 32, 0.72);
+    border-right: 4px solid var(--picon-lo);
+    border-top: 4px solid var(--picon-lo);
+    border-bottom: 4px solid var(--picon-lo);
+  }
+
+  .block-bridge {
+    height: 62px;
+    padding: 6px 10px;
+    background: var(--oro);
+    border: 4px solid var(--oro-lo);
+    box-shadow: inset 0 4px 0 var(--oro-hi), inset 0 -4px 0 var(--oro-lo);
+  }
+
+  .block-bridge .label {
+    font-size: 24px;
+    padding: 3px 9px;
+  }
+
+  .block-affix {
+    cursor: grab;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .block-affix:active { cursor: grabbing; }
+
+  .block-affix.selected {
+    outline: 4px solid var(--oro);
+    outline-offset: 2px;
+    transform: translateY(-4px);
+  }
+
+  .block-affix.fam-ero {
+    background: var(--naranja);
+    border-color: var(--naranja-lo);
+    box-shadow: inset 0 4px 0 var(--naranja-hi), inset 0 -4px 0 var(--naranja-lo), 0 4px 0 rgba(0,0,0,0.35);
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
+  .block-affix.fam-eria {
+    background: var(--turquesa);
+    border-color: var(--turquesa-lo);
+    box-shadow: inset 0 4px 0 var(--turquesa-hi), inset 0 -4px 0 var(--turquesa-lo), 0 4px 0 rgba(0,0,0,0.35);
+  }
+  .block-affix.fam-ista {
+    background: var(--violeta);
+    border-color: var(--violeta-lo);
+    box-shadow: inset 0 4px 0 var(--violeta-hi), inset 0 -4px 0 var(--violeta-lo), 0 4px 0 rgba(0,0,0,0.35);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    padding-right: 18px;
+  }
+  .block-affix.fam-pre {
+    background: var(--lima);
+    border-color: var(--lima-lo);
+    box-shadow: inset 0 4px 0 var(--lima-hi), inset 0 -4px 0 var(--lima-lo), 0 4px 0 rgba(0,0,0,0.35);
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+  }
+
+  .sym-badge {
+    width: 24px;
+    height: 24px;
+    background: var(--crema);
+    color: var(--tinta);
+    border: 3px solid var(--tinta);
+    font-size: 14px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .block-result {
+    background: var(--oro);
+    border-color: var(--oro-lo);
+    box-shadow: inset 0 4px 0 var(--oro-hi), inset 0 -4px 0 var(--oro-lo), 0 6px 0 rgba(0,0,0,0.4);
+    gap: 10px;
+    animation: popBounce 0.35s ease;
+  }
+
+  .block-result .icon-canvas {
+    width: 44px;
+    height: 44px;
+    image-rendering: pixelated;
+    background: var(--crema);
+    border: 3px solid var(--tinta);
+    flex-shrink: 0;
+  }
+
+  .block-stone {
+    background: var(--granito);
+    border-color: var(--granito-lo);
+    box-shadow: inset 0 4px 0 var(--granito-hi), inset 0 -4px 0 var(--granito-lo), 0 6px 0 rgba(0,0,0,0.4);
+    height: 84px;
+    padding: 10px 24px;
+    cursor: pointer;
+    background-image:
+      linear-gradient(90deg, rgba(0,0,0,0.08) 4px, transparent 4px),
+      linear-gradient(rgba(255,255,255,0.08) 4px, transparent 4px);
+    background-size: 16px 16px;
+  }
+
+  .block-stone .label { font-size: 34px; }
+
+  .drop-slot {
+    min-width: 148px;
+    height: 74px;
+    border: 4px dashed var(--crema);
+    background: rgba(255, 244, 214, 0.12);
+    color: var(--crema);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 12px;
+    transition: background 0.12s, border-color 0.12s, transform 0.12s;
+  }
+
+  .drop-slot.hover-ready, .drop-slot:focus-visible {
+    background: rgba(255, 212, 59, 0.3);
+    border-color: var(--oro);
+    border-style: solid;
+    transform: scale(1.03);
+    outline: none;
+  }
+
+  #piece-tray {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding: 4px;
+    min-height: 84px;
+  }
+
+  #mine-actions {
+    display: none;
+    gap: 18px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .action-big {
+    min-height: 56px;
+    padding: 8px 22px;
+    font-family: var(--font-ui);
+    font-size: 19px;
+    font-weight: 800;
+    border: 4px solid var(--tinta);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: inset 0 4px 0 rgba(255,255,255,0.35), 0 4px 0 rgba(0,0,0,0.35);
+  }
+
+  .action-big:active { transform: translateY(3px); }
+  .btn-picar { background: var(--oro); color: var(--tinta); }
+  .btn-pasar { background: var(--crema); color: var(--tinta); }
+
+  /* Board voting bar (Modo Pizarra) */
+  #board-vote-bar {
+    display: none;
+    gap: 12px;
+    align-items: center;
+    background: var(--crema);
+    border: 4px solid var(--tinta);
+    padding: 6px 14px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+  }
+
+  #result-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--crema);
+    border: 4px solid var(--tinta);
+    padding: 8px 14px;
+    width: 100%;
+    max-width: 850px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+  }
+
+  #result-strip .res-info {
+    font-size: 15px;
+    line-height: 1.3;
+    flex: 1;
+  }
+
+  #result-strip .res-formula {
+    font-weight: 800;
+    color: var(--azul);
+    font-size: 16px;
+  }
+
+  #result-strip .res-example {
+    font-style: italic;
+    color: #4A3D2E;
+    margin-top: 2px;
+  }
+
+  .res-buttons {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-next {
+    background: var(--verde);
+    color: #FFFFFF;
+    border: 4px solid var(--verde-lo);
+    box-shadow: inset 0 4px 0 var(--verde-hi);
+    padding: 9px 16px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-next-lvl {
+    background: var(--oro);
+    color: var(--tinta);
+    border: 4px solid var(--oro-lo);
+    box-shadow: inset 0 4px 0 var(--oro-hi);
+    padding: 9px 14px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    display: none;
+  }
+
+  .btn-next:active, .btn-next-lvl:active { transform: translateY(2px); }
+
+  /* ---- TIZO CORNER ---- */
+  #tizo-bar {
+    height: 98px;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+
+  #tizo-btn {
+    width: 92px;
+    height: 92px;
+    padding: 0;
+    border: 4px solid var(--tinta);
+    background: rgba(255, 244, 214, 0.94);
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+  }
+
+  #tizo-canvas {
+    width: 84px;
+    height: 84px;
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  #tizo-bubble {
+    flex: 1;
+    min-height: 78px;
+    background: var(--crema);
+    border: 4px solid var(--tinta);
+    box-shadow: inset 0 4px 0 #FFFFFF, 0 4px 0 rgba(0,0,0,0.35);
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  #tizo-text {
+    font-size: 16.5px;
+    line-height: 1.34;
+    font-weight: 600;
+    color: var(--tinta);
+  }
+
+  #tizo-text strong { color: var(--azul); }
+
+  #hint-btn {
+    min-width: 114px;
+    height: 48px;
+    background: var(--oro);
+    color: var(--tinta);
+    border: 3px solid var(--oro-lo);
+    box-shadow: inset 0 3px 0 var(--oro-hi);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #hint-btn:active { transform: translateY(2px); }
+
+  .drag-ghost {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    transform: scale(1.06);
+    opacity: 0.96;
+  }
+
+  .falling-chip {
+    position: absolute;
+    z-index: 40;
+    background: var(--picon-lo);
+    color: var(--crema);
+    border: 3px solid var(--tinta);
+    padding: 2px 8px;
+    font-size: 26px;
+    font-weight: 800;
+    pointer-events: none;
+    animation: chipFall 0.85s ease-in forwards;
+  }
+
+  @keyframes popBounce {
+    0% { transform: scale(0.82); }
+    55% { transform: scale(1.07); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shakeSoft {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    50% { transform: translateX(7px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  @keyframes chipFall {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(18px, 92px) rotate(32deg); opacity: 0; }
+  }
+
+  .shake { animation: shakeSoft 0.22s ease; }
+
+  .hint-pulse {
+    outline: 5px solid var(--oro);
+    outline-offset: 3px;
+    transform: translateY(-5px);
+  }
+
+  /* ---- MODALS ---- */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(16, 20, 28, 0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    width: 840px;
+    max-height: 490px;
+    background: var(--crema);
+    border: 4px solid var(--tinta);
+    box-shadow: 0 10px 0 rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-head {
+    background: var(--azul);
+    color: #FFFFFF;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 4px solid var(--azul-lo);
+  }
+
+  .modal-head h2 { margin: 0; font-size: 20px; }
+
+  .modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .word-card {
+    background: #FFFFFF;
+    border: 3px solid var(--tinta);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .word-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .word-card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .word-card canvas {
+    width: 30px;
+    height: 30px;
+    image-rendering: pixelated;
+    background: var(--crema);
+    border: 2px solid var(--tinta);
+    flex-shrink: 0;
+  }
+
+  .word-card .wc-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--tinta);
+  }
+
+  .wc-gen {
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--crema);
+    border: 2px solid var(--tinta);
+    padding: 1px 5px;
+  }
+
+  .word-card .wc-parts {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--azul);
+  }
+
+  .word-card .wc-def {
+    font-size: 12.5px;
+    color: #4A3D2E;
+    line-height: 1.25;
+  }
+
+  .word-card .wc-ex {
+    font-size: 12px;
+    font-style: italic;
+    color: #2B5921;
+    margin-top: 2px;
+  }
+
+  .teacher-section {
+    background: #FFFFFF;
+    border: 3px solid var(--tinta);
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .teacher-section h3 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    color: var(--azul);
+  }
+
+  .teacher-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .stats-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .stat-pill {
+    background: var(--crema);
+    border: 2px solid var(--tinta);
+    padding: 4px 10px;
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .block, .drop-slot, .falling-chip, .block-result, .shake {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage-wrap" role="application" aria-label="Mina de Palabras">
+  <canvas id="bg-canvas" width="240" height="135"></canvas>
+  <canvas id="fx-canvas" width="960" height="540"></canvas>
+
+  <div id="ui-layer">
+    <header id="hud">
+      <div class="hud-left">
+        <button id="game-title-btn" title="Mantén pulsado para Modo Maestro">MINA DE PALABRAS</button>
+        <nav class="level-tabs" id="level-tabs" aria-label="Niveles"></nav>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-notebook" title="Abrir Cuaderno de Tizo">Cuaderno (<span id="nb-count">0</span>)</button>
+        <button class="hud-btn" id="btn-voice" title="Leer en voz alta">Voz</button>
+        <button class="hud-btn" id="btn-sound" title="Silenciar o activar sonido">Sonido</button>
+        <button class="hud-btn" id="btn-teacher" title="Modo Maestro">Maestro</button>
+        <button class="hud-btn" id="btn-full" title="Pantalla completa">⛶</button>
+      </div>
+    </header>
+
+    <main id="playfield">
+      <div id="goal-bar">
+        <div id="goal-text">Cargando taller…</div>
+        <div class="progress-dots" id="progress-dots" aria-label="Progreso del nivel"></div>
+      </div>
+
+      <section id="game-area">
+        <div id="prompt-card"></div>
+
+        <div id="craft-bench" aria-live="polite"></div>
+
+        <!-- Barra de votación para Modo Pizarra -->
+        <div id="board-vote-bar">
+          <span style="font-weight:800;font-size:17px;">¿Encajan estas dos piezas? ¡Vota la clase!</span>
+          <button class="btn-next" id="btn-confirm-board">¡Comprobar!</button>
+          <button class="hud-btn" id="btn-cancel-board">Cambiar pieza</button>
+        </div>
+
+        <div id="result-strip">
+          <div class="res-info">
+            <div class="res-formula" id="res-formula"></div>
+            <div id="res-def"></div>
+            <div class="res-example" id="res-example"></div>
+          </div>
+          <div class="res-buttons">
+            <button class="btn-next-lvl" id="btn-next-lvl">Ir al Nivel 2 ★</button>
+            <button class="btn-next" id="btn-next">Siguiente ➔</button>
+          </div>
+        </div>
+
+        <div id="piece-tray" role="group" aria-label="Piezas disponibles"></div>
+
+        <div id="mine-actions">
+          <button class="action-big btn-picar" id="btn-picar">⛏ Picar (es derivada)</button>
+          <button class="action-big btn-pasar" id="btn-pasar">✋ Dejar pasar (es maciza)</button>
+        </div>
+      </section>
+
+      <footer id="tizo-bar">
+        <button id="tizo-btn" title="Pedir pista a Tizo" aria-label="Tizo, pedir pista">
+          <canvas id="tizo-canvas" width="24" height="24"></canvas>
+        </button>
+        <div id="tizo-bubble">
+          <div id="tizo-text">¡Hola! Soy Tizo. Arrastra o toca un sufijo para unirlo con la palabra primitiva.</div>
+          <button id="hint-btn">Pista (1/3)</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL: CUADERNO DE TIZO -->
+  <div class="modal-backdrop" id="modal-notebook" role="dialog" aria-modal="true" aria-label="Cuaderno de Tizo">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Cuaderno de Tizo · Palabras descubiertas</h2>
+        <button class="hud-btn" id="close-notebook">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="cards-grid" id="notebook-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MODO MAESTRO -->
+  <div class="modal-backdrop" id="modal-teacher" role="dialog" aria-modal="true" aria-label="Modo Maestro">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Modo Maestro · Control del aula</h2>
+        <button class="hud-btn" id="close-teacher">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="teacher-section">
+          <h3>Banco de palabras (.txt)</h3>
+          <p style="margin:0 0 8px 0;font-size:14px;">
+            Carga un archivo <code>banco_palabras.txt</code> personalizado o descarga el banco actual con géneros y frases variadas.
+          </p>
+          <div class="teacher-row">
+            <input type="file" id="txt-import" accept=".txt">
+            <button class="hud-btn" id="btn-export-txt">Descargar banco actual (.txt)</button>
+          </div>
+          <div id="txt-status" style="margin-top:8px;font-size:13px;font-weight:700;color:var(--azul);"></div>
+        </div>
+
+        <div class="teacher-section">
+          <h3>Opciones de clase y pizarra digital</h3>
+          <div class="teacher-row">
+            <button class="hud-btn" id="btn-board-mode">Modo Pizarra (votar antes de unir): OFF</button>
+            <button class="hud-btn" id="btn-unlock-all">Desbloquear los 5 niveles</button>
+            <button class="hud-btn" id="btn-reset-progress">Borrar progreso de este dispositivo</button>
+          </div>
+        </div>
+
+        <div class="teacher-section">
+          <h3>Palabras con más intentos (evaluación formativa, sin datos personales)</h3>
+          <div class="stats-list" id="teacher-stats">Todavía no hay fallos registrados.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+   * 1. BANCO DE PALABRAS INCRUSTADO (sincronizado con banco_palabras.txt)
+   *    Incluye ambos géneros en oficios (-ero / -era), polisemia controlada y
+   *    variantes masculinas/femeninas dinámicas en las frases de ejemplo.
+   * ========================================================================== */
+  const DEFAULT_BANK_TXT = `
+# --- NIVEL 1: Sufijos -ero / -era (Objetos cotidianos y oficios en ambos géneros) ---
+SUFIJO | papel | -era | papelera | papel | | | recipiente | f | 1 | Recipiente para tirar papeles usados. | Tira el envoltorio en la ___. / Vaciamos la ___ de la clase al terminar.
+SUFIJO | llave | -ero | llavero | llav | e | | recipiente | m | 1 | Aro o anilla para llevar juntas las llaves. | Guardé las llaves de casa en el ___. / Mi abuela me regaló un ___ con forma de estrella.
+SUFIJO | zapato | -ero | zapatero | zapat | o | | persona | m | 1 | Persona que hace o arregla zapatos. | El ___ dejó mis botas como nuevas. / Nuestro vecino es un ___ muy hábil.
+SUFIJO | zapato | -era | zapatera | zapat | o | | persona | f | 1 | Persona que hace o arregla zapatos. | La ___ dejó mis botas como nuevas. / Nuestra vecina es una ___ muy hábil.
+SUFIJO | cocina | -ero | cocinero | cocin | a | | persona | m | 1 | Persona que prepara la comida. | El ___ preparó un potaje riquísimo. / El nuevo ___ del comedor es muy simpático.
+SUFIJO | cocina | -era | cocinera | cocin | a | | persona | f | 1 | Persona que prepara la comida. | La ___ preparó un potaje riquísimo. / La nueva ___ del comedor es muy simpática.
+SUFIJO | carta | -era | cartera | cart | a | | recipiente | f | 1 | Estuche o bolsa para llevar monedas, tarjetas o documentos. | Guardó las monedas dentro de su ___. / Llevaba el carné del cole en una ___ azul.
+SUFIJO | carta | -ero | cartero | cart | a | | persona | m | 1 | Persona que reparte cartas y paquetes. | El ___ nos entregó un paquete esta mañana. / El ___ nuevo recorre todo el barrio.
+SUFIJO | carta | -era | cartera | cart | a | | persona | f | 1 | Persona que reparte cartas y paquetes. | La ___ nos entregó un paquete esta mañana. / La ___ nueva recorre todo el barrio.
+SUFIJO | moneda | -ero | monedero | moned | a | | recipiente | m | 1 | Bolsita o estuche pequeño para guardar monedas. | Saqué un euro de mi ___. / Perdí el ___ rojo en el recreo y apareció luego.
+SUFIJO | fruta | -ero | frutero | frut | a | | persona | m | 1 | Persona que vende fruta. | El ___ nos recomendó unas naranjas muy dulces. / Aquel ___ coloca las manzanas con cuidado.
+SUFIJO | fruta | -era | frutera | frut | a | | persona | f | 1 | Persona que vende fruta. | La ___ nos recomendó unas naranjas muy dulces. / Aquella ___ coloca las manzanas con cuidado.
+SUFIJO | fruta | -ero | frutero | frut | a | | recipiente | m | 1 | Recipiente o fuente de mesa donde se pone la fruta. | Pusimos los plátanos encima del ___. / En el centro de la mesa hay un ___ lleno.
+SUFIJO | sal | -ero | salero | sal | | | recipiente | m | 1 | Recipiente pequeño de mesa para echar la sal. | Pásame el ___ para aliñar la ensalada. / Rellenamos el ___ de la cocina.
+SUFIJO | huevo | -era | huevera | huev | o | | recipiente | f | 1 | Recipiente con huecos para guardar huevos. | Quedan seis huevos dentro de la ___. / Guarda la ___ en la puerta de la nevera.
+SUFIJO | helado | -ero | heladero | helad | o | | persona | m | 1 | Persona que hace o vende helados. | El ___ nos sirvió dos cucuruchos de fresa. / Ese ___ prepara sabores artesanos muy ricos.
+SUFIJO | helado | -era | heladera | helad | o | | persona | f | 1 | Persona que hace o vende helados. | La ___ nos sirvió dos cucuruchos de fresa. / Esa ___ prepara sabores artesanos muy ricos.
+SUFIJO | flor | -ero | florero | flor | | | recipiente | m | 1 | Vaso o jarra para poner flores con agua. | Pusimos las margaritas frescas en el ___. / Cambiamos el agua del ___ del salón.
+SUFIJO | sopa | -era | sopera | sop | a | | recipiente | f | 1 | Vasija honda de mesa para servir la sopa. | Mi padre trajo el caldo caliente en la ___. / La ___ de cerámica conserva muy bien el calor.
+SUFIJO | libro | -ero | librero | libr | o | | persona | m | 1 | Persona que vende libros. | El ___ me recomendó un cuento de misterio. / Nuestro ___ conoce todos los cómics nuevos.
+SUFIJO | libro | -era | librera | libr | o | | persona | f | 1 | Persona que vende libros. | La ___ me recomendó un cuento de misterio. / Nuestra ___ conoce todos los cómics nuevos.
+SUFIJO | pescado | -ero | pescadero | pescad | o | | persona | m | 1 | Persona que vende pescado. | El ___ limpió las sardinas en un momento. / El ___ trajo género fresco del puerto.
+SUFIJO | pescado | -era | pescadera | pescad | o | | persona | f | 1 | Persona que vende pescado. | La ___ limpió las sardinas en un momento. / La ___ trajo género fresco del puerto.
+SUFIJO | pastel | -ero | pastelero | pastel | | | persona | m | 1 | Persona que hace o vende pasteles. | El ___ decoró la tarta de cumpleaños. / Ese ___ prepara unos dulces esponjosos.
+SUFIJO | pastel | -era | pastelera | pastel | | | persona | f | 1 | Persona que hace o vende pasteles. | La ___ decoró la tarta de cumpleaños. / Esa ___ prepara unos dulces esponjosos.
+SUFIJO | reloj | -ero | relojero | reloj | | | persona | m | 1 | Persona que hace, vende o arregla relojes. | El ___ ajustó las agujas con una lupa pequeña. / El ___ cambió la pila de mi reloj.
+SUFIJO | reloj | -era | relojera | reloj | | | persona | f | 1 | Persona que hace, vende o arregla relojes. | La ___ ajustó las agujas con una lupa pequeña. / La ___ cambió la pila de mi reloj.
+SUFIJO | ensalada | -era | ensaladera | ensalad | a | | recipiente | f | 1 | Fuente honda para preparar y servir la ensalada. | Mezclamos el tomate y la lechuga en la ___. / Saca la ___ grande para la cena.
+SUFIJO | granja | -ero | granjero | granj | a | | persona | m | 1 | Persona que trabaja en una granja. | El ___ dio de comer a las gallinas temprano. / Aquel ___ cuida muy bien de sus animales.
+SUFIJO | granja | -era | granjera | granj | a | | persona | f | 1 | Persona que trabaja en una granja. | La ___ dio de comer a las gallinas temprano. / Aquella ___ cuida muy bien de sus animales.
+SUFIJO | mina | -ero | minero | min | a | | persona | m | 1 | Persona que trabaja en una mina. | El ___ encendió la linterna de su casco. / El joven ___ bajó con cuidado al túnel.
+SUFIJO | mina | -era | minera | min | a | | persona | f | 1 | Persona que trabaja en una mina. | La ___ encendió la linterna de su casco. / La joven ___ bajó con cuidado al túnel.
+
+# --- NIVEL 2: Sufijos -ería (tiendas, f) e -ista (personas, común en género mf) ---
+SUFIJO | libro | -ería | librería | libr | o | | tienda | f | 2 | Tienda donde se venden libros. | Encontré un cuento de aventuras en la ___. / Vamos a la ___ del barrio a por lecturas.
+SUFIJO | fruta | -ería | frutería | frut | a | | tienda | f | 2 | Tienda donde se vende fruta. | Compramos mandarinas y peras en la ___. / La ___ de la esquina huele de maravilla.
+SUFIJO | zapato | -ería | zapatería | zapat | o | | tienda | f | 2 | Tienda donde se venden zapatos. | Me probé unas deportivas nuevas en la ___. / En esa ___ tienen tallas para niños y niñas.
+SUFIJO | papel | -ería | papelería | papel | | | tienda | f | 2 | Tienda donde se venden cuadernos y lápices. | Compré una libreta y gomas en la ___. / Pasamos por la ___ antes de entrar a clase.
+SUFIJO | arte | -ista | artista | art | e | | persona | mf | 2 | Persona que crea obras de arte. | El ___ pintó un mural precioso en el patio. / La ___ pintó un mural precioso en el patio.
+SUFIJO | deporte | -ista | deportista | deport | e | | persona | mf | 2 | Persona que practica deporte. | Mi primo es un ___ muy rápido y constante. / Mi prima es una ___ muy rápida y constante.
+SUFIJO | juguete | -ería | juguetería | juguet | e | | tienda | f | 2 | Tienda donde se venden juguetes. | Elegimos un juego de mesa en la ___. / El escaparate de la ___ estaba lleno de trenes.
+SUFIJO | pescado | -ería | pescadería | pescad | o | | tienda | f | 2 | Tienda donde se vende pescado. | En la ___ había sardinas recién traídas. / Fuimos temprano a comprar a la ___.
+SUFIJO | piano | -ista | pianista | pian | o | | persona | mf | 2 | Persona que toca el piano. | El ___ dio un concierto emocionante en el teatro. / La ___ dio un concierto emocionante en el teatro.
+SUFIJO | guitarra | -ista | guitarrista | guitarr | a | | persona | mf | 2 | Persona que toca la guitarra. | El ___ estrenó cuerdas nuevas en la actuación. / La ___ estrenó cuerdas nuevas en la actuación.
+SUFIJO | helado | -ería | heladería | helad | o | | tienda | f | 2 | Tienda donde se venden helados. | En verano merendamos en la ___ de la plaza. / Abrieron una ___ nueva junto al paseo.
+SUFIJO | tenis | -ista | tenista | ten | is | | persona | mf | 2 | Persona que juega al tenis. | El ___ ganó el último punto junto a la red. / La ___ ganó el último punto junto a la red.
+SUFIJO | taxi | -ista | taxista | tax | i | | persona | mf | 2 | Persona que conduce un taxi. | El ___ nos llevó muy puntual a la estación. / La ___ nos llevó muy puntual a la estación.
+SUFIJO | pastel | -ería | pastelería | pastel | | | tienda | f | 2 | Tienda donde se venden pasteles y dulces. | Huele genial cada vez que pasamos por la ___. / Encargamos el roscón en la ___.
+SUFIJO | reloj | -ería | relojería | reloj | | | tienda | f | 2 | Tienda donde se venden o arreglan relojes. | Dejamos el despertador antiguo en la ___. / En la ___ sonaron todos los cucos a las doce.
+SUFIJO | flauta | -ista | flautista | flaut | a | | persona | mf | 2 | Persona que toca la flauta. | El ___ ensayó la melodía con toda la banda. / La ___ ensayó la melodía con toda la banda.
+SUFIJO | surf | -ista | surfista | surf | | | persona | mf | 2 | Persona que practica el surf sobre las olas. | El ___ cabalgó una ola gigante al amanecer. / La ___ cabalgó una ola gigante al amanecer.
+
+# --- NIVEL 3: Trampas (bloques macizos, palabras primitivas que engañan) ---
+TRAMPA | dinero | -ero | Si quitas «-ero» queda «din», que no es una palabra en español.
+TRAMPA | pero | -ero | Es una palabra corta y entera: no viene de ninguna otra.
+TRAMPA | madera | -era | Si quitas «-era» queda «mad», que no significa nada.
+TRAMPA | lista | -ista | Si quitas «-ista» solo queda «l»: es una palabra maciza.
+TRAMPA | vista | -ista | Si quitas «-ista» solo queda «v»: no hay palabra primitiva detrás.
+TRAMPA | pera | -era | Si quitas «-era» solo queda «p»: es una fruta, no una derivada.
+TRAMPA | pista | -ista | Si quitas «-ista» solo queda «p»: no se puede partir.
+TRAMPA | cera | -era | Si quitas «-era» solo queda «c»: es una palabra entera.
+TRAMPA | cordero | -ero | No viene de una palabra «corda»: es el nombre del animal.
+TRAMPA | tijera | -era | Si quitas «-era» queda «tij», que no existe como palabra.
+TRAMPA | galería | -ería | No es una tienda de «gal»: es una palabra entera.
+TRAMPA | acera | -era | Si quitas «-era» queda «ac», que no es ninguna palabra.
+TRAMPA | esfera | -era | Si quitas «-era» queda «esf», que no es ninguna palabra.
+TRAMPA | sincero | -ero | Si quitas «-ero» queda «sinc», que no es una palabra.
+
+# --- NIVEL 5: Cueva secreta (Prefijos des-, re- y puentes especiales -ad-, -ic-, -ist-) ---
+PREFIJO | hacer | des- | deshacer | hacer | | | accion | na | 5 | Volver atrás algo que estaba hecho. | Mi hermana tuvo que ___ el nudo de sus cordones. / Mi hermano tuvo que ___ el nudo de sus cordones.
+PREFIJO | leer | re- | releer | leer | | | accion | na | 5 | Volver a leer un texto otra vez. | Conviene ___ la pregunta antes de responder. / Me encantó tanto el cuento que lo voy a ___.
+SUFIJO | pan | -ero | panadero | pan | | ad | persona | m | 5 | Persona que hace o vende pan (usa el puente «-ad-»). | El ___ saca las barras calientes del horno. / Nuestro ___ madruga mucho cada mañana.
+SUFIJO | pan | -era | panadera | pan | | ad | persona | f | 5 | Persona que hace o vende pan (usa el puente «-ad-»). | La ___ saca las barras calientes del horno. / Nuestra ___ madruga mucho cada mañana.
+PREFIJO | ordenar | des- | desordenar | ordenar | | | accion | na | 5 | Quitar el orden a las cosas. | El viento volvió a ___ los papeles del pupitre. / Procura no ___ el cajón de los colores.
+PREFIJO | llenar | re- | rellenar | llenar | | | accion | na | 5 | Volver a llenar algo que se había vaciado. | Voy a ___ mi cantimplora en la fuente. / Toca ___ el bote de pintura amarilla.
+SUFIJO | pan | -ería | panadería | pan | | ad | tienda | f | 5 | Tienda donde se vende pan (usa el puente «-ad-»). | Compramos bollos recién hechos en la ___. / Toda la calle huele a pan tierno junto a la ___.
+PREFIJO | tapar | des- | destapar | tapar | | | accion | na | 5 | Quitar la tapa de un recipiente. | Vamos a ___ la olla con cuidado para probar el guiso. / Ayúdame a ___ el tarro de mermelada.
+PREFIJO | hacer | re- | rehacer | hacer | | | accion | na | 5 | Volver a hacer algo de nuevo para mejorarlo. | Decidió ___ la maqueta con cartón más fuerte. / Vamos a ___ el cartel con letras más grandes.
+SUFIJO | carne | -ero | carnicero | carn | e | ic | persona | m | 5 | Persona que prepara o vende carne (usa el puente «-ic-»). | El ___ cortó los filetes muy finitos. / Nuestro ___ nos saludó desde el mostrador.
+SUFIJO | carne | -era | carnicera | carn | e | ic | persona | f | 5 | Persona que prepara o vende carne (usa el puente «-ic-»). | La ___ cortó los filetes muy finitos. / Nuestra ___ nos saludó desde el mostrador.
+SUFIJO | carne | -ería | carnicería | carn | e | ic | tienda | f | 5 | Tienda donde se vende carne (usa el puente «-ic-»). | Mi abuela compró carne picada en la ___. / Pasamos por la ___ del mercado municipal.
+PREFIJO | peinar | des- | despeinar | peinar | | | accion | na | 5 | Deshacer el peinado del pelo. | La brisa del mar nos va a ___ a todos. / El gorro de lana me acaba de ___.
+PREFIJO | cargar | re- | recargar | cargar | | | accion | na | 5 | Volver a cargar energía o batería. | Hay que ___ la tableta del aula para mañana. / Paramos un momento para ___ las pilas de la linterna.
+SUFIJO | flor | -ería | floristería | flor | | ist | tienda | f | 5 | Tienda donde se venden flores y ramos (usa el puente «-ist-»). | Compramos un ramo de girasoles en la ___. / La ___ llenó la acera de macetas de colores.
+PREFIJO | conectar | des- | desconectar | conectar | | | accion | na | 5 | Quitar la conexión de un aparato. | Recuerda ___ la pantalla digital al salir. / Vamos a ___ los altavoces por hoy.
+PREFIJO | construir | re- | reconstruir | construir | | | accion | na | 5 | Volver a construir algo que se cayó o rompió. | Entre toda la clase logramos ___ la torre de bloques. / Las golondrinas volvieron a ___ su nido.
+`.trim();
+
+  const LEVELS_META = [
+    { id: 1, name: '1.Taller', scene: 'taller', targetCount: 6 },
+    { id: 2, name: '2.Oficios', scene: 'taller', targetCount: 6 },
+    { id: 3, name: '3.Mina', scene: 'mina', targetCount: 6 },
+    { id: 4, name: '4.Aldea', scene: 'aldea', targetCount: 6 },
+    { id: 5, name: '5.Cueva', scene: 'cueva', targetCount: 6 }
+  ];
+
+  /* ==========================================================================
+   * 2. PARSER Y VALIDADOR DEL BANCO (.txt de 12 campos + soporte legado 11)
+   * ========================================================================== */
+  function inferLegacyGender(afijo, tipo) {
+    if (tipo === 'accion') return 'na';
+    if (afijo === '-ista') return 'mf';
+    if (afijo === '-era' || afijo === '-ería') return 'f';
+    return 'm';
+  }
+
+  function parseBankTxt(text) {
+    const derivaciones = [];
+    const trampas = [];
+    const errores = [];
+    const claves = new Set();
+    const bases = new Set();
+    const derivadasSet = new Set();
+    const validTypes = new Set(['persona', 'tienda', 'recipiente', 'accion']);
+    const validGenders = new Set(['m', 'f', 'mf', 'na']);
+
+    text.split(/\r?\n/).forEach((raw, idx) => {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) return;
+      const parts = line.split('|').map(s => s.trim());
+      const kind = parts[0].toUpperCase();
+
+      if (kind === 'SUFIJO' || kind === 'PREFIJO') {
+        let base, afijo, derivada, conservada, cae, puente, tipo, genero, nivelStr, definicion, frasesRaw;
+        if (parts.length === 12) {
+          [, base, afijo, derivada, conservada, cae, puente, tipo, genero, nivelStr, definicion, frasesRaw] = parts;
+        } else if (parts.length === 11) {
+          [, base, afijo, derivada, conservada, cae, puente, tipo, nivelStr, definicion, frasesRaw] = parts;
+          genero = inferLegacyGender(afijo, tipo);
+        } else {
+          errores.push(`Línea ${idx + 1}: se esperaban 12 campos, hay ${parts.length}`);
+          return;
+        }
+
+        const nivel = parseInt(nivelStr, 10);
+        const uid = `${base}|${afijo}|${tipo}|${genero}`;
+        if (claves.has(uid)) errores.push(`Línea ${idx + 1}: entrada repetida ${uid}`);
+        claves.add(uid);
+        bases.add(base);
+        derivadasSet.add(derivada);
+
+        if (!validTypes.has(tipo)) errores.push(`Línea ${idx + 1}: tipo inválido ${tipo}`);
+        if (!validGenders.has(genero)) errores.push(`Línea ${idx + 1}: género inválido ${genero}`);
+        if (conservada + cae !== base) errores.push(`Línea ${idx + 1}: ${conservada}+${cae} != ${base}`);
+
+        const esperada = kind === 'SUFIJO'
+          ? conservada + puente + afijo.replace(/^-/, '')
+          : afijo.replace(/-$/, '') + puente + conservada;
+        if (esperada !== derivada) errores.push(`Línea ${idx + 1}: ${esperada} != ${derivada}`);
+
+        const frases = frasesRaw.split('/').map(f => f.trim()).filter(Boolean);
+        if (frases.length === 0 || frases.some(f => !f.includes('___'))) {
+          errores.push(`Línea ${idx + 1}: frase sin hueco ___`);
+        }
+
+        const modo = kind.toLowerCase();
+        const conceptKey = `${modo}|${base}|${puente}|${tipo}|${definicion}`;
+        derivaciones.push({
+          uid, conceptKey, modo, base, afijo, derivada, conservada, cae, puente,
+          tipo, genero, nivel, definicion, frases
+        });
+      } else if (kind === 'TRAMPA') {
+        if (parts.length !== 4) {
+          errores.push(`Línea ${idx + 1}: TRAMPA requiere 4 campos`);
+          return;
+        }
+        trampas.push({ palabra: parts[1], falso_sufijo: parts[2], pista: parts[3] });
+      }
+    });
+
+    trampas.forEach(t => {
+      if (bases.has(t.palabra) || derivadasSet.has(t.palabra)) {
+        errores.push(`Conflicto: trampa ${t.palabra} coincide con base o derivada`);
+      }
+    });
+
+    return { derivaciones, trampas, errores };
+  }
+
+  let BANK = parseBankTxt(DEFAULT_BANK_TXT);
+  let RAW_BANK_TXT = DEFAULT_BANK_TXT;
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // Devuelve todas las entradas válidas al unir base + afijo (puede haber polisemia, p. ej. cartera oficio y cartera estuche)
+  function buscarUniones(base, afijo) {
+    if (BANK.trampas.some(t => t.palabra === base)) return [];
+    return BANK.derivaciones.filter(d => d.base === base && d.afijo === afijo);
+  }
+
+  // Busca pareja de género del mismo concepto (p. ej. cartero <-> cartera [persona])
+  function buscarParejaGenero(entry) {
+    return BANK.derivaciones.find(d => d.conceptKey === entry.conceptKey && d.uid !== entry.uid) || null;
+  }
+
+  function genderLabel(entry) {
+    if (entry.genero === 'm') return 'masculino';
+    if (entry.genero === 'f') return 'femenino';
+    if (entry.genero === 'mf') return 'masc. / fem.';
+    return 'acción';
+  }
+
+  function articleFor(entry, chosenSentence = '') {
+    if (entry.genero === 'm') return 'el ';
+    if (entry.genero === 'f') return 'la ';
+    if (entry.genero === 'mf') {
+      if (/\b(La|Una|Mi prima|Nuestra)\b/.test(chosenSentence)) return 'la ';
+      if (/\b(El|Un|Mi primo|Nuestro)\b/.test(chosenSentence)) return 'el ';
+      return 'el/la ';
+    }
+    return '';
+  }
+
+  /* ==========================================================================
+   * 3. ESTADO Y PERSISTENCIA
+   * ========================================================================== */
+  const STORAGE_KEY = 'mina_palabras_v2';
+  const defaultState = () => ({
+    currentLevel: 1,
+    unlockedLevel: 1,
+    discoveredUids: [],
+    levelProgress: { 1: [], 2: [], 3: [], 4: [], 5: [] },
+    mistakes: {},
+    soundOn: true,
+    voiceOn: false,
+    boardMode: false
+  });
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return { ...defaultState(), ...JSON.parse(raw) };
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch { /* memoria */ }
+  }
+
+  let state = loadState();
+
+  /* ==========================================================================
+   * 4. AUDIO SINTETIZADO Y VOZ EN ESPAÑOL
+   * ========================================================================== */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type = 'triangle', gainVal = 0.14, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gainVal, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  const SFX = {
+    click() { playTone(520, 0.055, 'square', 0.07); },
+    success() {
+      playTone(440, 0.11, 'triangle', 0.14, 0);
+      playTone(554.37, 0.11, 'triangle', 0.14, 0.09);
+      playTone(659.25, 0.22, 'triangle', 0.16, 0.18);
+    },
+    softFail() {
+      playTone(195, 0.14, 'sine', 0.14, 0);
+      playTone(165, 0.18, 'sine', 0.12, 0.08);
+    },
+    clink() {
+      playTone(920, 0.06, 'square', 0.08, 0);
+      playTone(680, 0.09, 'triangle', 0.09, 0.04);
+    },
+    unlock() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.14, i * 0.09));
+    }
+  };
+
+  function speak(text) {
+    if (!state.voiceOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/<[^>]+>/g, '').replace(/___/g, '…');
+      const u = new SpeechSynthesisUtterance(clean);
+      const voices = window.speechSynthesis.getVoices();
+      const esVoice = voices.find(v => /^es[-_]/i.test(v.lang)) || voices.find(v => v.lang.toLowerCase().startsWith('es'));
+      if (esVoice) u.voice = esVoice;
+      u.lang = esVoice ? esVoice.lang : 'es-ES';
+      u.rate = 0.96;
+      window.speechSynthesis.speak(u);
+    } catch { /* ignore */ }
+  }
+
+  /* ==========================================================================
+   * 5. ARTE PIXEL ART PROCEDURAL (Escenarios, Tizo, Iconos, Partículas)
+   * ========================================================================== */
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+
+  function drawScene(scene) {
+    const w = 240, h = 135;
+    bgCtx.clearRect(0, 0, w, h);
+
+    if (scene === 'taller') {
+      bgCtx.fillStyle = '#2A2F3A';
+      bgCtx.fillRect(0, 0, w, h);
+      for (let y = 0; y < 96; y += 16) {
+        for (let x = 0; x < w; x += 16) {
+          const ox = (y / 16) % 2 ? 8 : 0;
+          bgCtx.fillStyle = ((x + y) % 32 === 0) ? '#313744' : '#2C323E';
+          bgCtx.fillRect((x + ox) % w, y, 15, 15);
+          bgCtx.fillStyle = '#222630';
+          bgCtx.fillRect((x + ox) % w, y + 15, 16, 1);
+        }
+      }
+      bgCtx.fillStyle = '#743E23';
+      bgCtx.fillRect(184, 18, 42, 34);
+      bgCtx.fillStyle = '#A6DCF2';
+      bgCtx.fillRect(188, 22, 34, 18);
+      bgCtx.fillStyle = '#236B9E';
+      bgCtx.fillRect(188, 40, 34, 8);
+      bgCtx.fillStyle = '#743E23';
+      bgCtx.fillRect(204, 22, 2, 26);
+
+      bgCtx.fillStyle = '#C99654';
+      bgCtx.fillRect(0, 96, w, 39);
+      bgCtx.fillStyle = '#E0B272';
+      bgCtx.fillRect(0, 96, w, 3);
+      bgCtx.fillStyle = '#9C6D34';
+      bgCtx.fillRect(0, 108, w, 2);
+      bgCtx.fillRect(0, 122, w, 2);
+    } else if (scene === 'mina') {
+      bgCtx.fillStyle = '#222630';
+      bgCtx.fillRect(0, 0, w, h);
+      const vetas = ['#F08A24', '#2AA7A0', '#8A64D0', '#FFD43B'];
+      for (let y = 0; y < h; y += 16) {
+        for (let x = 0; x < w; x += 16) {
+          bgCtx.fillStyle = ((x * 3 + y) % 32 === 0) ? '#2C313E' : '#262B36';
+          bgCtx.fillRect(x, y, 15, 15);
+          if ((x + y * 5) % 47 === 0) {
+            bgCtx.fillStyle = vetas[(x + y) % vetas.length];
+            bgCtx.fillRect(x + 4, y + 5, 3, 2);
+            bgCtx.fillRect(x + 8, y + 8, 2, 2);
+          }
+        }
+      }
+      bgCtx.fillStyle = '#744824';
+      bgCtx.fillRect(0, 14, w, 6);
+      bgCtx.fillRect(12, 14, 7, h);
+      bgCtx.fillRect(w - 19, 14, 7, h);
+      bgCtx.fillStyle = '#4B2F22';
+      bgCtx.fillRect(0, 108, w, 27);
+      bgCtx.fillStyle = '#6B4330';
+      bgCtx.fillRect(0, 108, w, 3);
+    } else if (scene === 'aldea') {
+      bgCtx.fillStyle = '#A6DCF2';
+      bgCtx.fillRect(0, 0, w, 72);
+      bgCtx.fillStyle = '#FFFFFF';
+      bgCtx.fillRect(24, 20, 28, 7); bgCtx.fillRect(30, 16, 16, 4);
+      bgCtx.fillRect(150, 24, 34, 7); bgCtx.fillRect(158, 20, 18, 4);
+      bgCtx.fillStyle = '#236B9E';
+      bgCtx.fillRect(0, 72, w, 18);
+      bgCtx.fillStyle = '#4AA3DF';
+      for (let x = 8; x < w; x += 28) bgCtx.fillRect(x, 76, 10, 2);
+      bgCtx.fillStyle = '#FFF4D6';
+      bgCtx.fillRect(18, 52, 26, 26);
+      bgCtx.fillStyle = '#B36A45';
+      bgCtx.fillRect(16, 48, 30, 5);
+      bgCtx.fillStyle = '#236B9E';
+      bgCtx.fillRect(26, 62, 6, 8);
+      bgCtx.fillStyle = '#447A34';
+      bgCtx.fillRect(198, 56, 4, 24);
+      bgCtx.fillStyle = '#5FA84B';
+      bgCtx.fillRect(186, 52, 14, 4);
+      bgCtx.fillRect(200, 50, 15, 4);
+      bgCtx.fillRect(190, 46, 12, 4);
+      bgCtx.fillStyle = '#D8B77A';
+      bgCtx.fillRect(0, 88, w, 47);
+      bgCtx.fillStyle = '#C4A060';
+      bgCtx.fillRect(0, 88, w, 3);
+    } else {
+      bgCtx.fillStyle = '#181C26';
+      bgCtx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        for (let x = 0; x < w; x += 16) {
+          bgCtx.fillStyle = ((x + y) % 32 === 0) ? '#202634' : '#1B202C';
+          bgCtx.fillRect(x, y, 15, 15);
+        }
+      }
+      const crystals = [[18, 92, 6, 18], [26, 98, 5, 12], [208, 86, 7, 24], [217, 94, 5, 16], [116, 16, 5, 12]];
+      crystals.forEach(([cx, cy, cw, ch]) => {
+        bgCtx.fillStyle = '#486920';
+        bgCtx.fillRect(cx, cy, cw, ch);
+        bgCtx.fillStyle = '#6E9932';
+        bgCtx.fillRect(cx + 1, cy + 2, 2, ch - 4);
+      });
+      bgCtx.fillStyle = '#252B3B';
+      bgCtx.fillRect(0, 108, w, 27);
+    }
+  }
+
+  const tizoCanvas = document.getElementById('tizo-canvas');
+  const tizoCtx = tizoCanvas.getContext('2d');
+  let tizoMood = 'idle';
+
+  function drawTizo(mood = 'idle', blink = false) {
+    const c = tizoCtx;
+    c.clearRect(0, 0, 24, 24);
+    c.fillStyle = '#B5870A'; c.fillRect(5, 2, 14, 6);
+    c.fillStyle = '#FFD43B'; c.fillRect(6, 2, 12, 4);
+    c.fillStyle = '#FFF099'; c.fillRect(7, 2, 6, 1);
+    c.fillStyle = '#2A2118'; c.fillRect(10, 3, 4, 3);
+    c.fillStyle = (mood === 'hint' || mood === 'happy') ? '#FFF4D6' : '#A6DCF2';
+    c.fillRect(11, 4, 2, 1);
+
+    c.fillStyle = '#4F4A42'; c.fillRect(5, 7, 14, 7);
+    c.fillStyle = '#6B6458'; c.fillRect(6, 8, 12, 5);
+    c.fillStyle = '#6B6458'; c.fillRect(16, 9, 4, 4);
+
+    if (blink) {
+      c.fillStyle = '#2A2118';
+      c.fillRect(8, 10, 2, 1);
+      c.fillRect(14, 10, 2, 1);
+    } else if (mood === 'happy') {
+      c.fillStyle = '#2A2118';
+      c.fillRect(8, 9, 2, 1); c.fillRect(7, 10, 1, 1); c.fillRect(10, 10, 1, 1);
+      c.fillRect(14, 9, 2, 1); c.fillRect(13, 10, 1, 1); c.fillRect(16, 10, 1, 1);
+    } else {
+      c.fillStyle = '#FFF4D6'; c.fillRect(8, 9, 3, 3); c.fillRect(14, 9, 3, 3);
+      c.fillStyle = '#2A2118';
+      const lookY = mood === 'think' ? 9 : 10;
+      c.fillRect(9, lookY, 2, 2); c.fillRect(15, lookY, 2, 2);
+    }
+
+    c.fillStyle = '#2A2118';
+    if (mood === 'happy') {
+      c.fillRect(11, 12, 5, 1);
+      c.fillStyle = '#F08A24'; c.fillRect(12, 13, 3, 1);
+    } else if (mood === 'think') {
+      c.fillRect(12, 12, 3, 1);
+    } else {
+      c.fillRect(12, 12, 4, 1);
+    }
+
+    c.fillStyle = '#4F4A42'; c.fillRect(6, 14, 11, 8);
+    c.fillStyle = '#2D7FBF'; c.fillRect(9, 15, 6, 5);
+    c.fillStyle = '#5BB5E8'; c.fillRect(10, 16, 2, 2);
+    c.fillStyle = '#4F4A42'; c.fillRect(2, 18, 4, 3); c.fillRect(1, 17, 2, 2);
+
+    if (mood === 'think') {
+      c.fillStyle = '#6B6458'; c.fillRect(18, 6, 3, 2);
+    } else {
+      c.fillStyle = '#9C6D34'; c.fillRect(19, 13, 2, 8);
+      c.fillStyle = '#A6B0C0'; c.fillRect(17, 12, 6, 2);
+    }
+  }
+
+  drawTizo('idle', false);
+  setInterval(() => {
+    if (tizoMood === 'idle') {
+      drawTizo('idle', true);
+      setTimeout(() => drawTizo(tizoMood, false), 140);
+    }
+  }, 3800);
+
+  function drawMeaningIcon(canvas, tipo) {
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, 12, 12);
+    if (tipo === 'persona') {
+      // Silueta amigable neutra (cabeza + sonrisa + hombros)
+      c.fillStyle = '#2A2118'; c.fillRect(4, 1, 4, 1);
+      c.fillStyle = '#E0B272'; c.fillRect(4, 2, 4, 4);
+      c.fillStyle = '#2A2118'; c.fillRect(5, 3, 1, 1); c.fillRect(7, 3, 1, 1);
+      c.fillStyle = '#236B9E'; c.fillRect(2, 6, 8, 5);
+      c.fillStyle = '#FFD43B'; c.fillRect(5, 7, 2, 2);
+    } else if (tipo === 'tienda') {
+      c.fillStyle = '#2AA7A0'; c.fillRect(1, 2, 10, 3);
+      c.fillStyle = '#FFF4D6'; c.fillRect(3, 2, 2, 3); c.fillRect(7, 2, 2, 3);
+      c.fillStyle = '#B36A45'; c.fillRect(2, 5, 8, 6);
+      c.fillStyle = '#FFD43B'; c.fillRect(4, 7, 4, 4);
+    } else if (tipo === 'recipiente') {
+      c.fillStyle = '#743E23'; c.fillRect(2, 3, 8, 1);
+      c.fillStyle = '#B36A45'; c.fillRect(3, 4, 6, 7);
+      c.fillStyle = '#D99466'; c.fillRect(4, 5, 2, 5);
+    } else {
+      c.fillStyle = '#8DBF2C';
+      c.fillRect(5, 1, 4, 2);
+      c.fillRect(3, 3, 4, 3);
+      c.fillRect(5, 6, 4, 2);
+      c.fillRect(3, 8, 4, 3);
+    }
+  }
+
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let particles = [];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function spawnParticles(x, y, colors = ['#FFD43B', '#FFF4D6', '#F08A24', '#5FA84B'], count = 24) {
+    if (reducedMotion) return;
+    particles = [];
+    const n = Math.min(30, count);
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
+      const spd = 2.2 + Math.random() * 4.5;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2.2,
+        size: Math.random() > 0.4 ? 8 : 4,
+        color: colors[i % colors.length],
+        life: 32 + Math.random() * 14
+      });
+    }
+    requestAnimationFrame(tickParticles);
+  }
+
+  function tickParticles() {
+    fxCtx.clearRect(0, 0, 960, 540);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.22;
+      p.life -= 1;
+      if (p.life > 0) {
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.size, p.size);
+      }
+    });
+    particles = particles.filter(p => p.life > 0);
+    if (particles.length > 0) requestAnimationFrame(tickParticles);
+  }
+
+  /* ==========================================================================
+   * 6. GENERADOR DE COLAS PEDAGÓGICAS Y ALEATORIZACIÓN DE GÉNERO
+   * ========================================================================== */
+  // Agrupa derivaciones por conceptKey preservando el orden de frecuencia del .txt
+  function groupConcepts(entries) {
+    const map = new Map();
+    entries.forEach(e => {
+      if (!map.has(e.conceptKey)) map.set(e.conceptKey, []);
+      map.get(e.conceptKey).push(e);
+    });
+    return Array.from(map.values());
+  }
+
+  // Barajado suave que evita rachas largas (>2 iguales) en La Mina
+  function controlledMineMix(reales, trampas) {
+    const pool = [
+      ...reales.map(d => ({ kind: 'real', palabra: d.derivada, entry: d })),
+      ...trampas.map(t => ({ kind: 'trampa', palabra: t.palabra, trampa: t }))
+    ];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    // Evitar 3 seguidas del mismo tipo
+    for (let i = 2; i < pool.length; i++) {
+      if (pool[i].kind === pool[i - 1].kind && pool[i].kind === pool[i - 2].kind) {
+        const swapIdx = pool.findIndex((x, k) => k > i && x.kind !== pool[i].kind);
+        if (swapIdx !== -1) [pool[i], pool[swapIdx]] = [pool[swapIdx], pool[i]];
+      }
+    }
+    return pool;
+  }
+
+  function buildQueueForLevel(lvlId) {
+    const solvedSet = new Set(state.levelProgress[lvlId] || []);
+
+    if (lvlId === 1) {
+      // Conceptos de nivel 1 (objetos fijos + oficios donde valen ambos géneros -ero y -era)
+      const groups = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 1));
+      const tasks = groups.map(variants => ({
+        progressKey: variants[0].conceptKey,
+        strictGender: false,
+        variants,
+        chosenEntry: pickRandom(variants),
+        chosenSentence: ''
+      }));
+      return prioritizeUnsolved(tasks, solvedSet);
+    }
+
+    if (lvlId === 2) {
+      // Intercalar tiendas/-ista de nivel 2 con oficios de nivel 1 para que -ero y -era sean respuestas reales
+      const lvl2Groups = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 2));
+      const lvl1PersonGroups = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 1 && d.tipo === 'persona'));
+      const mixed = [];
+      let pIdx = 0;
+      lvl2Groups.forEach((g, i) => {
+        mixed.push(g);
+        if (i % 2 === 1 && pIdx < lvl1PersonGroups.length) {
+          mixed.push(lvl1PersonGroups[pIdx++]);
+        }
+      });
+      const tasks = mixed.map(variants => ({
+        progressKey: variants[0].conceptKey,
+        strictGender: false,
+        variants,
+        chosenEntry: pickRandom(variants),
+        chosenSentence: ''
+      }));
+      return prioritizeUnsolved(tasks, solvedSet);
+    }
+
+    if (lvlId === 3) {
+      // Selección diversa de derivadas (-ero, -era femeninos, -ería, -ista) + trampas
+      const poolReales = [];
+      const byFam = [
+        BANK.derivaciones.filter(d => d.nivel <= 2 && d.afijo === '-era'),
+        BANK.derivaciones.filter(d => d.nivel <= 2 && d.afijo === '-ero'),
+        BANK.derivaciones.filter(d => d.nivel <= 2 && d.afijo === '-ería'),
+        BANK.derivaciones.filter(d => d.nivel <= 2 && d.afijo === '-ista')
+      ];
+      for (let i = 0; i < 4; i++) {
+        byFam.forEach(arr => { if (arr[i]) poolReales.push(arr[i]); });
+      }
+      const mixed = controlledMineMix(poolReales.slice(0, 12), BANK.trampas);
+      mixed.forEach(m => { m.progressKey = m.kind === 'trampa' ? 'T:' + m.palabra : 'R:' + m.palabra; });
+      return prioritizeUnsolved(mixed, solvedSet);
+    }
+
+    if (lvlId === 4) {
+      // La Aldea: frases en contexto con ALEATORIZACIÓN 50/50 de masculino y femenino
+      const g1 = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 1));
+      const g2 = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 2));
+      const interleaved = [];
+      const maxL = Math.max(g1.length, g2.length);
+      for (let i = 0; i < maxL; i++) {
+        if (g1[i]) interleaved.push(g1[i]);
+        if (g2[i]) interleaved.push(g2[i]);
+      }
+      const tasks = interleaved.map(variants => {
+        // Si es oficio con par (m/f), 50% masculino / 50% femenino al azar
+        const chosenEntry = pickRandom(variants);
+        // Y dentro de sus frases (incluyendo mf en -ista), elige al azar masculina o femenina
+        const chosenSentence = pickRandom(chosenEntry.frases);
+        return {
+          progressKey: variants[0].conceptKey,
+          strictGender: true,
+          variants,
+          chosenEntry,
+          chosenSentence
+        };
+      });
+      return prioritizeUnsolved(tasks, solvedSet);
+    }
+
+    // Nivel 5: prefijos des-, re- y puentes (-ad-, -ic-, -ist-)
+    const g5 = groupConcepts(BANK.derivaciones.filter(d => d.nivel === 5));
+    const tasks = g5.map(variants => ({
+      progressKey: variants[0].conceptKey,
+      strictGender: false,
+      variants,
+      chosenEntry: pickRandom(variants),
+      chosenSentence: ''
+    }));
+    return prioritizeUnsolved(tasks, solvedSet);
+  }
+
+  function prioritizeUnsolved(tasks, solvedSet) {
+    const pending = tasks.filter(t => !solvedSet.has(t.progressKey));
+    const done = tasks.filter(t => solvedSet.has(t.progressKey));
+    return [...pending, ...done];
+  }
+
+  /* ==========================================================================
+   * 7. CONTROLADOR DE PARTIDA Y MECÁNICAS
+   * ========================================================================== */
+  const elTabs = document.getElementById('level-tabs');
+  const elGoal = document.getElementById('goal-text');
+  const elDots = document.getElementById('progress-dots');
+  const elPrompt = document.getElementById('prompt-card');
+  const elBench = document.getElementById('craft-bench');
+  const elTray = document.getElementById('piece-tray');
+  const elMineActions = document.getElementById('mine-actions');
+  const elVoteBar = document.getElementById('board-vote-bar');
+  const elResultStrip = document.getElementById('result-strip');
+  const elResFormula = document.getElementById('res-formula');
+  const elResDef = document.getElementById('res-def');
+  const elResEx = document.getElementById('res-example');
+  const elBtnNext = document.getElementById('btn-next');
+  const elBtnNextLvl = document.getElementById('btn-next-lvl');
+  const elTizoText = document.getElementById('tizo-text');
+  const elHintBtn = document.getElementById('hint-btn');
+
+  let sessionQueue = [];
+  let reviewQueue = [];
+  let currentTask = null;
+  let hintStep = 0;
+  let selectedAffix = null;
+  let stagedBoardAffix = null;
+  let roundLocked = false;
+  let hadMistakeThisRound = false;
+
+  function affixFamilyClass(afijo) {
+    if (afijo === '-ero' || afijo === '-era') return { cls: 'fam-ero', sym: '●' };
+    if (afijo === '-ería') return { cls: 'fam-eria', sym: '▲' };
+    if (afijo === '-ista') return { cls: 'fam-ista', sym: '★' };
+    return { cls: 'fam-pre', sym: '◆' };
+  }
+
+  function setTizo(mood, html, speakMsg = '') {
+    tizoMood = mood;
+    drawTizo(mood, false);
+    elTizoText.innerHTML = html;
+    if (speakMsg) speak(speakMsg);
+  }
+
+  function recordMistake(word) {
+    hadMistakeThisRound = true;
+    state.mistakes[word] = (state.mistakes[word] || 0) + 1;
+    saveState();
+  }
+
+  function renderTabs() {
+    elTabs.innerHTML = '';
+    LEVELS_META.forEach(lvl => {
+      const btn = document.createElement('button');
+      btn.className = 'lvl-tab';
+      const locked = lvl.id > state.unlockedLevel;
+      if (lvl.id === state.currentLevel) btn.classList.add('active');
+      if (locked) btn.classList.add('locked');
+      btn.textContent = locked ? `🔒 ${lvl.id}` : lvl.name;
+      btn.disabled = locked;
+      btn.onclick = () => {
+        SFX.click();
+        startLevel(lvl.id);
+      };
+      elTabs.appendChild(btn);
+    });
+    document.getElementById('nb-count').textContent = state.discoveredUids.length;
+  }
+
+  function renderDots() {
+    const meta = LEVELS_META[state.currentLevel - 1];
+    const solved = (state.levelProgress[state.currentLevel] || []).length;
+    elDots.innerHTML = '';
+    for (let i = 0; i < meta.targetCount; i++) {
+      const d = document.createElement('div');
+      d.className = 'p-dot' + (i < solved ? ' done' : '');
+      elDots.appendChild(d);
+    }
+  }
+
+  function startLevel(lvlId) {
+    state.currentLevel = lvlId;
+    saveState();
+    const meta = LEVELS_META[lvlId - 1];
+    drawScene(meta.scene);
+    renderTabs();
+    renderDots();
+    reviewQueue = [];
+    sessionQueue = buildQueueForLevel(lvlId);
+    nextRound();
+  }
+
+  function refreshGenderOnTask(task) {
+    if (!task || !task.variants) return task;
+    task.chosenEntry = pickRandom(task.variants);
+    task.chosenSentence = pickRandom(task.chosenEntry.frases);
+    return task;
+  }
+
+  function nextRound() {
+    roundLocked = false;
+    hadMistakeThisRound = false;
+    hintStep = 0;
+    selectedAffix = null;
+    stagedBoardAffix = null;
+    elVoteBar.style.display = 'none';
+    elResultStrip.style.display = 'none';
+    elBtnNextLvl.style.display = 'none';
+    elHintBtn.textContent = 'Pista (1/3)';
+    elHintBtn.disabled = false;
+
+    if (reviewQueue.length > 0 && Math.random() < 0.45) {
+      currentTask = refreshGenderOnTask(reviewQueue.shift());
+    } else {
+      if (sessionQueue.length === 0) sessionQueue = buildQueueForLevel(state.currentLevel);
+      currentTask = sessionQueue.shift();
+    }
+
+    if (state.currentLevel === 3) {
+      renderMineRound(currentTask);
+    } else {
+      renderCraftRound(currentTask, state.currentLevel);
+    }
+  }
+
+  /* ---- RENDER: NIVELES 1, 2, 4, 5 (Mesa de crafteo) ---- */
+  function renderCraftRound(task, lvl) {
+    elMineActions.style.display = 'none';
+    elTray.style.display = 'flex';
+
+    const entry = task.chosenEntry;
+    const isPrefix = entry.modo === 'prefijo';
+    const allowsBothGenders = !task.strictGender && task.variants.length > 1;
+
+    if (lvl === 1) {
+      elGoal.innerHTML = `Nivel 1 · <span class="hl">El Taller</span>: une la palabra primitiva con <span class="hl">-ero</span> o <span class="hl">-era</span>.`;
+      elPrompt.style.display = 'block';
+      const badge = allowsBothGenders
+        ? `<span class="gender-tag">Vale masc. (-ero) o fem. (-era)</span>`
+        : '';
+      elPrompt.innerHTML = `Queremos formar: <em>«${entry.definicion}»</em>${badge}`;
+      setTizo(
+        'idle',
+        allowsBothGenders
+          ? `Une <strong>${entry.base}</strong> con <strong>-ero</strong> o <strong>-era</strong>: ¡puedes formar el masculino o el femenino!`
+          : `¿Qué sufijo encaja con <strong>${entry.base}</strong> para este objeto? Arrástralo o tócalo.`,
+        entry.definicion
+      );
+    } else if (lvl === 2) {
+      elGoal.innerHTML = `Nivel 2 · <span class="hl">Oficios y tiendas</span>: el significado decide el sufijo.`;
+      elPrompt.style.display = 'block';
+      const badge = allowsBothGenders
+        ? `<span class="gender-tag">Vale masc. o fem.</span>`
+        : '';
+      elPrompt.innerHTML = `Buscamos: <em>«${entry.definicion}»</em>${badge}`;
+      setTizo('idle', `Fíjate en lo que significa: ¿buscamos una tienda (<strong>-ería</strong>) o una persona (<strong>-ero, -era, -ista</strong>)?`, entry.definicion);
+    } else if (lvl === 4) {
+      elGoal.innerHTML = `Nivel 4 · <span class="hl">La Aldea</span>: lee toda la frase y cuida el <span class="hl">género</span> y el significado.`;
+      elPrompt.style.display = 'block';
+      elPrompt.innerHTML = task.chosenSentence.replace('___', '<span class="blank">?</span>');
+      setTizo('idle', `Fíjate bien en las palabras de la frase (como <strong>el / la / un / una</strong>) y une <strong>${entry.base}</strong> con su sufijo.`, task.chosenSentence);
+    } else {
+      elGoal.innerHTML = `Nivel 5 · <span class="hl">La Cueva secreta</span>: prefijos <span class="hl">des- / re-</span> y puentes especiales.`;
+      elPrompt.style.display = 'block';
+      const badge = allowsBothGenders ? `<span class="gender-tag">Vale masc. o fem.</span>` : '';
+      elPrompt.innerHTML = isPrefix
+        ? `Prefijo delante: <em>«${entry.definicion}»</em>`
+        : `Palabra con puente: <em>«${entry.definicion}»</em>${badge}`;
+      setTizo(
+        'idle',
+        isPrefix
+          ? `Los prefijos se encajan <strong>por delante</strong> (a la izquierda) de la palabra primitiva.`
+          : `¡Atención! Al unir <strong>${entry.base}</strong> aparece el puente <strong>-${entry.puente}-</strong> en medio.`,
+        entry.definicion
+      );
+    }
+
+    buildBenchDOM(entry);
+
+    let choices = [];
+    if (lvl === 1) choices = ['-ero', '-era'];
+    else if (lvl === 2) choices = ['-ero', '-era', '-ería', '-ista'];
+    else if (lvl === 4) choices = ['-ero', '-era', '-ería', '-ista'];
+    else choices = isPrefix ? ['des-', 're-'] : ['-ero', '-era', '-ería', '-ista'];
+
+    elTray.innerHTML = '';
+    choices.forEach((afijo, idx) => {
+      const fam = affixFamilyClass(afijo);
+      const piece = document.createElement('div');
+      piece.className = `block block-affix ${fam.cls}`;
+      piece.dataset.afijo = afijo;
+      piece.tabIndex = 0;
+      piece.setAttribute('role', 'button');
+      piece.setAttribute('aria-label', `Pieza ${idx + 1}: ${afijo}`);
+      piece.innerHTML = `<span class="sym-badge" aria-hidden="true">${fam.sym}</span><span class="label">${afijo}</span>`;
+      attachDragAndTap(piece, afijo);
+      elTray.appendChild(piece);
+    });
+  }
+
+  function buildBenchDOM(entry, provisionalAffix = null) {
+    const isPrefix = entry.modo === 'prefijo';
+    elBench.innerHTML = '';
+
+    const baseEl = document.createElement('div');
+    baseEl.className = 'block block-base ' + (isPrefix ? 'has-notch-left' : 'has-notch-right');
+    baseEl.id = 'active-base';
+    baseEl.innerHTML = `<span class="label">${entry.base}</span>`;
+
+    let slotEl;
+    if (provisionalAffix) {
+      const fam = affixFamilyClass(provisionalAffix);
+      slotEl = document.createElement('div');
+      slotEl.className = `block block-affix ${fam.cls}`;
+      slotEl.style.cursor = 'pointer';
+      slotEl.innerHTML = `<span class="sym-badge">${fam.sym}</span><span class="label">${provisionalAffix}</span>`;
+      slotEl.onclick = cancelBoardStage;
+    } else {
+      slotEl = document.createElement('div');
+      slotEl.className = 'drop-slot';
+      slotEl.id = 'drop-slot';
+      slotEl.tabIndex = 0;
+      slotEl.textContent = isPrefix ? 'Prefijo aquí' : 'Sufijo aquí';
+      slotEl.onclick = () => { if (selectedAffix) submitAffixChoice(selectedAffix); };
+      slotEl.onkeydown = (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && selectedAffix) {
+          e.preventDefault();
+          submitAffixChoice(selectedAffix);
+        }
+      };
+    }
+
+    if (isPrefix) {
+      elBench.appendChild(slotEl);
+      elBench.appendChild(baseEl);
+    } else {
+      elBench.appendChild(baseEl);
+      elBench.appendChild(slotEl);
+    }
+  }
+
+  /* ---- INTERACCIÓN: Pointer Events + Tocar-y-Tocar + Modo Pizarra ---- */
+  function attachDragAndTap(el, afijo) {
+    let startX = 0, startY = 0, dragging = false, ghost = null;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (roundLocked || stagedBoardAffix) return;
+      ensureAudio();
+      el.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startY = e.clientY;
+      dragging = false;
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!el.hasPointerCapture(e.pointerId) || roundLocked) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragging && Math.hypot(dx, dy) > 8) {
+        dragging = true;
+        ghost = el.cloneNode(true);
+        ghost.classList.add('drag-ghost');
+        document.body.appendChild(ghost);
+        el.style.opacity = '0.35';
+      }
+      if (dragging && ghost) {
+        ghost.style.transform = `scale(${(currentScale * 1.05).toFixed(3)})`;
+        ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + 'px';
+        ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + 'px';
+        const slot = document.getElementById('drop-slot');
+        const benchR = elBench.getBoundingClientRect();
+        if (slot) {
+          const over = e.clientX >= benchR.left - 25 && e.clientX <= benchR.right + 25 &&
+                       e.clientY >= benchR.top - 25 && e.clientY <= benchR.bottom + 25;
+          slot.classList.toggle('hover-ready', over);
+        }
+      }
+    });
+
+    el.addEventListener('pointerup', (e) => {
+      if (!el.hasPointerCapture(e.pointerId)) return;
+      el.releasePointerCapture(e.pointerId);
+      const slot = document.getElementById('drop-slot');
+      if (dragging) {
+        if (ghost) { ghost.remove(); ghost = null; }
+        el.style.opacity = '1';
+        if (slot) {
+          const benchR = elBench.getBoundingClientRect();
+          slot.classList.remove('hover-ready');
+          const over = e.clientX >= benchR.left - 30 && e.clientX <= benchR.right + 30 &&
+                       e.clientY >= benchR.top - 30 && e.clientY <= benchR.bottom + 30;
+          if (over) {
+            submitAffixChoice(afijo);
+            return;
+          }
+        }
+      } else {
+        selectAffixPiece(el, afijo);
+      }
+    });
+
+    el.addEventListener('keydown', (e) => {
+      if (roundLocked || stagedBoardAffix) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (selectedAffix === afijo) submitAffixChoice(afijo);
+        else selectAffixPiece(el, afijo);
+      }
+    });
+  }
+
+  function selectAffixPiece(el, afijo) {
+    SFX.click();
+    document.querySelectorAll('.block-affix').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedAffix = afijo;
+    const slot = document.getElementById('drop-slot');
+    if (slot) slot.classList.add('hover-ready');
+  }
+
+  function submitAffixChoice(afijo) {
+    if (state.boardMode && !stagedBoardAffix) {
+      SFX.click();
+      stagedBoardAffix = afijo;
+      elTray.style.display = 'none';
+      elVoteBar.style.display = 'flex';
+      buildBenchDOM(currentTask.chosenEntry, afijo);
+      setTizo('think', `Pieza colocada: <strong>${currentTask.chosenEntry.base}</strong> + <strong>${afijo}</strong>. ¿Encajan y cumplen lo pedido?`);
+      return;
+    }
+    attemptCraft(afijo);
+  }
+
+  function cancelBoardStage() {
+    if (!stagedBoardAffix || roundLocked) return;
+    SFX.click();
+    stagedBoardAffix = null;
+    elVoteBar.style.display = 'none';
+    elTray.style.display = 'flex';
+    buildBenchDOM(currentTask.chosenEntry, null);
+  }
+
+  document.getElementById('btn-confirm-board').onclick = () => {
+    if (!stagedBoardAffix) return;
+    const af = stagedBoardAffix;
+    stagedBoardAffix = null;
+    elVoteBar.style.display = 'none';
+    elTray.style.display = 'flex';
+    buildBenchDOM(currentTask.chosenEntry, null);
+    attemptCraft(af);
+  };
+  document.getElementById('btn-cancel-board').onclick = cancelBoardStage;
+
+  /* ---- EVALUACIÓN PEDAGÓGICA DEL CRAFTEO (con soporte completo de género y polisemia) ---- */
+  function attemptCraft(afijo) {
+    if (roundLocked || !currentTask) return;
+    const target = currentTask.chosenEntry;
+    const candidatos = buscarUniones(target.base, afijo);
+
+    if (currentTask.strictGender) {
+      // Nivel 4 (La Aldea): la frase fija tanto significado como género gramatical
+      const exacto = candidatos.find(c => c.uid === target.uid);
+      if (exacto) {
+        handleCraftSuccess(exacto, currentTask.chosenSentence);
+        return;
+      }
+      // ¿Eligió el género opuesto del mismo oficio? (ej. cartero en vez de cartera para "La ___")
+      const mismoOficioOtroGenero = candidatos.find(c => c.conceptKey === target.conceptKey && c.genero !== target.genero);
+      if (mismoOficioOtroGenero) {
+        SFX.softFail();
+        shakeBench();
+        recordMistake(target.derivada);
+        const pideGen = target.genero === 'f' ? 'femenino' : 'masculino';
+        const pusoGen = mismoOficioOtroGenero.genero === 'f' ? 'femenino' : 'masculino';
+        setTizo(
+          'think',
+          `¡Casi! <strong>${mismoOficioOtroGenero.derivada}</strong> está bien formada pero es <strong>${pusoGen}</strong>, y la frase está en <strong>${pideGen}</strong>. ¡Prueba con <strong>${target.afijo}</strong>!`,
+          `Casi. ${mismoOficioOtroGenero.derivada} es ${pusoGen}, pero la frase pide ${pideGen}.`
+        );
+        return;
+      }
+    } else {
+      // Niveles 1, 2 y 5 (definición neutra): valen todas las variantes de género del concepto (ej. cartero Y cartera)
+      const valido = candidatos.find(c => c.conceptKey === target.conceptKey);
+      if (valido) {
+        const exampleSentence = pickRandom(valido.frases);
+        handleCraftSuccess(valido, exampleSentence);
+        return;
+      }
+    }
+
+    // ¿Formó otra palabra real de la misma familia con distinto significado? (ej. cartera estuche vs cartero persona, o zapatería vs zapatero)
+    if (candidatos.length > 0) {
+      const otra = candidatos[0];
+      SFX.softFail();
+      shakeBench();
+      recordMistake(target.derivada);
+      setTizo(
+        'think',
+        `¡Ojo! <strong>${otra.derivada}</strong> sí existe (<em>${otra.definicion.toLowerCase()}</em>), pero aquí buscamos otro significado: <strong>${target.definicion}</strong>`,
+        `${otra.derivada} existe, pero buscamos otra palabra de la misma familia.`
+      );
+      return;
+    }
+
+    // No existe esa unión en español
+    SFX.softFail();
+    shakeBench();
+    recordMistake(target.derivada);
+    advanceHint();
+  }
+
+  function shakeBench() {
+    elBench.classList.remove('shake');
+    void elBench.offsetWidth;
+    elBench.classList.add('shake');
+  }
+
+  function handleCraftSuccess(entry, sentenceUsed) {
+    roundLocked = true;
+    SFX.success();
+    elTray.style.display = 'none';
+    elVoteBar.style.display = 'none';
+
+    // Viruta de letra que cae desde el extremo derecho de la palabra base
+    const baseDom = document.getElementById('active-base');
+    if (entry.cae && baseDom && !reducedMotion) {
+      const chip = document.createElement('div');
+      chip.className = 'falling-chip';
+      chip.textContent = entry.cae;
+      const bRect = baseDom.getBoundingClientRect();
+      const sRect = document.getElementById('stage-wrap').getBoundingClientRect();
+      chip.style.left = ((bRect.right - sRect.left) / currentScale - 26) + 'px';
+      chip.style.top = ((bRect.top - sRect.top) / currentScale + 14) + 'px';
+      document.getElementById('stage-wrap').appendChild(chip);
+      setTimeout(() => chip.remove(), 900);
+    }
+
+    // Mostrar bloque resultado (y puente si lo lleva)
+    elBench.innerHTML = '';
+    if (entry.puente) {
+      const bridgeEl = document.createElement('div');
+      bridgeEl.className = 'block block-bridge';
+      bridgeEl.title = 'Puente de unión';
+      bridgeEl.innerHTML = `<span class="label">-${entry.puente}-</span>`;
+      elBench.appendChild(bridgeEl);
+    }
+
+    const resBlock = document.createElement('div');
+    resBlock.className = 'block block-result';
+    const iconCv = document.createElement('canvas');
+    iconCv.width = 12; iconCv.height = 12;
+    iconCv.className = 'icon-canvas';
+    drawMeaningIcon(iconCv, entry.tipo);
+    resBlock.appendChild(iconCv);
+    const lbl = document.createElement('span');
+    lbl.className = 'label';
+    lbl.textContent = entry.derivada;
+    resBlock.appendChild(lbl);
+    elBench.appendChild(resBlock);
+
+    const filledSentence = (sentenceUsed || pickRandom(entry.frases))
+      .replace('___', `<strong>${entry.derivada}</strong>`);
+
+    if (state.currentLevel === 4) {
+      elPrompt.innerHTML = (sentenceUsed || pickRandom(entry.frases))
+        .replace('___', `<span class="blank" style="color:var(--verde);border-color:var(--verde)">${entry.derivada}</span>`);
+    }
+
+    spawnParticles(480, 220);
+
+    const pareja = buscarParejaGenero(entry);
+    const parInfo = pareja ? ` · También existe: <strong>${pareja.derivada}</strong>` : '';
+    const partePuente = entry.puente ? ` + <span style="color:var(--naranja)">-${entry.puente}-</span>` : '';
+    const parteCae = entry.cae ? ` (cae «${entry.cae}»)` : '';
+
+    elResFormula.innerHTML = entry.modo === 'prefijo'
+      ? `${entry.afijo} + ${entry.base} = <strong>${entry.derivada}</strong>`
+      : `${entry.base}${parteCae}${partePuente} + ${entry.afijo} = <strong>${articleFor(entry, sentenceUsed)}${entry.derivada}</strong> (${genderLabel(entry)})${parInfo}`;
+    elResDef.textContent = entry.definicion;
+    elResEx.innerHTML = state.currentLevel === 4 ? '' : `Ejemplo: «${filledSentence}»`;
+    elResultStrip.style.display = 'flex';
+
+    if (hintStep >= 3 || hadMistakeThisRound) {
+      reviewQueue.push(currentTask);
+    }
+
+    markProgress(currentTask.progressKey, entry.uid);
+    setTizo(
+      'happy',
+      `¡Genial! Has formado <strong>${articleFor(entry, sentenceUsed)}${entry.derivada}</strong>. Guardada en el Cuaderno de Tizo.`,
+      `¡Muy bien! ${articleFor(entry, sentenceUsed)}${entry.derivada}.`
+    );
+    setTimeout(() => elBtnNext.focus(), 60);
+  }
+
+  /* ---- RENDER: NIVEL 3 (La Mina · Detector de trampas) ---- */
+  function renderMineRound(item) {
+    elTray.style.display = 'none';
+    elVoteBar.style.display = 'none';
+    elMineActions.style.display = 'flex';
+    elPrompt.style.display = 'block';
+    elGoal.innerHTML = `Nivel 3 · <span class="hl">La Mina</span>: usa el <span class="hl">truco del detective</span> para distinguir derivadas y trampas.`;
+    elPrompt.innerHTML = `¿Esta roca es una <strong>palabra derivada</strong> o un <strong>bloque macizo (trampa)</strong>?`;
+
+    elBench.innerHTML = '';
+    const stone = document.createElement('div');
+    stone.className = 'block block-stone';
+    stone.id = 'mine-stone';
+    stone.title = 'Haz clic para picar si crees que es derivada';
+    stone.innerHTML = `<span class="label">${item.palabra}</span>`;
+    stone.onclick = () => handleMineChoice('picar');
+    elBench.appendChild(stone);
+
+    setTizo('idle', `Haz la prueba: si quitas el final (<strong>-ero, -era, -ería, -ista</strong>), ¿queda una palabra primitiva real y con sentido relacionado?`, item.palabra);
+  }
+
+  document.getElementById('btn-picar').onclick = () => handleMineChoice('picar');
+  document.getElementById('btn-pasar').onclick = () => handleMineChoice('pasar');
+
+  function handleMineChoice(action) {
+    if (roundLocked || state.currentLevel !== 3 || !currentTask) return;
+    ensureAudio();
+
+    if (currentTask.kind === 'real') {
+      const e = currentTask.entry;
+      if (action === 'picar') {
+        roundLocked = true;
+        elMineActions.style.display = 'none';
+        SFX.success();
+        const fam = affixFamilyClass(e.afijo);
+        elBench.innerHTML = `
+          <div class="block block-base"><span class="label">${e.conservada}</span></div>
+          <div class="block block-affix ${fam.cls}" style="cursor:default">
+            <span class="sym-badge">${fam.sym}</span>
+            <span class="label">${e.afijo}</span>
+          </div>
+        `;
+        spawnParticles(480, 220, ['#FFD43B', '#B36A45', '#FFF4D6']);
+        const ex = pickRandom(e.frases).replace('___', `<strong>${e.derivada}</strong>`);
+        elResFormula.innerHTML = `¡Derivada! Viene de <strong>${e.base}</strong> + <strong>${e.afijo}</strong> (${genderLabel(e)})`;
+        elResDef.textContent = e.definicion;
+        elResEx.innerHTML = `Ejemplo: «${ex}»`;
+        elResultStrip.style.display = 'flex';
+        if (hadMistakeThisRound || hintStep >= 3) reviewQueue.push(currentTask);
+        markProgress(currentTask.progressKey, e.uid);
+        setTizo('happy', `¡Buen picotazo! <strong>${e.derivada}</strong> se divide en raíz y sufijo: viene de <strong>${e.base}</strong>.`, `¡Bien! ${e.derivada} viene de ${e.base}.`);
+        setTimeout(() => elBtnNext.focus(), 60);
+      } else {
+        SFX.softFail();
+        recordMistake(currentTask.palabra);
+        setTizo('think', `¡Espera! Si quitas <strong>${e.afijo}</strong> a «${e.derivada}», aparece la palabra primitiva <strong>${e.base}</strong>. ¡Sí se puede picar!`);
+      }
+    } else {
+      const t = currentTask.trampa;
+      if (action === 'pasar') {
+        roundLocked = true;
+        elMineActions.style.display = 'none';
+        SFX.success();
+        spawnParticles(480, 220, ['#5FA84B', '#FFF4D6', '#A6B0C0'], 16);
+        elResFormula.innerHTML = `¡Trampa detectada! <strong>${currentTask.palabra}</strong> es una palabra primitiva maciza.`;
+        elResDef.textContent = t.pista;
+        elResEx.textContent = '';
+        elResultStrip.style.display = 'flex';
+        if (hadMistakeThisRound || hintStep >= 3) reviewQueue.push(currentTask);
+        markProgress(currentTask.progressKey, null);
+        setTizo('happy', `¡Gran ojo de detective! <strong>${currentTask.palabra}</strong> no viene de otra palabra: no se puede cortar.`, `¡Muy bien! ${currentTask.palabra} es un bloque macizo.`);
+        setTimeout(() => elBtnNext.focus(), 60);
+      } else {
+        SFX.clink();
+        const stone = document.getElementById('mine-stone');
+        if (stone) {
+          stone.classList.remove('shake');
+          void stone.offsetWidth;
+          stone.classList.add('shake');
+        }
+        recordMistake(currentTask.palabra);
+        setTizo('think', `¡CLANG! El pico rebota: <strong>no se puede cortar</strong>. ${t.pista}`);
+      }
+    }
+  }
+
+  /* ---- ESCALERA DE PISTAS (1 → 2 → 3) ---- */
+  function advanceHint() {
+    if (roundLocked || !currentTask) return;
+    hintStep = Math.min(3, hintStep + 1);
+    elHintBtn.textContent = hintStep < 3 ? `Pista (${hintStep + 1}/3)` : 'Solución visible';
+
+    if (state.currentLevel === 3) {
+      if (currentTask.kind === 'trampa') {
+        const t = currentTask.trampa;
+        if (hintStep === 1) {
+          setTizo('hint', `<strong>Pista 1 (Detective):</strong> Tapa el final <strong>${t.falso_sufijo}</strong> de «${t.palabra}». ¿Lo que queda es una palabra que conoces?`);
+        } else if (hintStep === 2) {
+          setTizo('hint', `<strong>Pista 2:</strong> ${t.pista}`);
+        } else {
+          setTizo('hint', `<strong>Pista 3:</strong> «${t.palabra}» es un <strong>bloque macizo</strong>. Pulsa <strong>Dejar pasar</strong>.`);
+        }
+      } else {
+        const e = currentTask.entry;
+        if (hintStep === 1) {
+          setTizo('hint', `<strong>Pista 1 (Detective):</strong> Separa el sufijo <strong>${e.afijo}</strong>. ¿Reconoces la raíz <strong>${e.conservada}-</strong>?`);
+        } else if (hintStep === 2) {
+          setTizo('hint', `<strong>Pista 2:</strong> «${e.derivada}» significa «${e.definicion.toLowerCase()}» y se relaciona con <strong>${e.base}</strong>.`);
+        } else {
+          setTizo('hint', `<strong>Pista 3:</strong> Viene de <strong>${e.base}</strong> + <strong>${e.afijo}</strong>. ¡Pulsa <strong>Picar</strong>!`);
+        }
+      }
+      return;
+    }
+
+    const e = currentTask.chosenEntry;
+    const allowsBoth = !currentTask.strictGender && currentTask.variants.length > 1;
+    const validAffixes = currentTask.strictGender
+      ? [e.afijo]
+      : currentTask.variants.map(v => v.afijo);
+
+    if (hintStep === 1) {
+      const baseLbl = document.querySelector('#active-base .label');
+      if (baseLbl && e.cae) {
+        baseLbl.innerHTML = `${e.conservada}<span style="color:var(--naranja);text-decoration:line-through">${e.cae}</span>`;
+      }
+      const notaCorte = e.puente
+        ? `Usa la raíz <strong>${e.conservada}-</strong> y el puente <strong>-${e.puente}-</strong>.`
+        : e.cae
+          ? `Al unirla, cae la vocal <strong>«${e.cae}»</strong> y queda la raíz <strong>${e.conservada}-</strong>.`
+          : `La palabra <strong>${e.base}</strong> entra entera sin perder ninguna letra.`;
+      setTizo('hint', `<strong>Pista 1 (Raíz):</strong> ${notaCorte}`);
+    } else if (hintStep === 2) {
+      if (currentTask.strictGender) {
+        const pistaGen = e.genero === 'f' ? 'femenino (<strong>la / una / nuestra…</strong>)'
+          : e.genero === 'm' ? 'masculino (<strong>el / un / nuestro…</strong>)'
+          : 'común en género (<strong>el / la</strong> con <strong>-ista</strong>)';
+        setTizo('hint', `<strong>Pista 2 (Concordancia):</strong> Lee las pistas de la frase: pide ${pistaGen} y significa «${e.definicion.toLowerCase()}».`);
+      } else {
+        const pistaFam = e.tipo === 'tienda' ? 'los lugares o tiendas donde se vende algo llevan <strong>-ería</strong>.'
+          : e.tipo === 'recipiente' ? `di en voz alta las opciones con <strong>${e.conservada}-</strong>: ¿cuál suena a objeto real?`
+          : e.tipo === 'accion' ? '<strong>des-</strong> indica quitar o deshacer, y <strong>re-</strong> indica repetir o volver a hacer.'
+          : `prueba a decirlo en voz alta con cada sufijo para escuchar qué oficio suena natural en español.`;
+        setTizo('hint', `<strong>Pista 2 (Significado):</strong> Buscamos «${e.definicion}»: ${pistaFam}`);
+      }
+    } else {
+      document.querySelectorAll('.block-affix').forEach(p => {
+        if (validAffixes.includes(p.dataset.afijo)) p.classList.add('hint-pulse');
+      });
+      if (allowsBoth) {
+        const ejemplos = currentTask.variants.map(v => `<strong>${v.derivada}</strong> (${v.afijo})`).join(' o ');
+        setTizo('hint', `<strong>Pista 3 (Solución):</strong> Puedes formar ${ejemplos}. ¡Ambos géneros son correctos!`);
+      } else {
+        setTizo('hint', `<strong>Pista 3 (Solución):</strong> Une <strong>${e.base}</strong> con <strong>${e.afijo}</strong> para formar <strong>${e.derivada}</strong>.`);
+      }
+    }
+  }
+
+  /* ---- PROGRESO Y DESBLOQUEO ---- */
+  function markProgress(progressKey, uid) {
+    const lvl = state.currentLevel;
+    if (!state.levelProgress[lvl]) state.levelProgress[lvl] = [];
+    const prevCount = state.levelProgress[lvl].length;
+    if (!state.levelProgress[lvl].includes(progressKey)) {
+      state.levelProgress[lvl].push(progressKey);
+    }
+    if (uid && !state.discoveredUids.includes(uid)) {
+      state.discoveredUids.push(uid);
+    }
+
+    const meta = LEVELS_META[lvl - 1];
+    const nowCount = state.levelProgress[lvl].length;
+
+    if (nowCount >= meta.targetCount && lvl < 5) {
+      if (state.unlockedLevel === lvl) {
+        state.unlockedLevel = lvl + 1;
+        SFX.unlock();
+      }
+      elBtnNextLvl.textContent = `Ir al Nivel ${lvl + 1} ★`;
+      elBtnNextLvl.style.display = 'inline-block';
+      elBtnNextLvl.onclick = () => {
+        SFX.click();
+        startLevel(lvl + 1);
+      };
+      if (prevCount < meta.targetCount) {
+        setTimeout(() => {
+          setTizo('happy', `¡Página completada! Ya tienes disponible el <strong>${LEVELS_META[lvl].name}</strong>.`);
+        }, 550);
+      }
+    }
+
+    saveState();
+    renderTabs();
+    renderDots();
+  }
+
+  /* ==========================================================================
+   * 8. MODALES (CUADERNO DE TIZO Y MODO MAESTRO)
+   * ========================================================================== */
+  const modalNb = document.getElementById('modal-notebook');
+  const modalTeacher = document.getElementById('modal-teacher');
+
+  function openNotebook() {
+    SFX.click();
+    const grid = document.getElementById('notebook-grid');
+    grid.innerHTML = '';
+    if (state.discoveredUids.length === 0) {
+      grid.innerHTML = '<p style="grid-column:1/-1;font-size:16px;">Todavía no has fabricado ninguna palabra derivada. ¡Completa la primera en El Taller!</p>';
+    } else {
+      state.discoveredUids.forEach(uid => {
+        const e = BANK.derivaciones.find(d => d.uid === uid);
+        if (!e) return;
+        const sample = pickRandom(e.frases);
+        const card = document.createElement('div');
+        card.className = 'word-card';
+
+        const top = document.createElement('div');
+        top.className = 'word-card-top';
+        const leftWrap = document.createElement('div');
+        leftWrap.className = 'word-card-title-wrap';
+        const cv = document.createElement('canvas');
+        cv.width = 12; cv.height = 12;
+        drawMeaningIcon(cv, e.tipo);
+        leftWrap.appendChild(cv);
+        const title = document.createElement('div');
+        title.className = 'wc-title';
+        title.textContent = `${articleFor(e, sample)}${e.derivada}`;
+        leftWrap.appendChild(title);
+        top.appendChild(leftWrap);
+
+        const gen = document.createElement('span');
+        gen.className = 'wc-gen';
+        gen.textContent = genderLabel(e);
+        top.appendChild(gen);
+        card.appendChild(top);
+
+        const parts = document.createElement('div');
+        parts.className = 'wc-parts';
+        const bridgeTxt = e.puente ? ` + -${e.puente}-` : '';
+        parts.textContent = e.modo === 'prefijo'
+          ? `${e.afijo} + ${e.base}`
+          : `${e.base}${bridgeTxt} + ${e.afijo}`;
+        card.appendChild(parts);
+
+        const def = document.createElement('div');
+        def.className = 'wc-def';
+        def.textContent = e.definicion;
+        card.appendChild(def);
+
+        const ex = document.createElement('div');
+        ex.className = 'wc-ex';
+        ex.textContent = sample.replace('___', e.derivada);
+        card.appendChild(ex);
+
+        grid.appendChild(card);
+      });
+    }
+    modalNb.classList.add('open');
+  }
+
+  function openTeacher() {
+    SFX.click();
+    const statsEl = document.getElementById('teacher-stats');
+    const entries = Object.entries(state.mistakes).sort((a, b) => b[1] - a[1]);
+    if (entries.length === 0) {
+      statsEl.innerHTML = 'Todavía no hay fallos registrados en este dispositivo.';
+    } else {
+      statsEl.innerHTML = entries.map(([w, c]) => `<span class="stat-pill">${w}: ${c}</span>`).join('');
+    }
+    document.getElementById('txt-status').textContent =
+      `Banco activo: ${BANK.derivaciones.length} derivaciones (con géneros m/f/mf) y ${BANK.trampas.length} trampas.`;
+    syncToggleButtons();
+    modalTeacher.classList.add('open');
+  }
+
+  document.getElementById('txt-import').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseBankTxt(reader.result);
+      const statusEl = document.getElementById('txt-status');
+      if (parsed.errores.length > 0) {
+        statusEl.style.color = '#A4530A';
+        statusEl.textContent = `Errores en el .txt (${parsed.errores.length}): ${parsed.errores[0]}`;
+        return;
+      }
+      if (parsed.derivaciones.length === 0) {
+        statusEl.style.color = '#A4530A';
+        statusEl.textContent = 'El archivo no contiene derivaciones válidas.';
+        return;
+      }
+      BANK = parsed;
+      RAW_BANK_TXT = reader.result;
+      statusEl.style.color = '#2B5921';
+      statusEl.textContent = `¡Banco cargado! ${BANK.derivaciones.length} derivaciones y ${BANK.trampas.length} trampas validadas.`;
+      startLevel(state.currentLevel);
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  document.getElementById('btn-export-txt').onclick = () => {
+    const blob = new Blob([RAW_BANK_TXT], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'banco_palabras.txt';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  document.getElementById('btn-board-mode').onclick = () => {
+    state.boardMode = !state.boardMode;
+    saveState();
+    syncToggleButtons();
+  };
+
+  document.getElementById('btn-unlock-all').onclick = () => {
+    state.unlockedLevel = 5;
+    saveState();
+    renderTabs();
+    document.getElementById('txt-status').textContent = 'Los 5 niveles están desbloqueados.';
+  };
+
+  document.getElementById('btn-reset-progress').onclick = () => {
+    state = defaultState();
+    saveState();
+    modalTeacher.classList.remove('open');
+    startLevel(1);
+  };
+
+  /* ==========================================================================
+   * 9. EVENTOS, ATAJOS DE TECLADO Y ESCALADO RESPONSIVO 960x540
+   * ========================================================================== */
+  elBtnNext.onclick = () => { SFX.click(); nextRound(); };
+  elHintBtn.onclick = () => { SFX.click(); advanceHint(); };
+  document.getElementById('tizo-btn').onclick = () => { SFX.click(); advanceHint(); };
+  document.getElementById('btn-notebook').onclick = openNotebook;
+  document.getElementById('close-notebook').onclick = () => modalNb.classList.remove('open');
+  document.getElementById('btn-teacher').onclick = openTeacher;
+  document.getElementById('close-teacher').onclick = () => modalTeacher.classList.remove('open');
+
+  let holdTimer = null;
+  const titleBtn = document.getElementById('game-title-btn');
+  titleBtn.addEventListener('pointerdown', () => { holdTimer = setTimeout(openTeacher, 900); });
+  titleBtn.addEventListener('pointerup', () => clearTimeout(holdTimer));
+  titleBtn.addEventListener('pointerleave', () => clearTimeout(holdTimer));
+
+  // Atajos de teclado para fluidez en ordenador y pizarra
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (modalNb.classList.contains('open')) modalNb.classList.remove('open');
+      else if (modalTeacher.classList.contains('open')) modalTeacher.classList.remove('open');
+      else if (stagedBoardAffix) cancelBoardStage();
+      return;
+    }
+    if (modalNb.classList.contains('open') || modalTeacher.classList.contains('open')) return;
+
+    if (roundLocked && (e.key === 'Enter' || e.key === ' ')) {
+      if (document.activeElement !== elBtnNextLvl) {
+        e.preventDefault();
+        SFX.click();
+        nextRound();
+      }
+      return;
+    }
+
+    if (!roundLocked && (e.key === 'p' || e.key === 'P' || e.key === '?')) {
+      SFX.click();
+      advanceHint();
+      return;
+    }
+
+    if (!roundLocked && state.currentLevel === 3) {
+      if (e.key === '1') handleMineChoice('picar');
+      else if (e.key === '2') handleMineChoice('pasar');
+    } else if (!roundLocked && ['1', '2', '3', '4'].includes(e.key)) {
+      const idx = parseInt(e.key, 10) - 1;
+      const pieces = document.querySelectorAll('#piece-tray .block-affix');
+      if (pieces[idx]) {
+        const af = pieces[idx].dataset.afijo;
+        submitAffixChoice(af);
+      }
+    }
+  });
+
+  const btnSound = document.getElementById('btn-sound');
+  const btnVoice = document.getElementById('btn-voice');
+  const btnBoard = document.getElementById('btn-board-mode');
+
+  function syncToggleButtons() {
+    btnSound.textContent = state.soundOn ? '🔊' : '🔇';
+    btnSound.classList.toggle('active-toggle', state.soundOn);
+    btnVoice.textContent = state.voiceOn ? '🗣 ON' : '🗣';
+    btnVoice.classList.toggle('active-toggle', state.voiceOn);
+    btnBoard.textContent = `Modo Pizarra (votar antes de unir): ${state.boardMode ? 'ON' : 'OFF'}`;
+    btnBoard.classList.toggle('active-toggle', state.boardMode);
+  }
+
+  btnSound.onclick = () => {
+    state.soundOn = !state.soundOn;
+    saveState();
+    syncToggleButtons();
+    if (state.soundOn) SFX.click();
+  };
+
+  btnVoice.onclick = () => {
+    state.voiceOn = !state.voiceOn;
+    saveState();
+    syncToggleButtons();
+    if (state.voiceOn) speak('Lectura en voz alta activada.');
+  };
+
+  document.getElementById('btn-full').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+
+  let currentScale = 1;
+  const stage = document.getElementById('stage-wrap');
+  function fitStage() {
+    const scaleX = window.innerWidth / 960;
+    const scaleY = window.innerHeight / 540;
+    currentScale = Math.min(scaleX, scaleY);
+    stage.style.transform = `scale(${currentScale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  syncToggleButtons();
+  startLevel(state.currentLevel);
+})();
+</script>
+</body>
+</html>
