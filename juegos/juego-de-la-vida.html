@@ -106,7 +106,8 @@
       </div>
       <div class="controls">
         <button type="button" id="playBtn" class="play-btn">▶ Play</button>
-        <button type="button" id="stepBtn">⏭ 1 Paso</button>
+        <button type="button" id="backStepBtn" disabled title="Retroceder 1 generación">⏮ 1 Atrás</button>
+        <button type="button" id="stepBtn" title="Avanzar 1 generación">⏭ 1 Adelante</button>
         <button type="button" id="soundBtn" aria-pressed="true">🎵 Sonido: SÍ</button>
         <button type="button" id="randBtn">🎲 Aleatorio</button>
         <button type="button" id="clearBtn">🧹 Limpiar</button>
@@ -164,6 +165,8 @@
       const CELL = canvas.width / COLS; // 15px
 
       let grid = createGrid();
+      let history = [];
+      const MAX_HISTORY = 200;
       let running = false;
       let soundOn = true;
       let generation = 0;
@@ -258,7 +261,13 @@
         },
       };
 
+      function cloneGrid(g) {
+        return g.map((row) => new Uint8Array(row));
+      }
+
       function stepLife() {
+        history.push(cloneGrid(grid));
+        if (history.length > MAX_HISTORY) history.shift();
         const next = createGrid();
         let births = 0, birthRowSum = 0;
         for (let r = 0; r < ROWS; r++) {
@@ -325,6 +334,15 @@
 
         $('genStat').textContent = `Generación: ${generation}`;
         $('popStat').textContent = `Células vivas: ${pop}`;
+        $('backStepBtn').disabled = history.length === 0;
+      }
+
+      function stepBack() {
+        if (!history.length) return;
+        setRunning(false);
+        grid = history.pop();
+        generation = Math.max(0, generation - 1);
+        render();
       }
 
       function setRunning(on) {
@@ -341,6 +359,7 @@
       function loadPattern(key) {
         setRunning(false);
         grid = createGrid();
+        history = [];
         generation = 0;
         const p = PATTERNS[key] || PATTERNS.empty;
         const [or, oc] = p.offset;
@@ -382,6 +401,7 @@
       canvas.addEventListener('pointerup', () => { painting = false; });
 
       $('playBtn').onclick = () => setRunning(!running);
+      $('backStepBtn').onclick = stepBack;
       $('stepBtn').onclick = () => { setRunning(false); stepLife(); };
       $('soundBtn').onclick = (e) => {
         soundOn = !soundOn;
@@ -391,6 +411,7 @@
       $('clearBtn').onclick = () => {
         setRunning(false);
         grid = createGrid();
+        history = [];
         generation = 0;
         $('patternSelect').value = 'empty';
         $('patternInfo').innerHTML = PATTERNS.empty.desc;
@@ -399,6 +420,7 @@
       $('randBtn').onclick = () => {
         setRunning(false);
         grid = createGrid();
+        history = [];
         generation = 0;
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = Math.random() < 0.25 ? 1 : 0;
         $('patternInfo').innerHTML = '<strong>Sopa aleatoria:</strong> observa cómo del caos surgen formas estables, osciladores y planeadores.';
