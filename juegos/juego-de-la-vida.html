@@ -107,6 +107,7 @@
       <div class="controls">
         <button type="button" id="playBtn" class="play-btn">▶ Play</button>
         <button type="button" id="stepBtn">⏭ 1 Paso</button>
+        <button type="button" id="soundBtn" aria-pressed="true">🎵 Sonido: SÍ</button>
         <button type="button" id="randBtn">🎲 Aleatorio</button>
         <button type="button" id="clearBtn">🧹 Limpiar</button>
         <button type="button" id="tutBtn">📖 Cómo jugar</button>
@@ -164,11 +165,35 @@
 
       let grid = createGrid();
       let running = false;
+      let soundOn = true;
       let generation = 0;
       let fps = 10;
       let timer = null;
       let painting = false;
       let paintValue = 1;
+
+      /* Escala pentatónica musical sincronizada con nacimientos por generación */
+      const PENTA = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3, 784.0];
+      let audioCtx = null;
+      function playLifeChord(births, avgRow) {
+        if (!soundOn || births === 0) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const now = audioCtx.currentTime;
+          const idx = Math.max(0, Math.min(PENTA.length - 1, Math.floor((1 - avgRow / ROWS) * PENTA.length)));
+          const freq = PENTA[idx];
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const vol = Math.min(0.06, 0.02 + births * 0.002);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + Math.min(0.18, 0.9 / fps));
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (_) {}
+      }
 
       function createGrid() {
         return Array.from({ length: ROWS }, () => new Uint8Array(COLS));
@@ -235,6 +260,7 @@
 
       function stepLife() {
         const next = createGrid();
+        let births = 0, birthRowSum = 0;
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             let neighbors = 0;
@@ -249,30 +275,41 @@
             if (grid[r][c] === 1) {
               next[r][c] = (neighbors === 2 || neighbors === 3) ? 1 : 0;
             } else {
-              next[r][c] = neighbors === 3 ? 1 : 0;
+              if (neighbors === 3) {
+                next[r][c] = 1;
+                births++;
+                birthRowSum += r;
+              } else {
+                next[r][c] = 0;
+              }
             }
           }
         }
         grid = next;
         generation++;
+        if (births > 0) playLifeChord(births, birthRowSum / births);
         render();
       }
 
       function render() {
-        ctx.fillStyle = '#070b12';
+        ctx.fillStyle = '#05080f';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         let pop = 0;
+        ctx.save();
+        ctx.shadowColor = '#34d399';
+        ctx.shadowBlur = 10;
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             const x = c * CELL, y = r * CELL;
             if (grid[r][c] === 1) {
               pop++;
-              ctx.fillStyle = '#34d399';
-              ctx.fillRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3);
+              ctx.fillStyle = '#6ee7b7';
+              ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
             }
           }
         }
+        ctx.restore();
 
         // Cuadrícula sutil
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
@@ -346,6 +383,11 @@
 
       $('playBtn').onclick = () => setRunning(!running);
       $('stepBtn').onclick = () => { setRunning(false); stepLife(); };
+      $('soundBtn').onclick = (e) => {
+        soundOn = !soundOn;
+        e.currentTarget.setAttribute('aria-pressed', String(soundOn));
+        e.currentTarget.textContent = `🎵 Sonido: ${soundOn ? 'SÍ' : 'NO'}`;
+      };
       $('clearBtn').onclick = () => {
         setRunning(false);
         grid = createGrid();

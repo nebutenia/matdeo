@@ -12,12 +12,12 @@
       --border: #574132;
       --text-main: #fdf4ea;
       --text-muted: #c9b5a0;
-      --sq-light: #ebd5b3;
-      --sq-dark: #7a4c2a;
-      --player-a: #e11d48;
-      --player-a-bg: rgba(225, 29, 72, 0.16);
-      --player-b: #f8fafc;
-      --player-b-bg: rgba(248, 250, 252, 0.12);
+      --sq-light: #f1f5f9;
+      --sq-dark: #475569;
+      --player-a: #f8fafc;
+      --player-a-bg: rgba(248, 250, 252, 0.14);
+      --player-b: #94a3b8;
+      --player-b-bg: rgba(15, 23, 42, 0.45);
       --win: #4ade80;
     }
 
@@ -75,9 +75,9 @@
     .pcard.active-a { border-color: #fb7185; background: var(--player-a-bg); }
     .pcard.active-b { border-color: #e2e8f0; background: var(--player-b-bg); }
     .pinfo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-    .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.4); }
-    .dot-a { background: #e11d48; }
-    .dot-b { background: #f8fafc; }
+    .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); }
+    .dot-a { background: #ffffff; }
+    .dot-b { background: #111827; }
     .tbadge { display: none; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.16); }
     .pcard.active-a .tbadge, .pcard.active-b .tbadge { display: inline-block; }
     .score { font-size: 0.82rem; color: var(--text-muted); }
@@ -132,24 +132,24 @@
     }
     .piece:hover { transform: scale(1.06); }
     .piece.p1 {
-      background: radial-gradient(circle at 30% 30%, #fb7185, #e11d48 65%, #881337);
-      border: 3px solid #4c0519;
-      box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.35);
-      color: #fde047;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #e2e8f0 70%, #94a3b8);
+      border: 3px solid #334155;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.8);
+      color: #b45309;
     }
     .piece.p2 {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1 70%, #64748b);
-      border: 3px solid #334155;
-      box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.7);
-      color: #b45309;
+      background: radial-gradient(circle at 30% 30%, #4b5563, #1f2937 65%, #030712);
+      border: 3px solid #9ca3af;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.22);
+      color: #fde047;
     }
     .meta { font-size: 0.84rem; color: var(--text-muted); text-align: center; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🔴 Damas Inglesas (8×8)</h1>
-    <p class="subtitle">Mueve en diagonal sobre las casillas oscuras, salta para capturar y llega al otro extremo para coronar una Dama (👑).</p>
+    <h1>⚪⚫ Damas Inglesas (8×8)</h1>
+    <p class="subtitle">Blancas y negras sobre tablero clásico 8×8. Mueve en diagonal, salta para capturar y corona una Dama (👑).</p>
   </header>
 
   <main class="app">
@@ -231,9 +231,9 @@
       }
 
       function playerLabel(p) {
-        if (state.mode === 'pvp') return p === 1 ? 'Rojas' : 'Blancas';
-        if (p === 1) return 'Tú (Rojas)';
-        return state.mode === 'ai-1' ? 'IA Fácil' : state.mode === 'ai-2' ? 'IA Medio' : 'IA Difícil';
+        if (state.mode === 'pvp') return p === 1 ? 'Blancas' : 'Negras';
+        if (p === 1) return 'Tú (Blancas)';
+        return state.mode === 'ai-1' ? 'IA Fácil (Negras)' : state.mode === 'ai-2' ? 'IA Medio (Negras)' : 'IA Difícil (Negras)';
       }
 
       /* ---------- Generación de movimientos legales (con capturas encadenadas) ---------- */
@@ -447,8 +447,8 @@
 
         const tt = $('turnText');
         if (state.gameOver) { tt.textContent = 'Fin de partida'; tt.style.color = '#4ade80'; }
-        else if (state.aiThinking) { tt.textContent = `${playerLabel(2)} pensando…`; tt.style.color = '#e2e8f0'; }
-        else { tt.textContent = playerLabel(state.turn); tt.style.color = state.turn === 1 ? '#fb7185' : '#f8fafc'; }
+        else if (state.aiThinking) { tt.textContent = `${playerLabel(2)} pensando…`; tt.style.color = '#cbd5e1'; }
+        else { tt.textContent = playerLabel(state.turn); tt.style.color = state.turn === 1 ? '#ffffff' : '#94a3b8'; }
 
         const mustCapture = state.validMoves.length > 0 && state.validMoves[0].captures.length > 0;
         $('metaInfo').textContent = mustCapture
@@ -514,7 +514,7 @@
           gameTitle: 'Damas Inglesas',
           avatar: '🔴',
           steps: [
-            { title: '¡Bienvenidos a las Damas!', text: 'Las fichas se mueven siempre en <strong>diagonal</strong> por las casillas oscuras. Empiezan las <strong>Rojas</strong> subiendo hacia arriba.' },
+            { title: '¡Bienvenidos a las Damas!', text: 'Las fichas <strong>blancas y negras</strong> se mueven siempre en <strong>diagonal</strong> por las casillas oscuras. Empiezan las <strong>Blancas</strong> subiendo hacia arriba.' },
             { title: 'Saltar y capturar', text: 'Si tienes una ficha rival en diagonal y detrás hay un hueco libre, <strong>puedes saltarla para capturarla</strong> (¡y encadenar varios saltos seguidos!).', highlight: '.board' },
             { title: '¡Corona tu Dama (👑)!', text: 'Al llegar a la última fila del otro lado, tu ficha se convierte en <strong>Dama</strong> y podrá moverse en diagonal tanto hacia delante como hacia atrás.' },
           ],
