@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Ventita de Cande · Tienda Canaria Voxel</title>
+  <style>
+    :root {
+      --bg-dark: #181410;
+      --panel-bg: #27211b;
+      --panel-soft: #332b23;
+      --border: #0e0b08;
+      --border-hi: #5c4e3f;
+      --text-main: #f7f0e4;
+      --text-muted: #c2b39c;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --terracotta: #e05a3f;
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Courier New", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background:
+        radial-gradient(circle at 20% 0%, #3a2718 0%, transparent 48%),
+        linear-gradient(180deg, #1f1914 0%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mc-panel {
+      background: var(--panel-bg);
+      border: 3px solid var(--border);
+      box-shadow: inset 2px 2px 0 var(--border-hi), inset -2px -2px 0 #14100c, 0 8px 20px rgba(0,0,0,0.45);
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px;
+      background: #c8553d;
+      border: 3px solid #000;
+      box-shadow: inset 0 -10px 0 #8a3524, inset 2px 2px 0 #f08a73;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .brand h1 { font-size: clamp(1.1rem, 2.2vw, 1.48rem); color: #fde68a; }
+    .brand p { font-size: 0.8rem; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    select, .mc-btn {
+      font-family: inherit; font-size: 0.84rem; font-weight: 700; border-radius: 4px;
+    }
+    select {
+      background: var(--panel-soft); color: var(--text-main);
+      border: 2px solid #000; padding: 6px 9px;
+    }
+    .mc-btn {
+      cursor: pointer; background: #4d453b; color: #fff;
+      border: 2px solid #000;
+      box-shadow: inset 2px 2px 0 #73685a, inset -2px -2px 0 #2e2923;
+      padding: 6px 11px;
+    }
+    .mc-btn:hover:not(:disabled) { background: #61574b; }
+    .mc-btn:active:not(:disabled) { transform: translateY(1px); }
+    .mc-btn.emerald {
+      background: #2f7d32;
+      box-shadow: inset 2px 2px 0 #5cb860, inset -2px -2px 0 #1b4d1d;
+    }
+    .mc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.45fr) minmax(300px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 880px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* Tienda Voxel Top-Down */
+    .shop-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .hud-strip {
+      width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .pill {
+      background: #14100d; border: 2px solid #000; padding: 4px 10px; border-radius: 4px;
+      font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: #fde68a;
+    }
+
+    #shopCanvas {
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 11 / 8;
+      border: 4px solid #000;
+      border-radius: 4px;
+      image-rendering: pixelated;
+      background: #2b2118;
+      cursor: pointer;
+      display: block;
+    }
+
+    .dpad-bar {
+      width: 100%;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .dpad {
+      display: flex; align-items: center; gap: 5px;
+    }
+    .dpad button {
+      width: 42px; height: 38px; font-size: 1.1rem;
+    }
+
+    /* Panel derecho: Pedido del cliente + Cesta de Cande + Caja */
+    .side-col { display: flex; flex-direction: column; gap: 10px; }
+
+    .dialogue-box {
+      background: #1c1713;
+      border: 2px solid #000;
+      border-left: 4px solid var(--gold);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .speaker {
+      font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--gold);
+    }
+    .speech { font-size: 0.92rem; line-height: 1.42; color: var(--text-main); }
+    .speech strong { color: #fde68a; }
+
+    .order-list {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .order-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #171310; border: 2px solid #000; border-radius: 4px;
+      padding: 6px 10px; font-size: 0.88rem;
+    }
+    .order-item.picked {
+      background: #14361d; border-color: #4ade80; color: #dcfce7;
+    }
+    .order-price { font-family: var(--font-mono); font-weight: 800; color: #fde68a; }
+
+    .register-box {
+      background: #15120f;
+      border: 2px solid #000;
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .reg-title {
+      font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: var(--emerald);
+      display: flex; justify-content: space-between;
+    }
+    .total-row { display: flex; align-items: center; gap: 8px; }
+    .total-row input {
+      width: 96px; background: #090807; color: #fde047;
+      border: 2px solid #443c33; border-radius: 4px; padding: 6px 8px;
+      font-family: var(--font-mono); font-size: 1.1rem; font-weight: 800; text-align: center;
+    }
+
+    .feedback {
+      padding: 8px 11px; border-radius: 5px; font-size: 0.88rem; font-weight: 700;
+      background: #1c1814; border: 2px solid #000; color: #fde68a;
+    }
+    .feedback.ok { background: #14532d; border-color: #4ade80; color: #dcfce7; }
+    .feedback.err { background: #450a0a; border-color: #f87171; color: #fecaca; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="mc-panel top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">👵🏽</div>
+        <div>
+          <h1>La Ventita de Cande</h1>
+          <p>Muévete por los pasillos voxel, recoge los productos canarios del pedido y cóbralos en el mostrador.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="modeSelect" aria-label="Modo de cobro">
+          <option value="collect" selected>Modo 1 · Recoger y entregar (infantil / 1.º-2.º)</option>
+          <option value="cash">Modo 2 · Recoger y cobrar en euros (Primaria)</option>
+        </select>
+        <button type="button" id="newOrderBtn" class="mc-btn emerald">Nuevo cliente</button>
+        <button type="button" id="tutBtn" class="mc-btn">📖 Cómo jugar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="mc-panel shop-wrap">
+        <div class="hud-strip">
+          <span class="pill" id="statsPill">Clientes: 0 · Caja: 0 €</span>
+          <span class="pill" id="basketPill">🧺 Cesta: 0/0</span>
+        </div>
+
+        <canvas id="shopCanvas" width="550" height="400" aria-label="Plano voxel de La Ventita de Cande"></canvas>
+
+        <div class="dpad-bar">
+          <span style="font-size:0.8rem;color:var(--text-muted);">
+            Usa <strong>flechas / WASD</strong> o <strong>haz clic en cualquier estantería</strong> para que Doña Cande camine hasta allí.
+          </span>
+          <div class="dpad" aria-label="Controles de movimiento">
+            <button type="button" class="mc-btn" data-dir="L">←</button>
+            <button type="button" class="mc-btn" data-dir="U">↑</button>
+            <button type="button" class="mc-btn" data-dir="D">↓</button>
+            <button type="button" class="mc-btn" data-dir="R">→</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="mc-panel side-col">
+        <div class="dialogue-box">
+          <div class="speaker" id="clientSpeaker">🧑🏽 CLIENTE EN EL MOSTRADOR</div>
+          <div class="speech" id="clientSpeech"></div>
+        </div>
+
+        <div class="order-list" id="orderList"></div>
+
+        <div class="register-box" id="registerBox" hidden>
+          <div class="reg-title">
+            <span>🧾 CAJA DEL MOSTRADOR</span>
+            <span>Suma el pedido</span>
+          </div>
+          <div class="total-row">
+            <label for="totalInput" style="font-size:0.84rem;font-weight:700;">Total:</label>
+            <input id="totalInput" type="number" min="1" step="1" placeholder="?" aria-label="Total en euros" />
+            <span style="font-weight:800;">€</span>
+            <button type="button" id="payBtn" class="mc-btn emerald" style="margin-left:auto;">Cobrar ✔</button>
+          </div>
+        </div>
+
+        <div class="feedback" id="feedbackBox">
+          👵🏽 <strong>Doña Cande:</strong> «¡Vamos a los pasillos! Recoge los productos brillando en amarillo y vuelve al mostrador.»
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const canvas = $('shopCanvas');
+      const ctx = canvas.getContext('2d');
+      const COLS = 11, ROWS = 8, TILE = 50;
+
+      // Inventario canario auténtico ubicado en los pasillos de la ventita
+      const PRODUCTS = [
+        { id: 'almogrote', name: 'Almogrote',      emoji: '🧀', price: 4, r: 1, c: 2, color: '#f59e0b' },
+        { id: 'papas',     name: 'Papas negras',   emoji: '🥔', price: 3, r: 1, c: 5, color: '#a16207' },
+        { id: 'gofio',     name: 'Gofio',          emoji: '🌾', price: 2, r: 1, c: 8, color: '#eab308' },
+        { id: 'bizcochon', name: 'Bizcochón',      emoji: '🍰', price: 5, r: 3, c: 2, color: '#fb923c' },
+        { id: 'pescado',   name: 'Pescado salado', emoji: '🐟', price: 6, r: 3, c: 8, color: '#38bdf8' },
+        { id: 'pimiento',  name: 'Pimiento',       emoji: '🫑', price: 2, r: 5, c: 2, color: '#22c55e' },
+        { id: 'cebolla',   name: 'Cebolla',        emoji: '🧅', price: 1, r: 5, c: 5, color: '#c084fc' },
+        { id: 'ajo',       name: 'Ajo',            emoji: '🧄', price: 1, r: 5, c: 8, color: '#e2e8f0' },
+      ];
+
+      // Mapa 11x8: '#' pared, '.' pasillo madera, 'C' mostrador, 'E' estantería de producto
+      const MAP = [
+        '###########',
+        '#.#E##E##E#',
+        '#.........#',
+        '#.#E#.#.#E#',
+        '#.........#',
+        '#.#E##E##E#',
+        '#....C....#',
+        '###########',
+      ];
+      const COUNTER = { r: 6, c: 5 };
+
+      const CLIENTS = [
+        { name: 'Don Paco', emoji: '👴🏽', greet: '¡Buenas, Doña Cande! Hoy voy a hacer un sancocho y necesito' },
+        { name: 'Carmen',   emoji: '👩🏽', greet: '¡Hola, Cande! Ponme para casa' },
+        { name: 'Yeray',    emoji: '🧑🏽', greet: '¡Qué tal, Doña Cande! Para la merienda y la cena dame' },
+        { name: 'Nayra',    emoji: '👧🏽', greet: '¡Buenos días! Mi abuela me mandó a por' },
+      ];
+
+      const state = {
+        mode: 'collect', // 'collect' | 'cash'
+        cande: { r: 6, c: 4 },
+        walkQueue: [],
+        order: [],       // [{ prod, picked }]
+        client: CLIENTS[0],
+        clientsServed: 0,
+        cashEarned: 0,
+        awaitingCash: false,
+        orderDone: false,
+      };
+
+      let audioCtx = null;
+      function beep(freq, dur = 0.07, type = 'square', delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function setFeedback(html, kind = '') {
+        const el = $('feedbackBox');
+        el.innerHTML = html;
+        el.className = 'feedback' + (kind ? ` ${kind}` : '');
+      }
+
+      function isWalkable(r, c) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+        const ch = MAP[r][c];
+        return ch === '.';
+      }
+
+      /* BFS para caminar automáticamente cuando el usuario hace clic en una estantería o pasillo */
+      function findPath(sr, sc, tr, tc) {
+        const q = [[sr, sc]];
+        const prev = new Map([[`${sr},${sc}`, null]]);
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (q.length) {
+          const [r, c] = q.shift();
+          if (r === tr && c === tc) {
+            const path = [];
+            let cur = `${r},${c}`;
+            while (cur && cur !== `${sr},${sc}`) {
+              const [pr, pc] = cur.split(',').map(Number);
+              path.unshift({ r: pr, c: pc });
+              cur = prev.get(cur);
+            }
+            return path;
+          }
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            const key = `${nr},${nc}`;
+            if (!prev.has(key) && isWalkable(nr, nc)) {
+              prev.set(key, `${r},${c}`);
+              q.push([nr, nc]);
+            }
+          }
+        }
+        return [];
+      }
+
+      function checkAdjacentInteractions() {
+        // Recoger automáticamente productos del pedido si Cande está al lado de su estantería
+        for (const item of state.order) {
+          if (item.picked) continue;
+          const dist = Math.abs(state.cande.r - item.prod.r) + Math.abs(state.cande.c - item.prod.c);
+          if (dist === 1) {
+            item.picked = true;
+            beep(660, 0.08, 'triangle');
+            setFeedback(`🧺 ¡Cogiste <strong>${item.prod.emoji} ${item.prod.name}</strong>!`, 'ok');
+          }
+        }
+
+        const allPicked = state.order.every((o) => o.picked);
+        const nearCounter = Math.abs(state.cande.r - COUNTER.r) + Math.abs(state.cande.c - COUNTER.c) === 1;
+
+        if (allPicked && !state.orderDone) {
+          if (nearCounter) {
+            if (state.mode === 'collect') {
+              completeOrder();
+            } else if (!state.awaitingCash) {
+              state.awaitingCash = true;
+              $('registerBox').hidden = false;
+              $('totalInput').value = '';
+              $('totalInput').focus();
+              setFeedback('🧾 ¡Ya tienes todo en el mostrador! Suma los precios y escribe el total en la caja.');
+            }
+          } else {
+            setFeedback('✅ ¡Ya tienes todo el pedido en la cesta! Vuelve al <strong>mostrador (🧾)</strong> para entregárselo al cliente.', 'ok');
+          }
+        }
+        renderUI();
+      }
+
+      function completeOrder() {
+        const total = state.order.reduce((acc, o) => acc + o.prod.price, 0);
+        state.orderDone = true;
+        state.awaitingCash = false;
+        state.clientsServed++;
+        state.cashEarned += total;
+        $('registerBox').hidden = true;
+        [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, 'square', i * 0.08));
+        setFeedback(`🎉 ¡Pedido entregado a ${state.client.name} (${total} €)! Pulsa «Nuevo cliente» para atender al siguiente vecino.`, 'ok');
+        renderUI();
+      }
+
+      function stepCande(dr, dc) {
+        if (state.orderDone || state.awaitingCash) return;
+        const nr = state.cande.r + dr;
+        const nc = state.cande.c + dc;
+        if (isWalkable(nr, nc)) {
+          state.cande.r = nr;
+          state.cande.c = nc;
+          beep(320, 0.03, 'triangle');
+          checkAdjacentInteractions();
+          drawShop();
+        }
+      }
+
+      function startNewOrder() {
+        state.mode = $('modeSelect').value;
+        state.client = CLIENTS[Math.floor(Math.random() * CLIENTS.length)];
+        const count = 2 + Math.floor(Math.random() * 2); // 2 o 3 productos
+        const chosen = [...PRODUCTS].sort(() => Math.random() - 0.5).slice(0, count);
+        state.order = chosen.map((prod) => ({ prod, picked: false }));
+        state.cande = { r: 6, c: 4 };
+        state.walkQueue = [];
+        state.awaitingCash = false;
+        state.orderDone = false;
+        $('registerBox').hidden = true;
+
+        $('clientSpeaker').textContent = `${state.client.emoji} ${state.client.name.toUpperCase()} EN EL MOSTRADOR`;
+        const names = state.order.map((o) => `<strong>${o.prod.emoji} ${o.prod.name}</strong>`).join(', ');
+        $('clientSpeech').innerHTML = `«${state.client.greet} ${names}.»`;
+        setFeedback('👵🏽 <strong>Doña Cande:</strong> «Muéveme por los pasillos para recoger los productos iluminados y volver al mostrador.»');
+        renderUI();
+        drawShop();
+      }
+
+      function renderUI() {
+        const pickedCount = state.order.filter((o) => o.picked).length;
+        $('statsPill').textContent = `Clientes: ${state.clientsServed} · Caja: ${state.cashEarned} €`;
+        $('basketPill').textContent = `🧺 Cesta: ${pickedCount}/${state.order.length}`;
+
+        const list = $('orderList');
+        list.innerHTML = '';
+        state.order.forEach((item) => {
+          const div = document.createElement('div');
+          div.className = 'order-item' + (item.picked ? ' picked' : '');
+          div.innerHTML = `
+            <span>${item.picked ? '✔' : '⬜'} ${item.prod.emoji} ${item.prod.name}</span>
+            <span class="order-price">${item.prod.price} €</span>
+          `;
+          list.appendChild(div);
+        });
+      }
+
+      /* ---------- Renderizado Voxel Top-Down ---------- */
+      function drawShop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const neededIds = new Set(state.order.filter((o) => !o.picked).map((o) => o.prod.id));
+        const allPicked = state.order.every((o) => o.picked) && !state.orderDone;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = c * TILE, y = r * TILE;
+            const ch = MAP[r][c];
+
+            if (ch === '#') {
+              // Muro de piedra / ladrillo voxel
+              ctx.fillStyle = '#47433e';
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = '#5c5750';
+              ctx.fillRect(x + 2, y + 2, TILE - 4, 14);
+              ctx.strokeStyle = '#1f1c19';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            } else if (ch === '.') {
+              // Suelo de tablones de madera Minecraft
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#a97b4c' : '#9c7043';
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = 'rgba(0,0,0,0.1)';
+              ctx.fillRect(x, y + 16, TILE, 2);
+              ctx.fillRect(x, y + 34, TILE, 2);
+            } else if (ch === 'E') {
+              // Estantería de madera
+              ctx.fillStyle = '#6b4226';
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = '#8b5a2b';
+              ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+              ctx.strokeStyle = '#241409';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(x + 1.5, y + 1.5, TILE - 3, TILE - 3);
+            } else if (ch === 'C') {
+              // Mostrador con caja
+              ctx.fillStyle = allPicked ? '#15803d' : '#b45309';
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.strokeStyle = allPicked ? '#fde047' : '#000';
+              ctx.lineWidth = allPicked ? 4 : 3;
+              ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+              ctx.font = '24px Segoe UI';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('🧾', x + TILE / 2, y + TILE / 2 + 1);
+            }
+          }
+        }
+
+        // Dibujar productos en sus estanterías
+        for (const p of PRODUCTS) {
+          const x = p.c * TILE, y = p.r * TILE;
+          const isNeeded = neededIds.has(p.id);
+          if (isNeeded) {
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
+          }
+          ctx.font = '24px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.emoji, x + TILE / 2, y + TILE / 2 - 4);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x + 6, y + TILE - 14, TILE - 12, 12);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = 'bold 10px Courier New, monospace';
+          ctx.fillText(`${p.price}€`, x + TILE / 2, y + TILE - 8);
+        }
+
+        // Dibujar cliente esperando frente al mostrador
+        ctx.font = '26px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.client.emoji, COUNTER.c * TILE + TILE / 2, (COUNTER.r + 1) * TILE - 14);
+
+        // Dibujar a Doña Cande (estilo pixel art / bloque)
+        const cx = state.cande.c * TILE, cy = state.cande.r * TILE;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(cx + 10, cy + 38, 30, 8);
+        // Delantal y vestido
+        ctx.fillStyle = '#1d6fa5';
+        ctx.fillRect(cx + 11, cy + 20, 28, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx + 16, cy + 24, 18, 16);
+        // Cabeza y moño canoso
+        ctx.fillStyle = '#f2c39b';
+        ctx.fillRect(cx + 14, cy + 7, 22, 15);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(cx + 12, cy + 4, 26, 7);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx + 18, cy + 13, 3, 3);
+        ctx.fillRect(cx + 29, cy + 13, 3, 3);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx + 11, cy + 4, 28, 38);
+      }
+
+      /* ---------- Movimiento por clic (camina automáticamente) ---------- */
+      canvas.addEventListener('click', (e) => {
+        if (state.orderDone || state.awaitingCash) return;
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+        const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+
+        let target = null;
+        if (isWalkable(r, c)) {
+          target = { r, c };
+        } else {
+          // Si hizo clic en una estantería o mostrador, buscar la casilla de pasillo adyacente más cercana
+          const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+            .map(([dr, dc]) => ({ r: r + dr, c: c + dc }))
+            .filter((p) => isWalkable(p.r, p.c));
+          let bestPath = null;
+          for (const a of adj) {
+            const p = findPath(state.cande.r, state.cande.c, a.r, a.c);
+            if (p.length && (!bestPath || p.length < bestPath.length)) {
+              bestPath = p;
+              target = a;
+            }
+          }
+          if (bestPath) { state.walkQueue = bestPath; return; }
+        }
+        if (target) state.walkQueue = findPath(state.cande.r, state.cande.c, target.r, target.c);
+      });
+
+      setInterval(() => {
+        if (state.walkQueue.length && !state.orderDone && !state.awaitingCash) {
+          const next = state.walkQueue.shift();
+          state.cande.r = next.r;
+          state.cande.c = next.c;
+          beep(320, 0.03, 'triangle');
+          checkAdjacentInteractions();
+          drawShop();
+        }
+      }, 155);
+
+      /* ---------- Teclado y cruceta ---------- */
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === $('totalInput')) return;
+        const map = { ArrowUp: [-1, 0], w: [-1, 0], ArrowDown: [1, 0], s: [1, 0], ArrowLeft: [0, -1], a: [0, -1], ArrowRight: [0, 1], d: [0, 1] };
+        const mv = map[e.key];
+        if (mv) { e.preventDefault(); state.walkQueue = []; stepCande(mv[0], mv[1]); }
+      });
+
+      document.querySelectorAll('[data-dir]').forEach((b) => {
+        b.onclick = () => {
+          state.walkQueue = [];
+          const d = b.dataset.dir;
+          if (d === 'U') stepCande(-1, 0);
+          else if (d === 'D') stepCande(1, 0);
+          else if (d === 'L') stepCande(0, -1);
+          else if (d === 'R') stepCande(0, 1);
+        };
+      });
+
+      /* ---------- Cobro en Modo 2 ---------- */
+      function checkCash() {
+        if (!state.awaitingCash) return;
+        const expected = state.order.reduce((acc, o) => acc + o.prod.price, 0);
+        const val = parseInt($('totalInput').value, 10);
+        if (val === expected) {
+          completeOrder();
+        } else {
+          beep(170, 0.16, 'sawtooth');
+          setFeedback(`👵🏽 <strong>Doña Cande:</strong> «Mmm… revisa la suma de la lista (${val || 0} € no cuadra). ¡Vuelve a intentarlo!»`, 'err');
+        }
+      }
+      $('payBtn').onclick = checkCash;
+      $('totalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkCash(); });
+      $('newOrderBtn').onclick = startNewOrder;
+      $('modeSelect').onchange = startNewOrder;
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'La Ventita de Cande',
+          avatar: '👵🏽',
+          steps: [
+            { title: '¡Bienvenidos a La Ventita de Cande!', text: 'En la tienda canaria de Doña Cande vendemos <strong>almogrote, papas negras, gofio, bizcochón, pescado salado, pimiento, cebolla y ajo</strong>.' },
+            { title: 'Camina por los pasillos', text: 'Muévete con las <strong>flechas / WASD</strong> o simplemente <strong>haz clic en las estanterías iluminadas</strong> para que Doña Cande camine y recoja cada producto.', highlight: '#shopCanvas' },
+            { title: 'Entrega y cobra en el mostrador', text: 'Cuando tengas toda la cesta completa, vuelve al <strong>mostrador (🧾)</strong> para entregar el pedido (o sumar el precio en euros en el Modo 2).' },
+          ],
+        });
+      }
+
+      startNewOrder();
+    })();
+  </script>
+</body>
+</html>

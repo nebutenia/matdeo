@@ -7,6 +7,7 @@ Plataforma educativa modular en HTML/JS (100% offline) organizada por asignatura
 - `juegos/ascensor-machanguito.html`: **El Ascensor del Machanguito** (Matemáticas: sumas y restas de números enteros).
 - `juegos/uno-para-cada-uno.html`: **Uno para cada uno** (Matemáticas: división como reparto equitativo y resto).
 - `juegos/balanza-minecraft.html`: **La Balanza del Aldeano** (Matemáticas: pesos, ecuaciones y desigualdades con estética Minecraft y diálogo procedural).
+- `juegos/ventita-de-cande.html`: **La Ventita de Cande** (Matemáticas y Cultura Canaria: tienda voxel con pasillos, productos canarios y cobro en mostrador).
 - `juegos/mina-de-palabras.html`: **Mina de Palabras** (Lengua: palabras derivadas y familias léxicas).
 - `juegos/telling-the-time.html`: **Telling the Time** (Inglés: reloj interactivo con past/to, voz en inglés y 3 modos).
 - `juegos/chomp.html`: **Chomp — El Chocolate Envenenado** (Juegos de estrategia · local + IA 3 niveles + tutorial).
