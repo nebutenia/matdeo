@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nim — El Juego de los Montones</title>
+  <style>
+    :root {
+      --bg-deep: #0f1722;
+      --bg-card: #182334;
+      --bg-panel: #202f44;
+      --border: #334864;
+      --text-main: #f1f5f9;
+      --text-muted: #9fb1c8;
+
+      --stone-top: #38bdf8;
+      --stone-mid: #0284c7;
+      --stone-dark: #075985;
+      --stone-hover: #fbbf24;
+      --stone-hover-dark: #b45309;
+
+      --player-a: #f59e0b;
+      --player-a-bg: rgba(245, 158, 11, 0.14);
+      --player-b: #34d399;
+      --player-b-bg: rgba(52, 211, 153, 0.14);
+      --danger: #f87171;
+      --win: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1b2c44 0%, var(--bg-deep) 72%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+      max-width: 780px;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: 0.4px;
+      color: #e0f2fe;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      line-height: 1.45;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Controls */
+    .controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    select, input[type="text"] {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    input[type="text"] {
+      width: 118px;
+      font-family: ui-monospace, Consolas, monospace;
+      text-align: center;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #0369a1; }
+
+    .btn-secondary {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #2a3d58; }
+
+    .btn-toggle[aria-pressed="true"] {
+      background: #d97706;
+      color: #fff;
+      border-color: #f59e0b;
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--danger);
+    }
+    .error-msg.visible { display: block; }
+
+    /* Status Bar */
+    .status-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .status-bar { grid-template-columns: 1fr; }
+      .turn-center { order: -1; }
+    }
+
+    .player-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .player-card.active-a {
+      border-color: var(--player-a);
+      background: var(--player-a-bg);
+    }
+    .player-card.active-b {
+      border-color: var(--player-b);
+      background: var(--player-b-bg);
+    }
+
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .dot-a { background: var(--player-a); }
+    .dot-b { background: var(--player-b); }
+
+    .turn-badge {
+      display: none;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .player-card.active-a .turn-badge,
+    .player-card.active-b .turn-badge { display: inline-block; }
+
+    .score-pill {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .score-pill strong {
+      color: var(--text-main);
+      margin-left: 4px;
+      font-size: 0.96rem;
+    }
+
+    .turn-center {
+      text-align: center;
+      padding: 0 8px;
+    }
+    .turn-center .label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .turn-center .value {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .turn-a-text { color: var(--player-a); }
+    .turn-b-text { color: var(--player-b); }
+
+    /* Winner Banner */
+    .winner-banner {
+      display: none;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      background: rgba(74, 222, 128, 0.14);
+      border: 2px solid var(--win);
+      color: #dcfce7;
+    }
+    .winner-banner.visible { display: block; }
+
+    /* Piles Board */
+    .board-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .piles-area {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 18px 26px;
+      min-height: 250px;
+      padding: 22px 14px 16px;
+      background: rgba(9, 14, 22, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .pile-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 82px;
+    }
+
+    .pile-preview-tag {
+      min-height: 22px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fde68a;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    .stones-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 6px;
+      min-height: 168px;
+      justify-content: flex-start;
+    }
+
+    .stone {
+      width: 66px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(180deg, var(--stone-top) 0%, var(--stone-mid) 65%, var(--stone-dark) 100%);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease, filter 0.1s ease, background 0.1s ease;
+    }
+    .stone.preview-remove {
+      background: linear-gradient(180deg, #fde047 0%, var(--stone-hover) 60%, var(--stone-hover-dark) 100%);
+      transform: translateY(-2px) scale(1.05);
+      border-color: #fef08a;
+    }
+    .stone.hint-target {
+      outline: 3px solid #4ade80;
+      outline-offset: 2px;
+    }
+
+    .pile-base {
+      width: 78px;
+      height: 7px;
+      border-radius: 4px;
+      background: #334864;
+    }
+
+    .pile-caption {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .pile-caption strong {
+      display: block;
+      font-size: 1.02rem;
+      color: var(--text-main);
+    }
+
+    .board-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Optional Nim-Sum (XOR) Teacher Panel */
+    .nim-panel {
+      display: none;
+      background: #131e2e;
+      border: 1px dashed #60a5fa;
+      border-radius: 12px;
+      padding: 14px 16px;
+      gap: 12px;
+      flex-direction: column;
+    }
+    .nim-panel.visible { display: flex; }
+
+    .nim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .nim-title {
+      font-weight: 800;
+      color: #93c5fd;
+      font-size: 0.96rem;
+    }
+
+    .nim-table {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.94rem;
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 440px;
+    }
+    .nim-table th, .nim-table td {
+      padding: 4px 10px;
+      text-align: right;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .nim-table th { color: var(--text-muted); font-weight: 600; }
+    .nim-table tr.sum-row td {
+      border-top: 2px solid #60a5fa;
+      border-bottom: none;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .nim-verdict {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .rules-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      text-align: center;
+      padding: 0 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🪨 Nim — El Juego de los Montones</h1>
+    <p class="subtitle" id="rulesSubtitle">
+      Por turnos, elige <strong>un solo montón</strong> y retira <strong>una o más fichas</strong> (incluso todas).
+      Gana quien retire la última ficha.
+    </p>
+  </header>
+
+  <main class="app-container">
+    <!-- Controls -->
+    <section class="panel">
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Montones:</span>
+          <select id="presetSelect" aria-label="Configuración de montones">
+            <option value="3,4,5">Clásico (3 · 4 · 5)</option>
+            <option value="1,3,5,7">Marienbad (1 · 3 · 5 · 7)</option>
+            <option value="2,4,6">Pares (2 · 4 · 6)</option>
+            <option value="random">Aleatorio</option>
+            <option value="custom">Personalizado…</option>
+          </select>
+          <input id="customInput" type="text" value="3, 4, 5" aria-label="Montones personalizados" title="Ejemplo: 3, 5, 7 (entre 2 y 5 montones, máximo 10 fichas)" />
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Modo:</span>
+          <select id="modeSelect" aria-label="Modo de juego">
+            <option value="pvp">2 jugadores (pizarra)</option>
+            <option value="ai-opt">Contra IA (Óptima)</option>
+            <option value="ai-easy">Contra IA (Amigable)</option>
+          </select>
+
+          <span class="ctrl-label">Regla:</span>
+          <select id="ruleSelect" aria-label="Variante de Nim">
+            <option value="normal">Normal (última gana)</option>
+            <option value="misere">Misère (última pierde)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <button id="newGameBtn" class="btn-primary">Nueva partida</button>
+          <button id="undoBtn" class="btn-secondary" disabled>↩ Deshacer</button>
+          <button id="nimSumToggle" class="btn-secondary btn-toggle" aria-pressed="false">🧮 Suma Nim: NO</button>
+          <button id="resetScoreBtn" class="btn-secondary">Reiniciar marcador</button>
+        </div>
+      </div>
+      <div id="errorMsg" class="error-msg">Escribe entre 2 y 5 montones separados por comas (números del 1 al 10), por ejemplo: 3, 4, 5.</div>
+    </section>
+
+    <!-- Turn & Score -->
+    <section class="panel status-bar">
+      <div id="cardA" class="player-card active-a">
+        <div class="player-info">
+          <span class="dot dot-a"></span>
+          <span class="player-name" id="nameA">Jugador A</span>
+          <span class="turn-badge">Su turno</span>
+        </div>
+        <div class="score-pill">Victorias:<strong id="scoreA">0</strong></div>
+      </div>
+
+      <div class="turn-center">
+        <div class="label">Turno actual</div>
+        <div id="turnText" class="value turn-a-text">Jugador A</div>
+      </div>
+
+      <div id="cardB" class="player-card">
+        <div class="player-info">
+          <span class="dot dot-b"></span>
+          <span class="player-name" id="nameB">Jugador B</span>
+          <span class="turn-badge">Su turno</span>
+        </div>
+        <div class="score-pill">Victorias:<strong id="scoreB">0</strong></div>
+      </div>
+    </section>
+
+    <!-- Winner Banner -->
+    <div id="winnerBanner" class="winner-banner" role="alert"></div>
+
+    <!-- Board -->
+    <section class="panel board-wrapper">
+      <div id="pilesArea" class="piles-area" aria-label="Montones de Nim"></div>
+      <div class="board-meta">
+        <span id="pilesLabel">Montones: 3 · 4 · 5</span>
+        <span id="remainingLabel">Fichas restantes: 12</span>
+        <span id="movesLabel">Jugadas: 0</span>
+      </div>
+    </section>
+
+    <!-- Optional Nim-Sum Panel -->
+    <section id="nimPanel" class="nim-panel" aria-live="polite">
+      <div class="nim-header">
+        <span class="nim-title">🧮 Laboratorio de la Suma Nim (XOR en binario)</span>
+        <button id="hintBtn" type="button" class="btn-secondary">💡 Marcar jugada ganadora</button>
+      </div>
+      <table class="nim-table">
+        <thead>
+          <tr>
+            <th>Montón</th>
+            <th>Decimal</th>
+            <th>Binario (8 · 4 · 2 · 1)</th>
+          </tr>
+        </thead>
+        <tbody id="nimTableBody"></tbody>
+      </table>
+      <div id="nimVerdict" class="nim-verdict"></div>
+    </section>
+
+    <p class="rules-note">
+      <strong>Idea matemática (Teorema de Bouton):</strong> En el Nim normal, si la <strong>suma Nim</strong> (XOR binario de los montones) es <strong>distinta de 0</strong>, siempre existe una jugada que la deja en 0 y asegura la victoria jugando bien.
+    </p>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        piles: [3, 4, 5],
+        initialPiles: [3, 4, 5],
+        turn: 'A', // 'A' | 'B'
+        mode: 'pvp', // 'pvp' | 'ai-opt' | 'ai-easy'
+        rule: 'normal', // 'normal' | 'misere'
+        gameOver: false,
+        history: [],
+        scores: { A: 0, B: 0 },
+        showNimSum: false,
+        hintMove: null,
+        aiThinking: false,
+      };
+
+      /* ---------- Audio WebAudio ---------- */
+      let audioCtx = null;
+      function playTone(freq, dur = 0.08, type = 'triangle', vol = 0.06, delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+      function playTakeSound(count) {
+        for (let i = 0; i < Math.min(count, 4); i++) {
+          playTone(320 + i * 75, 0.06, 'triangle', 0.05, i * 0.035);
+        }
+      }
+      function playWinSound() {
+        [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.2, 'square', 0.045, i * 0.09));
+      }
+
+      /* ---------- Matemática de Nim (XOR / Bouton + Misère) ---------- */
+      function computeNimSum(piles) {
+        return piles.reduce((acc, v) => acc ^ v, 0);
+      }
+
+      function findOptimalMove(piles, rule) {
+        const total = piles.reduce((a, b) => a + b, 0);
+        if (total === 0) return null;
+
+        if (rule === 'misere') {
+          const gt1Indices = [];
+          let onesCount = 0;
+          piles.forEach((p, idx) => {
+            if (p > 1) gt1Indices.push(idx);
+            else if (p === 1) onesCount++;
+          });
+
+          if (gt1Indices.length === 1) {
+            const idx = gt1Indices[0];
+            const target = onesCount % 2 === 0 ? 1 : 0;
+            return { pileIndex: idx, removeCount: piles[idx] - target, targetSize: target };
+          }
+          if (gt1Indices.length === 0) {
+            // Todos los montones restantes son de tamaño 1
+            return null;
+          }
+        }
+
+        const nimSum = computeNimSum(piles);
+        if (nimSum === 0) return null;
+
+        for (let i = 0; i < piles.length; i++) {
+          const target = piles[i] ^ nimSum;
+          if (target < piles[i]) {
+            return { pileIndex: i, removeCount: piles[i] - target, targetSize: target };
+          }
+        }
+        return null;
+      }
+
+      function pickRandomMove(piles) {
+        const nonEmpty = [];
+        piles.forEach((p, idx) => { if (p > 0) nonEmpty.push(idx); });
+        if (!nonEmpty.length) return null;
+        const pileIndex = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
+        const removeCount = 1 + Math.floor(Math.random() * piles[pileIndex]);
+        return { pileIndex, removeCount };
+      }
+
+      /* ---------- Configuración e inicio ---------- */
+      function parsePilesText(text) {
+        const parts = text.split(/[,\s·]+/).map((s) => s.trim()).filter(Boolean);
+        if (parts.length < 2 || parts.length > 5) return null;
+        const nums = parts.map((p) => Number(p));
+        if (nums.some((n) => !Number.isInteger(n) || n < 1 || n > 10)) return null;
+        return nums;
+      }
+
+      function generateRandomPiles() {
+        const count = 3 + Math.floor(Math.random() * 2); // 3 o 4 montones
+        return Array.from({ length: count }, () => 2 + Math.floor(Math.random() * 7));
+      }
+
+      function startNewGame(pilesOverride = null) {
+        $('errorMsg').classList.remove('visible');
+        let nextPiles = pilesOverride;
+        if (!nextPiles) {
+          const preset = $('presetSelect').value;
+          if (preset === 'random') {
+            nextPiles = generateRandomPiles();
+            $('customInput').value = nextPiles.join(', ');
+          } else if (preset === 'custom') {
+            nextPiles = parsePilesText($('customInput').value);
+            if (!nextPiles) {
+              $('errorMsg').classList.add('visible');
+              return;
+            }
+          } else {
+            nextPiles = preset.split(',').map(Number);
+            $('customInput').value = nextPiles.join(', ');
+          }
+        }
+
+        state.mode = $('modeSelect').value;
+        state.rule = $('ruleSelect').value;
+        state.piles = [...nextPiles];
+        state.initialPiles = [...nextPiles];
+        state.turn = 'A';
+        state.gameOver = false;
+        state.history = [];
+        state.hintMove = null;
+        state.aiThinking = false;
+
+        updateSubtitle();
+        renderAll();
+      }
+
+      function updateSubtitle() {
+        const ruleText = state.rule === 'normal'
+          ? 'Gana quien retire la <strong>última ficha</strong>.'
+          : 'Modo Misère: <strong>pierde</strong> quien retire la última ficha (como en Chomp).';
+        $('rulesSubtitle').innerHTML = `Por turnos, elige <strong>un solo montón</strong> y retira <strong>una o más fichas</strong> (incluso todas). ${ruleText}`;
+      }
+
+      /* ---------- Movimientos ---------- */
+      function applyMove(pileIndex, removeCount) {
+        if (state.gameOver) return;
+        if (removeCount < 1 || removeCount > state.piles[pileIndex]) return;
+
+        state.history.push({
+          piles: [...state.piles],
+          turn: state.turn,
+        });
+
+        state.piles[pileIndex] -= removeCount;
+        state.hintMove = null;
+        playTakeSound(removeCount);
+
+        const remaining = state.piles.reduce((a, b) => a + b, 0);
+        if (remaining === 0) {
+          state.gameOver = true;
+          const winner = state.rule === 'normal'
+            ? state.turn
+            : (state.turn === 'A' ? 'B' : 'A');
+          state.scores[winner]++;
+          playWinSound();
+          renderAll(winner);
+          return;
+        }
+
+        state.turn = state.turn === 'A' ? 'B' : 'A';
+        renderAll();
+
+        if (!state.gameOver && state.turn === 'B' && state.mode !== 'pvp') {
+          runAiTurn();
+        }
+      }
+
+      function runAiTurn() {
+        state.aiThinking = true;
+        renderStatus();
+        setTimeout(() => {
+          if (state.gameOver || state.turn !== 'B') {
+            state.aiThinking = false;
+            return;
+          }
+          let move = null;
+          if (state.mode === 'ai-opt') {
+            move = findOptimalMove(state.piles, state.rule) || pickRandomMove(state.piles);
+          } else {
+            // Amigable: 50% óptima, 50% aleatoria
+            move = Math.random() < 0.5
+              ? (findOptimalMove(state.piles, state.rule) || pickRandomMove(state.piles))
+              : pickRandomMove(state.piles);
+          }
+          state.aiThinking = false;
+          if (move) applyMove(move.pileIndex, move.removeCount);
+        }, 550);
+      }
+
+      function undoMove() {
+        if (!state.history.length || state.aiThinking) return;
+        // Si es contra IA y es turno de A, deshacer 2 jugadas (IA + jugador) si es posible
+        const steps = (state.mode !== 'pvp' && state.turn === 'A' && state.history.length >= 2) ? 2 : 1;
+        let snap = null;
+        for (let i = 0; i < steps; i++) {
+          snap = state.history.pop();
+        }
+        if (!snap) return;
+        state.piles = snap.piles;
+        state.turn = snap.turn;
+        state.gameOver = false;
+        state.hintMove = null;
+        renderAll();
+      }
+
+      /* ---------- Renderizado ---------- */
+      function renderAll(winner = null) {
+        renderStatus(winner);
+        renderBoard();
+        renderNimPanel();
+      }
+
+      function playerLabel(p) {
+        if (p === 'A') return state.mode === 'pvp' ? 'Jugador A' : 'Tú (A)';
+        return state.mode === 'pvp' ? 'Jugador B' : (state.mode === 'ai-opt' ? 'IA Óptima' : 'IA Amigable');
+      }
+
+      function renderStatus(winner = null) {
+        $('nameA').textContent = playerLabel('A');
+        $('nameB').textContent = playerLabel('B');
+        $('scoreA').textContent = state.scores.A;
+        $('scoreB').textContent = state.scores.B;
+        $('undoBtn').disabled = state.history.length === 0 || state.aiThinking;
+
+        $('cardA').classList.toggle('active-a', !state.gameOver && state.turn === 'A');
+        $('cardB').classList.toggle('active-b', !state.gameOver && state.turn === 'B');
+
+        const turnText = $('turnText');
+        if (state.gameOver) {
+          turnText.textContent = 'Partida terminada';
+          turnText.className = 'value';
+        } else if (state.aiThinking) {
+          turnText.textContent = 'IA pensando…';
+          turnText.className = 'value turn-b-text';
+        } else {
+          turnText.textContent = playerLabel(state.turn);
+          turnText.className = `value ${state.turn === 'A' ? 'turn-a-text' : 'turn-b-text'}`;
+        }
+
+        const banner = $('winnerBanner');
+        if (winner) {
+          const reason = state.rule === 'normal'
+            ? 'retiró la última ficha'
+            : 'evitó quedarse con la última ficha';
+          banner.textContent = `🏆 ¡Gana ${playerLabel(winner)}! (${reason})`;
+          banner.classList.add('visible');
+        } else {
+          banner.classList.remove('visible');
+        }
+      }
+
+      function renderBoard() {
+        const area = $('pilesArea');
+        area.innerHTML = '';
+
+        state.piles.forEach((count, pIdx) => {
+          const col = document.createElement('div');
+          col.className = 'pile-col';
+
+          const preview = document.createElement('div');
+          preview.className = 'pile-preview-tag';
+          col.appendChild(preview);
+
+          const stack = document.createElement('div');
+          stack.className = 'stones-stack';
+
+          for (let s = 0; s < count; s++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'stone';
+            const removeCount = count - s;
+            btn.setAttribute('aria-label', `Montón ${pIdx + 1}: quitar ${removeCount} ${removeCount === 1 ? 'ficha' : 'fichas'}`);
+
+            if (state.hintMove && state.hintMove.pileIndex === pIdx && s >= state.hintMove.targetSize) {
+              btn.classList.add('hint-target');
+            }
+
+            if (!state.gameOver && !state.aiThinking) {
+              btn.onmouseenter = () => {
+                preview.textContent = `−${removeCount}`;
+                [...stack.children].forEach((el, idx) => {
+                  el.classList.toggle('preview-remove', idx >= s);
+                });
+              };
+              btn.onmouseleave = () => {
+                preview.textContent = '';
+                [...stack.children].forEach((el) => el.classList.remove('preview-remove'));
+              };
+              btn.onclick = () => applyMove(pIdx, removeCount);
+            } else {
+              btn.disabled = true;
+            }
+            stack.appendChild(btn);
+          }
+
+          const base = document.createElement('div');
+          base.className = 'pile-base';
+
+          const caption = document.createElement('div');
+          caption.className = 'pile-caption';
+          caption.innerHTML = `<strong>${count}</strong>Montón ${pIdx + 1}`;
+
+          col.append(stack, base, caption);
+          area.appendChild(col);
+        });
+
+        const total = state.piles.reduce((a, b) => a + b, 0);
+        $('pilesLabel').textContent = `Montones: ${state.piles.join(' · ')}`;
+        $('remainingLabel').textContent = `Fichas restantes: ${total}`;
+        $('movesLabel').textContent = `Jugadas: ${state.history.length}`;
+      }
+
+      function renderNimPanel() {
+        const panel = $('nimPanel');
+        panel.classList.toggle('visible', state.showNimSum);
+        if (!state.showNimSum) return;
+
+        const tbody = $('nimTableBody');
+        tbody.innerHTML = '';
+        state.piles.forEach((v, idx) => {
+          const bin = v.toString(2).padStart(4, '0').split('').join(' ');
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>Montón ${idx + 1}</td><td>${v}</td><td>${bin}</td>`;
+          tbody.appendChild(tr);
+        });
+
+        const nimSum = computeNimSum(state.piles);
+        const sumBin = nimSum.toString(2).padStart(4, '0').split('').join(' ');
+        const sumTr = document.createElement('tr');
+        sumTr.className = 'sum-row';
+        sumTr.innerHTML = `<td>Suma Nim (⊕)</td><td>${nimSum}</td><td>${sumBin}</td>`;
+        tbody.appendChild(sumTr);
+
+        const opt = findOptimalMove(state.piles, state.rule);
+        if (state.gameOver) {
+          $('nimVerdict').textContent = 'Partida finalizada.';
+        } else if (opt) {
+          $('nimVerdict').innerHTML = `Posición <strong>ganadora</strong> para ${playerLabel(state.turn)} (suma Nim = ${nimSum} ≠ 0). Existe jugada óptima para dejar al rival en posición perdedora.`;
+        } else {
+          $('nimVerdict').innerHTML = `Posición <strong>perdedora</strong> (suma Nim = 0): cualquier jugada rompe el equilibrio si el rival responde de forma óptima.`;
+        }
+      }
+
+      /* ---------- Eventos ---------- */
+      $('presetSelect').onchange = () => {
+        if ($('presetSelect').value !== 'custom') startNewGame();
+        else $('customInput').focus();
+      };
+      $('customInput').oninput = () => {
+        $('presetSelect').value = 'custom';
+      };
+      $('customInput').onkeydown = (e) => {
+        if (e.key === 'Enter') startNewGame();
+      };
+      $('modeSelect').onchange = () => startNewGame();
+      $('ruleSelect').onchange = () => startNewGame();
+      $('newGameBtn').onclick = () => startNewGame();
+      $('undoBtn').onclick = undoMove;
+      $('resetScoreBtn').onclick = () => {
+        state.scores = { A: 0, B: 0 };
+        renderStatus();
+      };
+
+      $('nimSumToggle').onclick = (e) => {
+        state.showNimSum = !state.showNimSum;
+        e.currentTarget.setAttribute('aria-pressed', String(state.showNimSum));
+        e.currentTarget.textContent = `🧮 Suma Nim: ${state.showNimSum ? 'SÍ' : 'NO'}`;
+        if (!state.showNimSum) state.hintMove = null;
+        renderAll();
+      };
+
+      $('hintBtn').onclick = () => {
+        if (state.gameOver || state.aiThinking) return;
+        state.hintMove = findOptimalMove(state.piles, state.rule);
+        if (!state.hintMove) {
+          $('nimVerdict').innerHTML = 'No hay jugada ganadora forzada ahora mismo (posición en equilibrio).';
+        } else {
+          $('nimVerdict').innerHTML = `💡 <strong>Jugada óptima:</strong> quita <strong>${state.hintMove.removeCount}</strong> ${state.hintMove.removeCount === 1 ? 'ficha' : 'fichas'} del <strong>Montón ${state.hintMove.pileIndex + 1}</strong> (dejarlo en ${state.hintMove.targetSize}).`;
+        }
+        renderBoard();
+      };
+
+      startNewGame([3, 4, 5]);
+    })();
+  </script>
+</body>
+</html>

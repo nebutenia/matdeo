@@ -5242,6 +5242,13 @@
         accent: '#d97706',
         description: 'Vocabulario, palabras derivadas y familias léxicas.',
       },
+      {
+        id: 'estrategia',
+        title: 'Juegos de estrategia',
+        icon: '♟️',
+        accent: '#0284c7',
+        description: 'Juegos lógicos por turnos para razonar, anticipar jugadas y descubrir estrategias ganadoras en la pizarra.',
+      },
     ];
 
     function mountIframeModule(src, title) {
@@ -5333,16 +5340,29 @@
       },
       {
         id: 'chomp',
-        subject: 'matematicas',
+        subject: 'estrategia',
         title: 'Chomp — El Chocolate Envenenado',
-        description: 'Juego matemático de estrategia por turnos ideal para jugar en la pizarra de clase: come onzas de chocolate evitando la esquina envenenada.',
-        category: 'Lógica y estrategia matemática',
+        description: 'Juego de estrategia por turnos ideal para la pizarra de clase: come onzas de chocolate evitando la esquina envenenada.',
+        category: 'Estrategia en tablero',
         version: '1.0.0',
         icon: '🍫',
         iconBg: '#92400e',
         ctaLabel: 'Jugar a Chomp →',
         submodes: ['2 jugadores en pizarra'],
         mount: mountIframeModule('juegos/chomp.html', 'Chomp — El Chocolate Envenenado'),
+      },
+      {
+        id: 'nim',
+        subject: 'estrategia',
+        title: 'Nim — El Juego de los Montones',
+        description: 'Retira fichas de un solo montón por turnos en modalidad normal o misère. Incluye modo pizarra, IA óptima y laboratorio opcional de la suma Nim (XOR).',
+        category: 'Estrategia y suma Nim',
+        version: '1.0.0',
+        icon: '🪨',
+        iconBg: '#0284c7',
+        ctaLabel: 'Jugar a Nim →',
+        submodes: ['2 jugadores en pizarra', 'Contra IA', 'Suma Nim (XOR)'],
+        mount: mountIframeModule('juegos/nim.html', 'Nim — El Juego de los Montones'),
       },
       {
         id: 'uno-para-cada-uno',
