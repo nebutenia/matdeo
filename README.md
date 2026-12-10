@@ -7,8 +7,12 @@ Plataforma educativa modular en HTML/JS (100% offline) organizada por asignatura
 - `juegos/ascensor-machanguito.html`: **El Ascensor del Machanguito** (Matemáticas: sumas y restas de números enteros).
 - `juegos/uno-para-cada-uno.html`: **Uno para cada uno** (Matemáticas: división como reparto equitativo y resto).
 - `juegos/mina-de-palabras.html`: **Mina de Palabras** (Lengua: palabras derivadas y familias léxicas).
-- `juegos/chomp.html`: **Chomp — El Chocolate Envenenado** (Juegos de estrategia).
-- `juegos/nim.html`: **Nim — El Juego de los Montones** (Juegos de estrategia, con suma Nim XOR opcional).
+- `juegos/chomp.html`: **Chomp — El Chocolate Envenenado** (Juegos de estrategia · local + IA 3 niveles + tutorial).
+- `juegos/nim.html`: **Nim — El Juego de los Montones** (Juegos de estrategia · local + IA + tutorial).
+- `juegos/mancala.html`: **Mancala — Semillas y Estrategia** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
+- `juegos/hex.html`: **Hex — Conexión Hexagonal** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
+- `juegos/sprouts.html`: **Sprouts — Brotes y Caminos** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
+- `juegos/tutorial-helper.js`: Motor compartido de tutoriales interactivos con cuadros de diálogo.
 
 ## Cómo usar
 Abre `index.html` directamente en tu navegador (no requiere servidor ni conexión a internet).

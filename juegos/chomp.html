@@ -498,9 +498,19 @@
             <label for="colsInput">Columnas (n):</label>
             <input id="colsInput" type="number" min="1" max="12" value="6" />
           </div>
+          <div class="input-group">
+            <label for="modeSelect">Modo:</label>
+            <select id="modeSelect" style="background:var(--bg-panel);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.9rem;">
+              <option value="pvp">2 jugadores (local)</option>
+              <option value="ai-1">Contra IA · Fácil</option>
+              <option value="ai-2">Contra IA · Medio</option>
+              <option value="ai-3">Contra IA · Difícil</option>
+            </select>
+          </div>
         </div>
         <div class="buttons">
           <button id="newGameBtn" class="btn-primary">Nueva partida</button>
+          <button id="tutBtn" class="btn-secondary">📖 Cómo jugar</button>
           <button id="undoBtn" class="btn-secondary" disabled>↩ Deshacer</button>
           <button id="resetScoreBtn" class="btn-secondary">Reiniciar marcador</button>
         </div>
@@ -560,6 +570,7 @@
   <script>
     const rowsInput = document.getElementById('rowsInput');
     const colsInput = document.getElementById('colsInput');
+    const modeSelect = document.getElementById('modeSelect');
     const newGameBtn = document.getElementById('newGameBtn');
     const undoBtn = document.getElementById('undoBtn');
     const resetScoreBtn = document.getElementById('resetScoreBtn');
@@ -568,6 +579,8 @@
     const boardEl = document.getElementById('board');
     const cardA = document.getElementById('cardA');
     const cardB = document.getElementById('cardB');
+    const nameAEl = cardA.querySelector('.player-name');
+    const nameBEl = cardB.querySelector('.player-name');
     const turnText = document.getElementById('turnText');
     const scoreAEl = document.getElementById('scoreA');
     const scoreBEl = document.getElementById('scoreB');
@@ -579,11 +592,141 @@
 
     let rows = 4;
     let cols = 6;
+    let gameMode = 'pvp'; // 'pvp' | 'ai-1' | 'ai-2' | 'ai-3'
+    let aiThinking = false;
     let grid = []; // grid[r][c] = true if chocolate remains, false if eaten. r=0 is top, r=rows-1 is bottom (poison at [rows-1][0])
     let currentPlayer = 'A';
     let gameOver = false;
     let history = [];
     let scores = { A: 0, B: 0 };
+
+    function playerLabel(p) {
+      if (gameMode === 'pvp') return p === 'A' ? 'Jugador A' : 'Jugador B';
+      if (p === 'A') return 'Tú (A)';
+      return gameMode === 'ai-1' ? 'IA Fácil' : gameMode === 'ai-2' ? 'IA Medio' : 'IA Difícil';
+    }
+
+    /* ---------- IA para Chomp (3 niveles: Fácil, Medio, Difícil) ---------- */
+    function getValidMoves(g) {
+      const moves = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (g[r][c]) moves.push({ r, c, isPoison: r === rows - 1 && c === 0 });
+        }
+      }
+      return moves;
+    }
+
+    function gridToProfile(g) {
+      // Altura de cada fila (desde abajo rows-1 hasta arriba 0)
+      const prof = [];
+      for (let r = rows - 1; r >= 0; r--) {
+        let cnt = 0;
+        for (let c = 0; c < cols; c++) if (g[r][c]) cnt++;
+        prof.push(cnt);
+      }
+      return prof;
+    }
+
+    function applyToProfile(prof, bottomRowIdx, colIdx) {
+      const next = [...prof];
+      for (let i = bottomRowIdx; i < next.length; i++) {
+        if (next[i] > colIdx) next[i] = colIdx;
+      }
+      return next;
+    }
+
+    function findExactChompMove(g, maxNodes) {
+      const memo = new Map();
+      let nodes = 0;
+      let aborted = false;
+
+      function isWinning(prof) {
+        if (prof[0] <= 1 && prof.slice(1).every(v => v === 0)) return false; // Solo queda veneno
+        const key = prof.join(',');
+        if (memo.has(key)) return memo.get(key);
+        if (++nodes > maxNodes) { aborted = true; return null; }
+
+        for (let br = 0; br < prof.length; br++) {
+          for (let c = 0; c < prof[br]; c++) {
+            if (br === 0 && c === 0) continue;
+            const next = applyToProfile(prof, br, c);
+            const oppWin = isWinning(next);
+            if (oppWin === null) return null;
+            if (!oppWin) {
+              memo.set(key, true);
+              return true;
+            }
+          }
+        }
+        memo.set(key, false);
+        return false;
+      }
+
+      const prof = gridToProfile(g);
+      for (let br = 0; br < prof.length; br++) {
+        for (let c = 0; c < prof[br]; c++) {
+          if (br === 0 && c === 0) continue;
+          const next = applyToProfile(prof, br, c);
+          const oppWin = isWinning(next);
+          if (aborted) return null;
+          if (oppWin === false) {
+            return { r: rows - 1 - br, c };
+          }
+        }
+      }
+      return null;
+    }
+
+    function pickHeuristicMove(g) {
+      const safe = getValidMoves(g).filter(m => !m.isPoison);
+      if (!safe.length) return { r: rows - 1, c: 0 };
+
+      // Estrategia de simetría en L: si podemos igualar fila inferior y columna izquierda, ganamos
+      const prof = gridToProfile(g);
+      if (prof.length >= 2 && prof[1] > 1 && prof[0] === prof.filter(v => v > 0).length) {
+        return { r: rows - 2, c: 1 };
+      }
+      // Evitar dejar 1 sola fila o 1 sola columna con >1 fichas (regalaría la victoria)
+      const good = safe.filter(m => {
+        const next = applyToProfile(prof, rows - 1 - m.r, m.c);
+        const nonZeroRows = next.filter(v => v > 0).length;
+        return !(nonZeroRows === 1 && next[0] > 1) && !(next[0] === 1 && nonZeroRows > 1);
+      });
+      const pool = good.length ? good : safe;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function chooseAiMove() {
+      const safe = getValidMoves(grid).filter(m => !m.isPoison);
+      if (!safe.length) return { r: rows - 1, c: 0 };
+
+      if (gameMode === 'ai-1') {
+        return safe[Math.floor(Math.random() * safe.length)];
+      }
+      if (gameMode === 'ai-2') {
+        if (Math.random() < 0.55) {
+          const exact = findExactChompMove(grid, 2500);
+          if (exact) return exact;
+        }
+        return pickHeuristicMove(grid);
+      }
+      // ai-3 (Difícil): búsqueda exacta hasta 25.000 estados + heurística
+      const exact = findExactChompMove(grid, 25000);
+      return exact || pickHeuristicMove(grid);
+    }
+
+    function scheduleAiTurn() {
+      if (gameOver || gameMode === 'pvp' || currentPlayer !== 'B') return;
+      aiThinking = true;
+      updateUI();
+      setTimeout(() => {
+        if (gameOver || currentPlayer !== 'B') { aiThinking = false; return; }
+        const mv = chooseAiMove();
+        aiThinking = false;
+        handleMove(mv.r, mv.c, true);
+      }, 480);
+    }
 
     // Simple subtle crunch sound via Web Audio API
     let audioCtx = null;
@@ -657,6 +800,8 @@
       }
 
       errorMsg.style.display = 'none';
+      gameMode = modeSelect.value;
+      aiThinking = false;
       rows = m;
       cols = n;
       grid = Array.from({ length: rows }, () => Array(cols).fill(true));
@@ -705,7 +850,7 @@
     }
 
     function previewEat(targetR, targetC) {
-      if (gameOver || !grid[targetR][targetC]) return;
+      if (gameOver || aiThinking || !grid[targetR][targetC]) return;
       clearPreview();
       const cls = currentPlayer === 'A' ? 'will-eat' : 'will-eat-b';
       const cells = boardEl.children;
@@ -728,8 +873,9 @@
       }
     }
 
-    function handleMove(targetR, targetC) {
+    function handleMove(targetR, targetC, fromAi = false) {
       if (gameOver || !grid[targetR][targetC]) return;
+      if (!fromAi && aiThinking) return;
 
       // Save snapshot for Undo
       history.push({
@@ -753,7 +899,7 @@
         const loser = currentPlayer;
         const winner = currentPlayer === 'A' ? 'B' : 'A';
         scores[winner]++;
-        winnerBanner.textContent = `☠️ ¡El Jugador ${loser} se comió el chocolate envenenado! 🏆 Gana el Jugador ${winner}`;
+        winnerBanner.textContent = `☠️ ¡${playerLabel(loser)} se comió el chocolate envenenado! 🏆 Gana ${playerLabel(winner)}`;
         winnerBanner.className = `winner-banner show ${winner === 'A' ? 'win-a' : 'win-b'}`;
       } else {
         currentPlayer = currentPlayer === 'A' ? 'B' : 'A';
@@ -762,6 +908,9 @@
       clearPreview();
       syncCells();
       updateUI();
+      if (!gameOver && currentPlayer === 'B' && gameMode !== 'pvp') {
+        scheduleAiTurn();
+      }
     }
 
     function syncCells() {
@@ -779,7 +928,7 @@
     }
 
     function undoMove() {
-      if (history.length === 0) return;
+      if (history.length === 0 || aiThinking) return;
 
       // If undoing a winning move, revert the winner's score point
       if (gameOver) {
@@ -787,7 +936,9 @@
         if (scores[winner] > 0) scores[winner]--;
       }
 
-      const prev = history.pop();
+      const steps = (gameMode !== 'pvp' && currentPlayer === 'A' && history.length >= 2) ? 2 : 1;
+      let prev = null;
+      for (let i = 0; i < steps; i++) prev = history.pop();
       grid = prev.grid;
       currentPlayer = prev.player;
       gameOver = prev.gameOver;
@@ -800,19 +951,25 @@
     }
 
     function updateUI() {
+      nameAEl.textContent = playerLabel('A');
+      nameBEl.textContent = playerLabel('B');
       cardA.classList.remove('active-a');
       cardB.classList.remove('active-b');
 
       if (gameOver) {
         turnText.textContent = 'Partida terminada';
         turnText.className = 'value';
+      } else if (aiThinking) {
+        cardB.classList.add('active-b');
+        turnText.textContent = `${playerLabel('B')} pensando…`;
+        turnText.className = 'value turn-b-text';
       } else if (currentPlayer === 'A') {
         cardA.classList.add('active-a');
-        turnText.textContent = 'Jugador A';
+        turnText.textContent = playerLabel('A');
         turnText.className = 'value turn-a-text';
       } else {
         cardB.classList.add('active-b');
-        turnText.textContent = 'Jugador B';
+        turnText.textContent = playerLabel('B');
         turnText.className = 'value turn-b-text';
       }
 
@@ -829,9 +986,10 @@
       dimensionsLabel.textContent = `Tablero: ${rows} × ${cols}`;
       remainingLabel.textContent = `Cuadraditos restantes: ${remaining}`;
       movesLabel.textContent = `Jugadas: ${history.length}`;
-      undoBtn.disabled = history.length === 0;
+      undoBtn.disabled = history.length === 0 || aiThinking;
     }
 
+    modeSelect.addEventListener('change', initGame);
     newGameBtn.addEventListener('click', initGame);
     undoBtn.addEventListener('click', undoMove);
     resetScoreBtn.addEventListener('click', () => {
@@ -847,6 +1005,21 @@
     });
 
     initGame();
+  </script>
+  <script src="tutorial-helper.js"></script>
+  <script>
+    if (window.initGameTutorial) {
+      window.initGameTutorial({
+        buttonId: 'tutBtn',
+        gameTitle: 'Chomp',
+        avatar: '🍫',
+        steps: [
+          { title: '¡A comer chocolate!', text: 'Tienes una tableta de chocolate gigante, pero ¡cuidado! La esquina verde con calavera (☠️) está <strong>envenenada</strong>.' },
+          { title: '¿Cómo se muerde?', text: 'En tu turno, elige cualquier onza. Te comerás esa onza y <strong>todas las que estén arriba y a su derecha</strong>.', highlight: '.board-wrapper' },
+          { title: '¡No comas el veneno!', text: 'Quien se vea obligado a comerse la onza envenenada <strong>pierde la partida</strong>. ¡Intenta acorralar a tu rival o vencer a la máquina!' },
+        ],
+      });
+    }
   </script>
 </body>
 </html>

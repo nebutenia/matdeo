@@ -445,6 +445,7 @@
 
         <div class="ctrl-group">
           <button id="newGameBtn" class="btn-primary">Nueva partida</button>
+          <button id="tutBtn" class="btn-secondary">📖 Cómo jugar</button>
           <button id="undoBtn" class="btn-secondary" disabled>↩ Deshacer</button>
           <button id="nimSumToggle" class="btn-secondary btn-toggle" aria-pressed="false">🧮 Suma Nim: NO</button>
           <button id="resetScoreBtn" class="btn-secondary">Reiniciar marcador</button>
@@ -917,6 +918,21 @@
 
       startNewGame([3, 4, 5]);
     })();
+  </script>
+  <script src="tutorial-helper.js"></script>
+  <script>
+    if (window.initGameTutorial) {
+      window.initGameTutorial({
+        buttonId: 'tutBtn',
+        gameTitle: 'Nim',
+        avatar: '🪨',
+        steps: [
+          { title: '¡El reto de los montones!', text: 'Hay varios montones de fichas sobre la mesa. Por turnos, cada jugador tiene que quitar fichas.' },
+          { title: 'Regla de oro', text: 'En tu turno solo puedes elegir <strong>un montón</strong>, pero de ese montón puedes quitar <strong>las fichas que quieras</strong> (una, varias o todas).', highlight: '.piles-area' },
+          { title: '¿Quién gana?', text: 'En modo <strong>Normal</strong>, gana quien quite la última ficha. En modo <strong>Misère</strong>, ¡pierde quien se quede con la última! Si quieres un truco secreto, prueba el botón de Suma Nim.' },
+        ],
+      });
+    }
   </script>
 </body>
 </html>

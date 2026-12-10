@@ -807,7 +807,7 @@
     /* Visor integrado para minijuegos externos (aislados en iframe) */
     .game-iframe-wrap {
       width: 100%;
-      height: min(80vh, 760px);
+      height: calc(100vh - 155px);
       min-height: 520px;
       background: #111827;
       overflow: hidden;
@@ -817,6 +817,45 @@
       height: 100%;
       border: 0;
       display: block;
+    }
+
+    /* Modo "Ajustar a pantalla": se adapta al 100% de la resolución sin barras externas */
+    body.fit-screen {
+      overflow: hidden;
+      height: 100vh;
+    }
+    body.fit-screen #app-shell {
+      max-width: none !important;
+      width: 100vw;
+      height: 100vh;
+      padding: 6px 10px !important;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.fit-screen #app-shell > header {
+      padding-bottom: 6px !important;
+      flex-shrink: 0;
+    }
+    body.fit-screen #app-shell > footer {
+      display: none !important;
+    }
+    body.fit-screen #platform-root {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    body.fit-screen .game-iframe-wrap {
+      flex: 1 1 auto;
+      height: 100% !important;
+      min-height: 0 !important;
+    }
+    .game-iframe-wrap:fullscreen {
+      width: 100vw !important;
+      height: 100vh !important;
+      border: 0 !important;
+      border-radius: 0 !important;
     }
   </style>
 </head>
@@ -5255,8 +5294,12 @@
       return function mount(container, hostApi) {
         const shell = document.getElementById('app-shell');
         if (shell) shell.classList.add('tv-wide');
+        document.body.classList.add('fit-screen');
 
         hostApi.setHeaderActions(`
+          <button type="button" id="btn-fit-screen" aria-pressed="true" class="pixel-btn px-3 py-1.5 text-xs font-bold bg-[#0ea5e9] text-white" title="Adapta el juego al tamaño exacto de tu pantalla">
+            ⤢ Ajustado a pantalla
+          </button>
           <button type="button" id="btn-iframe-fullscreen" class="pixel-btn px-3 py-1.5 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">
             ⛶ Pantalla completa
           </button>
@@ -5277,6 +5320,17 @@
         const backBtn = document.getElementById('btn-back-menu');
         if (backBtn) backBtn.onclick = () => hostApi.navigateToMenu();
 
+        const fitBtn = document.getElementById('btn-fit-screen');
+        if (fitBtn) {
+          fitBtn.onclick = () => {
+            const on = document.body.classList.toggle('fit-screen');
+            fitBtn.setAttribute('aria-pressed', String(on));
+            fitBtn.textContent = on ? '⤢ Ajustado a pantalla' : '⤢ Ajustar a pantalla';
+            fitBtn.style.background = on ? '#0ea5e9' : 'var(--secondary)';
+            fitBtn.style.color = on ? '#ffffff' : 'var(--secondary-foreground)';
+          };
+        }
+
         const fsBtn = document.getElementById('btn-iframe-fullscreen');
         const wrap = document.getElementById('game-iframe-wrap');
         if (fsBtn && wrap) {
@@ -5291,6 +5345,7 @@
 
         return {
           unmount() {
+            document.body.classList.remove('fit-screen');
             if (shell) shell.classList.remove('tv-wide');
             container.innerHTML = '';
           },
@@ -5344,25 +5399,64 @@
         title: 'Chomp — El Chocolate Envenenado',
         description: 'Juego de estrategia por turnos ideal para la pizarra de clase: come onzas de chocolate evitando la esquina envenenada.',
         category: 'Estrategia en tablero',
-        version: '1.0.0',
+        version: '1.1.0',
         icon: '🍫',
         iconBg: '#92400e',
         ctaLabel: 'Jugar a Chomp →',
-        submodes: ['2 jugadores en pizarra'],
+        submodes: ['2 jugadores local', 'IA (3 niveles)', 'Tutorial interactivo'],
         mount: mountIframeModule('juegos/chomp.html', 'Chomp — El Chocolate Envenenado'),
       },
       {
         id: 'nim',
         subject: 'estrategia',
         title: 'Nim — El Juego de los Montones',
-        description: 'Retira fichas de un solo montón por turnos en modalidad normal o misère. Incluye modo pizarra, IA óptima y laboratorio opcional de la suma Nim (XOR).',
-        category: 'Estrategia y suma Nim',
-        version: '1.0.0',
+        description: 'Retira fichas de un solo montón por turnos en modalidad normal o misère. Incluye modo local, IA, tutorial interactivo y laboratorio opcional de la suma Nim.',
+        category: 'Estrategia en montones',
+        version: '1.1.0',
         icon: '🪨',
         iconBg: '#0284c7',
         ctaLabel: 'Jugar a Nim →',
-        submodes: ['2 jugadores en pizarra', 'Contra IA', 'Suma Nim (XOR)'],
+        submodes: ['2 jugadores local', 'Contra IA', 'Tutorial interactivo'],
         mount: mountIframeModule('juegos/nim.html', 'Nim — El Juego de los Montones'),
+      },
+      {
+        id: 'mancala',
+        subject: 'estrategia',
+        title: 'Mancala — Semillas y Estrategia',
+        description: 'Siembra semillas por los hoyos para acumular más en tu almacén aprovechando turnos extra y capturas. Incluye demo, tutorial y 3 niveles de IA.',
+        category: 'Estrategia clásica',
+        version: '1.0.0',
+        icon: '🌰',
+        iconBg: '#b45309',
+        ctaLabel: 'Jugar a Mancala →',
+        submodes: ['2 jugadores local', 'IA (3 niveles)', 'Demo y tutorial'],
+        mount: mountIframeModule('juegos/mancala.html', 'Mancala — Semillas y Estrategia'),
+      },
+      {
+        id: 'hex',
+        subject: 'estrategia',
+        title: 'Hex — Conexión Hexagonal',
+        description: 'Construye un puente continuo de hexágonos para unir tus dos bordes opuestos antes que tu rival. Incluye demo, tutorial y 3 niveles de IA.',
+        category: 'Conexión en tablero',
+        version: '1.0.0',
+        icon: '⬡',
+        iconBg: '#2563eb',
+        ctaLabel: 'Jugar a Hex →',
+        submodes: ['2 jugadores local', 'IA (3 niveles)', 'Demo y tutorial'],
+        mount: mountIframeModule('juegos/hex.html', 'Hex — Conexión Hexagonal'),
+      },
+      {
+        id: 'sprouts',
+        subject: 'estrategia',
+        title: 'Sprouts — Brotes y Caminos',
+        description: 'Une puntos con líneas que no se crucen para hacer nacer nuevos brotes (máximo 3 líneas por punto). Incluye demo, tutorial y 3 niveles de IA.',
+        category: 'Dibujo y estrategia',
+        version: '1.0.0',
+        icon: '🌱',
+        iconBg: '#059669',
+        ctaLabel: 'Jugar a Sprouts →',
+        submodes: ['2 jugadores local', 'IA (3 niveles)', 'Demo y tutorial'],
+        mount: mountIframeModule('juegos/sprouts.html', 'Sprouts — Brotes y Caminos'),
       },
       {
         id: 'uno-para-cada-uno',
