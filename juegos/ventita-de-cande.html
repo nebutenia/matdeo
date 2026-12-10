@@ -133,20 +133,45 @@
     /* Panel derecho: Pedido del cliente + Cesta de Cande + Caja */
     .side-col { display: flex; flex-direction: column; gap: 10px; }
 
+    /* Bocadillo clásico estilo Pokémon (doble borde + cursor) */
     .dialogue-box {
-      background: #1c1713;
-      border: 2px solid #000;
-      border-left: 4px solid var(--gold);
-      border-radius: 4px;
-      padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 8px;
+      background: #fffdf5;
+      color: #1e1b18;
+      border: 5px double #1e1b18;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.4);
     }
     .speaker {
-      font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em;
-      text-transform: uppercase; color: var(--gold);
+      font-size: 0.74rem; font-weight: 900; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #b45309;
     }
-    .speech { font-size: 0.92rem; line-height: 1.42; color: var(--text-main); }
-    .speech strong { color: #fde68a; }
+    .speech { font-size: 0.94rem; line-height: 1.42; color: #1e1b18; min-height: 40px; }
+    .speech strong { color: #b91c1c; }
+
+    /* Cuadro socrático estilo Disco Elysium para reflexiones y reclamaciones */
+    .socratic-box {
+      background: #171412;
+      border: 2px solid #000;
+      border-left: 4px solid #38bdf8;
+      border-radius: 5px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .socratic-voice {
+      font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #38bdf8;
+    }
+    .socratic-text { font-size: 0.88rem; line-height: 1.42; color: #f1f5f9; }
+    .socratic-choices { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+    .soc-btn {
+      text-align: left; cursor: pointer;
+      background: #24201c; color: #f7f0e4;
+      border: 1px solid #4a4137; border-radius: 4px;
+      padding: 7px 9px; font-family: inherit; font-size: 0.84rem; font-weight: 600;
+    }
+    .soc-btn:hover { background: #362e26; border-color: var(--gold); }
 
     .order-list {
       display: flex; flex-direction: column; gap: 6px;
@@ -199,8 +224,8 @@
       </div>
       <div class="controls">
         <select id="modeSelect" aria-label="Modo de cobro">
-          <option value="collect" selected>Modo 1 · Recoger y entregar (infantil / 1.º-2.º)</option>
-          <option value="cash">Modo 2 · Recoger y cobrar en euros (Primaria)</option>
+          <option value="change" selected>Modo 1 · Calcular el cambio sin calculadora</option>
+          <option value="collect">Modo 2 · Solo recoger y entregar (infantil)</option>
         </select>
         <button type="button" id="newOrderBtn" class="mc-btn emerald">Nuevo cliente</button>
         <button type="button" id="tutBtn" class="mc-btn">📖 Cómo jugar</button>
@@ -239,15 +264,22 @@
 
         <div class="register-box" id="registerBox" hidden>
           <div class="reg-title">
-            <span>🧾 CAJA DEL MOSTRADOR</span>
-            <span>Suma el pedido</span>
+            <span>🧾 SIN CALCULADORA · CALCULA LA VUELTA</span>
+            <span id="paidTag">Paga con 20 €</span>
           </div>
+          <div style="font-size:0.82rem;color:var(--text-muted);" id="billHint"></div>
           <div class="total-row">
-            <label for="totalInput" style="font-size:0.84rem;font-weight:700;">Total:</label>
-            <input id="totalInput" type="number" min="1" step="1" placeholder="?" aria-label="Total en euros" />
+            <label for="totalInput" style="font-size:0.84rem;font-weight:700;">Cambio:</label>
+            <input id="totalInput" type="number" min="0" step="1" placeholder="?" aria-label="Cambio a devolver en euros" />
             <span style="font-weight:800;">€</span>
-            <button type="button" id="payBtn" class="mc-btn emerald" style="margin-left:auto;">Cobrar ✔</button>
+            <button type="button" id="payBtn" class="mc-btn emerald" style="margin-left:auto;">Dar cambio ✔</button>
           </div>
+        </div>
+
+        <div class="socratic-box" id="socraticBox" hidden>
+          <div class="socratic-voice" id="socVoice">LÓGICA · REFLEXIÓN</div>
+          <div class="socratic-text" id="socText"></div>
+          <div class="socratic-choices" id="socChoices"></div>
         </div>
 
         <div class="feedback" id="feedbackBox">
@@ -299,14 +331,18 @@
       ];
 
       const state = {
-        mode: 'collect', // 'collect' | 'cash'
+        mode: 'change', // 'change' | 'collect'
         cande: { r: 6, c: 4 },
         walkQueue: [],
         order: [],       // [{ prod, picked }]
         client: CLIENTS[0],
+        paidBill: 20,
         clientsServed: 0,
-        cashEarned: 0,
+        cashEarned: 20,  // Fondo inicial de caja
+        trust: 100,      // Confianza del barrio
+        debts: {},       // { clientName: eurosQueLeDebes }
         awaitingCash: false,
+        awaitingClaim: false,
         orderDone: false,
       };
 
@@ -384,10 +420,14 @@
               completeOrder();
             } else if (!state.awaitingCash) {
               state.awaitingCash = true;
+              const total = state.order.reduce((acc, o) => acc + o.prod.price, 0);
+              state.paidBill = total < 10 ? 10 : total < 20 ? 20 : 50;
               $('registerBox').hidden = false;
+              $('paidTag').textContent = `Paga con ${state.paidBill} €`;
+              $('billHint').textContent = `El cliente te entrega un billete de ${state.paidBill} €. Suma la cesta mentalmente y escribe cuánto cambio le devuelves.`;
               $('totalInput').value = '';
               $('totalInput').focus();
-              setFeedback('🧾 ¡Ya tienes todo en el mostrador! Suma los precios y escribe el total en la caja.');
+              setFeedback('🧾 ¡Sin calculadora! Calcula mentalmente la vuelta y dásela al cliente.');
             }
           } else {
             setFeedback('✅ ¡Ya tienes todo el pedido en la cesta! Vuelve al <strong>mostrador (🧾)</strong> para entregárselo al cliente.', 'ok');
@@ -421,29 +461,106 @@
         }
       }
 
+      function showSocratic(voice, html, choices = []) {
+        $('socraticBox').hidden = false;
+        $('socVoice').textContent = voice;
+        $('socText').innerHTML = html;
+        const cBox = $('socChoices');
+        cBox.innerHTML = '';
+        choices.forEach((ch, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'soc-btn';
+          btn.textContent = `${idx + 1}. ${ch.label}`;
+          btn.onclick = ch.action;
+          cBox.appendChild(btn);
+        });
+      }
+      function hideSocratic() { $('socraticBox').hidden = true; }
+
       function startNewOrder() {
         state.mode = $('modeSelect').value;
-        state.client = CLIENTS[Math.floor(Math.random() * CLIENTS.length)];
-        const count = 2 + Math.floor(Math.random() * 2); // 2 o 3 productos
+        // Si hay algún cliente al que le debemos dinero, darle más probabilidad de volver a reclamar
+        const debtors = CLIENTS.filter((cl) => (state.debts[cl.name] || 0) > 0);
+        if (debtors.length && Math.random() < 0.65) {
+          state.client = debtors[Math.floor(Math.random() * debtors.length)];
+        } else {
+          state.client = CLIENTS[Math.floor(Math.random() * CLIENTS.length)];
+        }
+
+        const count = 2 + Math.floor(Math.random() * 2);
         const chosen = [...PRODUCTS].sort(() => Math.random() - 0.5).slice(0, count);
         state.order = chosen.map((prod) => ({ prod, picked: false }));
         state.cande = { r: 6, c: 4 };
         state.walkQueue = [];
         state.awaitingCash = false;
+        state.awaitingClaim = false;
         state.orderDone = false;
         $('registerBox').hidden = true;
+        hideSocratic();
 
         $('clientSpeaker').textContent = `${state.client.emoji} ${state.client.name.toUpperCase()} EN EL MOSTRADOR`;
+        const owed = state.debts[state.client.name] || 0;
         const names = state.order.map((o) => `<strong>${o.prod.emoji} ${o.prod.name}</strong>`).join(', ');
-        $('clientSpeech').innerHTML = `«${state.client.greet} ${names}.»`;
-        setFeedback('👵🏽 <strong>Doña Cande:</strong> «Muéveme por los pasillos para recoger los productos iluminados y volver al mostrador.»');
+
+        if (owed > 0) {
+          state.awaitingClaim = true;
+          $('clientSpeech').innerHTML = `«Oye, Doña Cande… cuando llegué a casa la última vez revisé mis monedas y <strong>me diste ${owed} € de menos</strong>. ¿Me los devuelves antes de mi nuevo pedido?»`;
+          showSocratic(
+            'CONCIENCIA DEL BARRIO · DIÁLOGO SOCRÁTICO',
+            `${state.client.name} recuerda que te equivocaste a tu favor por <strong>${owed} €</strong>. ¿Cómo quieres responder?`,
+            [
+              {
+                label: `«¡Tienes toda la razón! Perdona el despiste, toma tus ${owed} €.»`,
+                action: () => {
+                  state.cashEarned = Math.max(0, state.cashEarned - owed);
+                  state.debts[state.client.name] = 0;
+                  state.trust = Math.min(100, state.trust + 8);
+                  state.awaitingClaim = false;
+                  beep(660, 0.1, 'triangle');
+                  hideSocratic();
+                  $('clientSpeech').innerHTML = `«¡Muchas gracias, Doña Cande! Así da gusto comprar aquí. Hoy quiero ${names}.»`;
+                  setFeedback('💚 Honestidad recompensada: recuperaste la confianza del vecino. ¡Recoge su nuevo pedido!', 'ok');
+                  renderUI();
+                },
+              },
+              {
+                label: '«¿Por qué importa tanto comprobar el cambio aunque nadie se dé cuenta en el momento?»',
+                action: () => {
+                  showSocratic(
+                    'LÓGICA SOCRÁTICA',
+                    `Porque la confianza del barrio se construye con cuentas justas: si cobras de más sin darte cuenta, el cliente lo descubre en casa; si cobras de menos, pierdes caja. Ahora devuelve los <strong>${owed} €</strong> y atendemos su pedido.`,
+                    [
+                      {
+                        label: `Devolver los ${owed} € y empezar el pedido`,
+                        action: () => {
+                          state.cashEarned = Math.max(0, state.cashEarned - owed);
+                          state.debts[state.client.name] = 0;
+                          state.trust = Math.min(100, state.trust + 10);
+                          state.awaitingClaim = false;
+                          hideSocratic();
+                          $('clientSpeech').innerHTML = `«¡Gracias, Cande! Ahora ponme ${names}.»`;
+                          renderUI();
+                        },
+                      },
+                    ]
+                  );
+                },
+              },
+            ]
+          );
+        } else {
+          $('clientSpeech').innerHTML = `«${state.client.greet} ${names}.»`;
+          setFeedback('👵🏽 <strong>Doña Cande:</strong> «Muéveme por los pasillos para recoger los productos iluminados y volver al mostrador.»');
+        }
+
         renderUI();
         drawShop();
       }
 
       function renderUI() {
         const pickedCount = state.order.filter((o) => o.picked).length;
-        $('statsPill').textContent = `Clientes: ${state.clientsServed} · Caja: ${state.cashEarned} €`;
+        $('statsPill').textContent = `Clientes: ${state.clientsServed} · Caja: ${state.cashEarned} € · Confianza: ${state.trust}%`;
         $('basketPill').textContent = `🧺 Cesta: ${pickedCount}/${state.order.length}`;
 
         const list = $('orderList');
@@ -617,17 +734,57 @@
         };
       });
 
-      /* ---------- Cobro en Modo 2 ---------- */
+      /* ---------- Cobro y cálculo de cambio con 3 consecuencias ---------- */
       function checkCash() {
         if (!state.awaitingCash) return;
-        const expected = state.order.reduce((acc, o) => acc + o.prod.price, 0);
-        const val = parseInt($('totalInput').value, 10);
-        if (val === expected) {
-          completeOrder();
-        } else {
-          beep(170, 0.16, 'sawtooth');
-          setFeedback(`👵🏽 <strong>Doña Cande:</strong> «Mmm… revisa la suma de la lista (${val || 0} € no cuadra). ¡Vuelve a intentarlo!»`, 'err');
+        const total = state.order.reduce((acc, o) => acc + o.prod.price, 0);
+        const expectedChange = state.paidBill - total;
+        const givenChange = parseInt($('totalInput').value, 10);
+        if (Number.isNaN(givenChange) || givenChange < 0) {
+          setFeedback('👵🏽 <strong>Doña Cande:</strong> «Escribe un número válido para el cambio.»', 'err');
+          return;
         }
+
+        state.awaitingCash = false;
+        state.orderDone = true;
+        state.clientsServed++;
+        $('registerBox').hidden = true;
+
+        if (givenChange === expectedChange) {
+          // 1. Cálculo exacto
+          state.cashEarned += total;
+          state.trust = Math.min(100, state.trust + 4);
+          [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.14, 'square', i * 0.08));
+          $('clientSpeech').innerHTML = `«¡Cambio clavado (${givenChange} €)! Muchas gracias, Doña Cande.»`;
+          setFeedback(`🎉 ¡Cálculo perfecto! Total ${total} €, billete ${state.paidBill} €, vuelta ${expectedChange} €.`, 'ok');
+        } else if (givenChange > expectedChange) {
+          // 2. Error a favor del cliente -> el cliente se calla y Cande pierde caja
+          const lost = givenChange - expectedChange;
+          state.cashEarned = Math.max(0, state.cashEarned + total - lost);
+          beep(220, 0.18, 'sawtooth');
+          $('clientSpeech').innerHTML = `«Ejem… ¡gracias y hasta luego!» <em>(se marcha rápido sin avisarte del error)</em>`;
+          showSocratic(
+            'CONTABILIDAD · ERROR A FAVOR DEL CLIENTE',
+            `El pedido sumaba <strong>${total} €</strong> y pagó con <strong>${state.paidBill} €</strong>. La vuelta justa era <strong>${expectedChange} €</strong>, pero le diste <strong>${givenChange} €</strong>. ¡Perdiste <strong>${lost} €</strong> de tu caja!`,
+            [{ label: 'Entendido, comprobaré mejor la resta con el próximo cliente', action: startNewOrder }]
+          );
+          setFeedback(`⚠️ Diste ${lost} € de más y perdiste dinero de tu caja.`, 'err');
+        } else {
+          // 3. Error a favor de la vendedora -> cliente despistado se va, pero volverá a reclamar!
+          const owed = expectedChange - givenChange;
+          state.cashEarned += total + owed;
+          state.debts[state.client.name] = (state.debts[state.client.name] || 0) + owed;
+          state.trust = Math.max(0, state.trust - 10);
+          beep(190, 0.18, 'sawtooth');
+          $('clientSpeech').innerHTML = `«Vale, guardo las monedas sin contarlas… ¡nos vemos otro día, Cande!»`;
+          showSocratic(
+            'CONCIENCIA · ERROR A TU FAVOR',
+            `¡Ojo! ${state.client.name} iba despistado y no contó la vuelta, pero le diste <strong>${owed} € de menos</strong> (eran ${expectedChange} €, no ${givenChange} €). Cuando vuelva a comprar otro día, <strong>se dará cuenta y te los reclamará</strong>.`,
+            [{ label: 'De acuerdo, atender al siguiente cliente', action: startNewOrder }]
+          );
+          setFeedback(`⚠️ Le diste ${owed} € de menos a ${state.client.name}. ¡Lo recordará en su próxima visita!`, 'err');
+        }
+        renderUI();
       }
       $('payBtn').onclick = checkCash;
       $('totalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkCash(); });

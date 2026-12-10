@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Juego de la Vida de Conway</title>
+  <style>
+    :root {
+      --bg-deep: #0b111a;
+      --bg-card: #131c2b;
+      --bg-panel: #1b283d;
+      --border: #2c4160;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --alive: #34d399;
+      --alive-glow: rgba(52, 211, 153, 0.35);
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #14243a 0%, var(--bg-deep) 74%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 14px 20px;
+    }
+
+    .app { width: 100%; max-width: 1120px; display: flex; flex-direction: column; gap: 10px; }
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+    }
+
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    h1 { font-size: clamp(1.25rem, 2.4vw, 1.65rem); color: #a7f3d0; }
+    .sub { font-size: 0.82rem; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    select, button {
+      font-family: inherit; font-size: 0.84rem; font-weight: 700; border-radius: 8px;
+    }
+    select {
+      background: var(--bg-panel); color: var(--text-main);
+      border: 1px solid var(--border); padding: 6px 10px;
+    }
+    button {
+      cursor: pointer; padding: 6px 12px; border: 1px solid var(--border);
+      background: var(--bg-panel); color: var(--text-main);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    button:hover:not(:disabled) { background: #263854; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button.play-btn { background: #10b981; color: #052e16; border-color: #34d399; }
+    button.play-btn.running { background: #f59e0b; color: #1c1917; border-color: #fbbf24; }
+
+    .hud-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 0.84rem;
+    }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; font-family: "Courier New", monospace; font-weight: 800; color: #fde68a; }
+    .speed-wrap { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+
+    .canvas-panel {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    #lifeCanvas {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      background: #070b12;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+    }
+
+    .pattern-desc {
+      width: 100%;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="panel top-bar">
+      <div>
+        <h1>🧬 El Juego de la Vida de Conway</h1>
+        <p class="sub">Dibuja células vivas en la cuadrícula o carga patrones famosos y pulsa <strong>▶ Play</strong> para ver cómo evolucionan.</p>
+      </div>
+      <div class="controls">
+        <button type="button" id="playBtn" class="play-btn">▶ Play</button>
+        <button type="button" id="stepBtn">⏭ 1 Paso</button>
+        <button type="button" id="randBtn">🎲 Aleatorio</button>
+        <button type="button" id="clearBtn">🧹 Limpiar</button>
+        <button type="button" id="tutBtn">📖 Cómo jugar</button>
+      </div>
+    </header>
+
+    <section class="panel hud-row">
+      <div class="controls">
+        <label for="patternSelect" style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">Patrón clásico:</label>
+        <select id="patternSelect" aria-label="Cargar patrón estudiado">
+          <option value="gosper" selected>🚀 Cañón de planeadores de Gosper</option>
+          <option value="glider">✈️ Planeador (Glider)</option>
+          <option value="pulsar">✨ Púlsar (oscilador período 3)</option>
+          <option value="lwss">🛸 Nave espacial ligera (LWSS)</option>
+          <option value="pentadecathlon">🎇 Pentadecatlón (período 15)</option>
+          <option value="rpentomino">💥 R-pentominó (crecimiento caótico)</option>
+          <option value="toad_beacon">🐸 Sapo y Faro (osciladores simples)</option>
+          <option value="empty">✏️ Lienzo vacío (crea tu propia vida)</option>
+        </select>
+        <button type="button" id="loadPatternBtn">Cargar patrón</button>
+      </div>
+
+      <div class="speed-wrap">
+        <span>Velocidad:</span>
+        <input id="speedSlider" type="range" min="1" max="30" value="10" aria-label="Generaciones por segundo" />
+        <span id="speedLbl" style="min-width:56px;font-family:monospace;">10 gen/s</span>
+      </div>
+
+      <div class="stats">
+        <span id="genStat">Generación: 0</span>
+        <span id="popStat">Células vivas: 0</span>
+      </div>
+    </section>
+
+    <section class="panel canvas-panel">
+      <canvas id="lifeCanvas" width="900" height="450" aria-label="Cuadrícula del Juego de la Vida de Conway"></canvas>
+      <div class="pattern-desc">
+        <span id="patternInfo"><strong>Cañón de Gosper:</strong> descubierto en 1970, dispara planeadores infinitamente hacia la esquina inferior derecha.</span>
+        <span style="color:var(--accent);">💡 Haz clic o arrastra sobre la cuadrícula para dibujar o borrar células.</span>
+      </div>
+    </section>
+  </div>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const canvas = $('lifeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const COLS = 60;
+      const ROWS = 30;
+      const CELL = canvas.width / COLS; // 15px
+
+      let grid = createGrid();
+      let running = false;
+      let generation = 0;
+      let fps = 10;
+      let timer = null;
+      let painting = false;
+      let paintValue = 1;
+
+      function createGrid() {
+        return Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+      }
+
+      const PATTERNS = {
+        gosper: {
+          desc: '<strong>Cañón de planeadores de Gosper (1970):</strong> la primera estructura finita descubierta que crea vida indefinidamente disparando planeadores.',
+          cells: [
+            [5,1],[5,2],[6,1],[6,2],
+            [5,11],[6,11],[7,11],[4,12],[8,12],[3,13],[9,13],[3,14],[9,14],[6,15],
+            [4,16],[8,16],[5,17],[6,17],[7,17],[6,18],
+            [3,21],[4,21],[5,21],[3,22],[4,22],[5,22],[2,23],[6,23],[1,25],[2,25],[6,25],[7,25],
+            [3,35],[4,35],[3,36],[4,36],
+          ],
+          offset: [2, 6],
+        },
+        glider: {
+          desc: '<strong>Planeador (Glider):</strong> una pequeña nave de 5 células que viaja en diagonal por el tablero repitiendo su forma cada 4 generaciones.',
+          cells: [[0,1],[1,2],[2,0],[2,1],[2,2]],
+          offset: [6, 10],
+        },
+        pulsar: {
+          desc: '<strong>Púlsar:</strong> uno de los osciladores más bonitos y simétricos del Juego de la Vida; late en un ciclo perfecto de 3 generaciones.',
+          cells: (() => {
+            const q = [[0,2],[0,3],[0,4],[2,0],[3,0],[4,0],[2,5],[3,5],[4,5],[5,2],[5,3],[5,4]];
+            const out = [];
+            for (const [r, c] of q) {
+              out.push([6 - r, 6 - c], [6 - r, 6 + c], [6 + r, 6 - c], [6 + r, 6 + c]);
+            }
+            return out;
+          })(),
+          offset: [8, 23],
+        },
+        lwss: {
+          desc: '<strong>Nave espacial ligera (LWSS):</strong> se desplaza en línea recta horizontalmente por todo el universo.',
+          cells: [[0,1],[0,4],[1,0],[2,0],[2,4],[3,0],[3,1],[3,2],[3,3]],
+          offset: [13, 8],
+        },
+        pentadecathlon: {
+          desc: '<strong>Pentadecatlón:</strong> un elegante oscilador que cambia de forma durante 15 generaciones antes de volver exactamente al inicio.',
+          cells: [[1,0],[1,1],[0,2],[2,2],[1,3],[1,4],[1,5],[1,6],[0,7],[2,7],[1,8],[1,9]],
+          offset: [13, 25],
+        },
+        rpentomino: {
+          desc: '<strong>R-pentominó:</strong> solo 5 células iniciales que desencadenan una explosión caótica durante más de 1.100 generaciones.',
+          cells: [[0,1],[0,2],[1,0],[1,1],[2,1]],
+          offset: [13, 28],
+        },
+        toad_beacon: {
+          desc: '<strong>Sapo y Faro:</strong> dos osciladores sencillos de período 2 ideales para observar las reglas de nacimiento y supervivencia.',
+          cells: [
+            [0,1],[0,2],[0,3],[1,0],[1,1],[1,2], // Sapo
+            [0,12],[0,13],[1,12],[2,15],[3,14],[3,15], // Faro
+          ],
+          offset: [13, 22],
+        },
+        empty: {
+          desc: '<strong>Lienzo vacío:</strong> dibuja tus propias formas con el ratón y pulsa Play para descubrir si sobreviven, oscilan o desaparecen.',
+          cells: [],
+          offset: [0, 0],
+        },
+      };
+
+      function stepLife() {
+        const next = createGrid();
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            let neighbors = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = (r + dr + ROWS) % ROWS;
+                const nc = (c + dc + COLS) % COLS;
+                neighbors += grid[nr][nc];
+              }
+            }
+            if (grid[r][c] === 1) {
+              next[r][c] = (neighbors === 2 || neighbors === 3) ? 1 : 0;
+            } else {
+              next[r][c] = neighbors === 3 ? 1 : 0;
+            }
+          }
+        }
+        grid = next;
+        generation++;
+        render();
+      }
+
+      function render() {
+        ctx.fillStyle = '#070b12';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let pop = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = c * CELL, y = r * CELL;
+            if (grid[r][c] === 1) {
+              pop++;
+              ctx.fillStyle = '#34d399';
+              ctx.fillRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3);
+            }
+          }
+        }
+
+        // Cuadrícula sutil
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 0; c <= COLS; c++) {
+          ctx.moveTo(c * CELL, 0); ctx.lineTo(c * CELL, canvas.height);
+        }
+        for (let r = 0; r <= ROWS; r++) {
+          ctx.moveTo(0, r * CELL); ctx.lineTo(canvas.width, r * CELL);
+        }
+        ctx.stroke();
+
+        $('genStat').textContent = `Generación: ${generation}`;
+        $('popStat').textContent = `Células vivas: ${pop}`;
+      }
+
+      function setRunning(on) {
+        running = on;
+        if (timer) { clearInterval(timer); timer = null; }
+        const btn = $('playBtn');
+        btn.classList.toggle('running', running);
+        btn.textContent = running ? '⏸ Pausa' : '▶ Play';
+        if (running) {
+          timer = setInterval(stepLife, Math.round(1000 / fps));
+        }
+      }
+
+      function loadPattern(key) {
+        setRunning(false);
+        grid = createGrid();
+        generation = 0;
+        const p = PATTERNS[key] || PATTERNS.empty;
+        const [or, oc] = p.offset;
+        for (const [r, c] of p.cells) {
+          const nr = r + or, nc = c + oc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) grid[nr][nc] = 1;
+        }
+        $('patternInfo').innerHTML = p.desc;
+        render();
+      }
+
+      /* ---------- Dibujar células con ratón o táctil ---------- */
+      function cellFromPointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+        const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+        return [r, c];
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pos = cellFromPointer(e);
+        if (!pos) return;
+        painting = true;
+        canvas.setPointerCapture(e.pointerId);
+        paintValue = grid[pos[0]][pos[1]] ? 0 : 1;
+        grid[pos[0]][pos[1]] = paintValue;
+        render();
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!painting) return;
+        const pos = cellFromPointer(e);
+        if (!pos) return;
+        if (grid[pos[0]][pos[1]] !== paintValue) {
+          grid[pos[0]][pos[1]] = paintValue;
+          render();
+        }
+      });
+      canvas.addEventListener('pointerup', () => { painting = false; });
+
+      $('playBtn').onclick = () => setRunning(!running);
+      $('stepBtn').onclick = () => { setRunning(false); stepLife(); };
+      $('clearBtn').onclick = () => {
+        setRunning(false);
+        grid = createGrid();
+        generation = 0;
+        $('patternSelect').value = 'empty';
+        $('patternInfo').innerHTML = PATTERNS.empty.desc;
+        render();
+      };
+      $('randBtn').onclick = () => {
+        setRunning(false);
+        grid = createGrid();
+        generation = 0;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = Math.random() < 0.25 ? 1 : 0;
+        $('patternInfo').innerHTML = '<strong>Sopa aleatoria:</strong> observa cómo del caos surgen formas estables, osciladores y planeadores.';
+        render();
+      };
+      $('loadPatternBtn').onclick = () => loadPattern($('patternSelect').value);
+      $('patternSelect').onchange = () => loadPattern($('patternSelect').value);
+      $('speedSlider').oninput = (e) => {
+        fps = Number(e.target.value);
+        $('speedLbl').textContent = `${fps} gen/s`;
+        if (running) setRunning(true);
+      };
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'El Juego de la Vida',
+          avatar: '🧬',
+          steps: [
+            { title: 'Un universo de células', text: 'Inventado por el matemático <strong>John Conway</strong>. Solo hay casillas vivas (verdes) y vacías, pero con 3 reglas sencillas nacen naves y estructuras asombrosas.' },
+            { title: 'Las 3 reglas mágicas', text: '1. Una célula viva con <strong>2 o 3 vecinos</strong> sigue viva.<br>2. Con menos de 2 o más de 3, muere.<br>3. Una casilla vacía con <strong>exactamente 3 vecinos</strong> ¡cobra vida!', highlight: '#lifeCanvas' },
+            { title: 'Explora o inventa', text: 'Elige un <strong>patrón clásico</strong> arriba (como el Cañón de Gosper o el Púlsar) o limpia el tablero, dibuja tu propia criatura y pulsa <strong>▶ Play</strong>.' },
+          ],
+        });
+      }
+
+      loadPattern('gosper');
+    })();
+  </script>
+</body>
+</html>

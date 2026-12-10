@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Damas Inglesas · Tablero 8×8</title>
+  <style>
+    :root {
+      --bg-deep: #18120e;
+      --bg-card: #261d17;
+      --bg-panel: #33271e;
+      --border: #574132;
+      --text-main: #fdf4ea;
+      --text-muted: #c9b5a0;
+      --sq-light: #ebd5b3;
+      --sq-dark: #7a4c2a;
+      --player-a: #e11d48;
+      --player-a-bg: rgba(225, 29, 72, 0.16);
+      --player-b: #f8fafc;
+      --player-b-bg: rgba(248, 250, 252, 0.12);
+      --win: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #332218 0%, var(--bg-deep) 74%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 14px 24px;
+    }
+
+    header { text-align: center; margin-bottom: 10px; max-width: 820px; }
+    h1 { font-size: clamp(1.45rem, 2.7vw, 2rem); color: #fde6cf; margin-bottom: 3px; }
+    .subtitle { color: var(--text-muted); font-size: 0.9rem; }
+
+    .app { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+    }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+    .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    label { font-size: 0.84rem; color: var(--text-muted); font-weight: 600; }
+    select {
+      background: var(--bg-panel); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.86rem;
+    }
+    button {
+      font-family: inherit; cursor: pointer; border-radius: 8px; padding: 7px 12px;
+      font-size: 0.86rem; font-weight: 700; border: 1px solid transparent;
+      transition: transform 0.08s ease;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: #e11d48; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #be123c; }
+    .btn-secondary { background: var(--bg-panel); color: var(--text-main); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #47362a; }
+
+    .status-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+    @media (max-width: 640px) { .status-bar { grid-template-columns: 1fr; } .turn-center { order: -1; } }
+
+    .pcard {
+      background: var(--bg-panel); border: 2px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .pcard.active-a { border-color: #fb7185; background: var(--player-a-bg); }
+    .pcard.active-b { border-color: #e2e8f0; background: var(--player-b-bg); }
+    .pinfo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.4); }
+    .dot-a { background: #e11d48; }
+    .dot-b { background: #f8fafc; }
+    .tbadge { display: none; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.16); }
+    .pcard.active-a .tbadge, .pcard.active-b .tbadge { display: inline-block; }
+    .score { font-size: 0.82rem; color: var(--text-muted); }
+    .score strong { color: var(--text-main); margin-left: 4px; }
+
+    .turn-center { text-align: center; }
+    .turn-center .lbl { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); }
+    .turn-center .val { font-size: 1.02rem; font-weight: 800; margin-top: 2px; }
+
+    .banner {
+      display: none; text-align: center; padding: 10px 14px; border-radius: 10px;
+      font-weight: 700; font-size: 0.96rem; background: rgba(74,222,128,0.15); border: 2px solid var(--win); color: #dcfce7;
+    }
+    .banner.visible { display: block; }
+
+    .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: min(100%, 464px);
+      aspect-ratio: 1 / 1;
+      border: 6px solid #4a2d18;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.5);
+    }
+    .sq {
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      user-select: none;
+    }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.valid-dest { cursor: pointer; }
+    .sq.valid-dest::after {
+      content: "";
+      width: 34%; height: 34%;
+      border-radius: 50%;
+      background: rgba(74, 222, 128, 0.78);
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25);
+    }
+    .sq.selected { box-shadow: inset 0 0 0 4px #fde047; }
+
+    .piece {
+      width: 78%; height: 78%;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .piece:hover { transform: scale(1.06); }
+    .piece.p1 {
+      background: radial-gradient(circle at 30% 30%, #fb7185, #e11d48 65%, #881337);
+      border: 3px solid #4c0519;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.35);
+      color: #fde047;
+    }
+    .piece.p2 {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1 70%, #64748b);
+      border: 3px solid #334155;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.7);
+      color: #b45309;
+    }
+    .meta { font-size: 0.84rem; color: var(--text-muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔴 Damas Inglesas (8×8)</h1>
+    <p class="subtitle">Mueve en diagonal sobre las casillas oscuras, salta para capturar y llega al otro extremo para coronar una Dama (👑).</p>
+  </header>
+
+  <main class="app">
+    <section class="panel">
+      <div class="controls">
+        <div class="grp">
+          <label for="modeSelect">Modo:</label>
+          <select id="modeSelect">
+            <option value="pvp">2 jugadores (local)</option>
+            <option value="ai-1">Contra IA · Fácil</option>
+            <option value="ai-2" selected>Contra IA · Medio</option>
+            <option value="ai-3">Contra IA · Difícil</option>
+          </select>
+        </div>
+        <div class="grp">
+          <button id="newGameBtn" class="btn-primary">Nueva partida</button>
+          <button id="tutBtn" class="btn-secondary">📖 Cómo jugar</button>
+          <button id="undoBtn" class="btn-secondary" disabled>↩ Deshacer</button>
+          <button id="resetScoreBtn" class="btn-secondary">Reiniciar marcador</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel status-bar">
+      <div id="cardA" class="pcard active-a">
+        <div class="pinfo"><span class="dot dot-a"></span><span id="nameA">Rojas (Abajo)</span><span class="tbadge">Su turno</span></div>
+        <div class="score">Fichas:<strong id="cnt1">12</strong> · Vic:<strong id="score1">0</strong></div>
+      </div>
+      <div class="turn-center">
+        <div class="lbl">Turno actual</div>
+        <div id="turnText" class="val" style="color:#fb7185;">Rojas</div>
+      </div>
+      <div id="cardB" class="pcard">
+        <div class="pinfo"><span class="dot dot-b"></span><span id="nameB">Blancas (Arriba)</span><span class="tbadge">Su turno</span></div>
+        <div class="score">Fichas:<strong id="cnt2">12</strong> · Vic:<strong id="score2">0</strong></div>
+      </div>
+    </section>
+
+    <div id="banner" class="banner" role="alert"></div>
+
+    <section class="panel board-wrap">
+      <div id="board" class="board" aria-label="Tablero de Damas 8 por 8"></div>
+      <div class="meta" id="metaInfo">Captura obligatoria activa (reglas oficiales de Damas Inglesas).</div>
+    </section>
+  </main>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      // Valores de casilla: 0 vacío, 1 peón rojo (sube), 2 peón blanco (baja), 3 dama roja, 4 dama blanca
+      const ownerOf = (v) => (v === 1 || v === 3 ? 1 : v === 2 || v === 4 ? 2 : 0);
+      const isKing = (v) => v === 3 || v === 4;
+
+      const state = {
+        board: [],
+        turn: 1,
+        mode: 'ai-2',
+        selected: null,   // {r, c}
+        validMoves: [],   // todos los movimientos legales del turno
+        history: [],
+        scores: { 1: 0, 2: 0 },
+        gameOver: false,
+        aiThinking: false,
+      };
+
+      let audioCtx = null;
+      function beep(freq, dur = 0.06) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'triangle'; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function playerLabel(p) {
+        if (state.mode === 'pvp') return p === 1 ? 'Rojas' : 'Blancas';
+        if (p === 1) return 'Tú (Rojas)';
+        return state.mode === 'ai-1' ? 'IA Fácil' : state.mode === 'ai-2' ? 'IA Medio' : 'IA Difícil';
+      }
+
+      /* ---------- Generación de movimientos legales (con capturas encadenadas) ---------- */
+      function getDirs(v) {
+        if (isKing(v)) return [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        return v === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+      }
+
+      function findJumpsFrom(board, r, c, v, visited = []) {
+        const p = ownerOf(v);
+        const opp = p === 1 ? 2 : 1;
+        const dirs = getDirs(v);
+        const chains = [];
+
+        for (const [dr, dc] of dirs) {
+          const mr = r + dr, mc = c + dc;
+          const lr = r + dr * 2, lc = c + dc * 2;
+          if (lr < 0 || lr >= 8 || lc < 0 || lc >= 8) continue;
+          if (ownerOf(board[mr][mc]) === opp && board[lr][lc] === 0) {
+            const copy = board.map((row) => [...row]);
+            copy[r][c] = 0;
+            copy[mr][mc] = 0;
+            // En Damas Inglesas, si un peón corona al saltar, termina la cadena
+            const promoted = !isKing(v) && ((p === 1 && lr === 0) || (p === 2 && lr === 7));
+            const nextV = promoted ? (p === 1 ? 3 : 4) : v;
+            copy[lr][lc] = nextV;
+            const nextCaptures = [...visited, { r: mr, c: mc }];
+
+            const sub = promoted ? [] : findJumpsFrom(copy, lr, lc, nextV, nextCaptures);
+            if (sub.length) {
+              chains.push(...sub);
+            } else {
+              chains.push({ fromR: r, fromC: c, toR: lr, toC: lc, captures: nextCaptures, nextBoard: copy });
+            }
+          }
+        }
+        return chains;
+      }
+
+      function getAllMoves(board, player) {
+        const jumps = [];
+        const steps = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const v = board[r][c];
+            if (ownerOf(v) !== player) continue;
+            const pieceJumps = findJumpsFrom(board, r, c, v);
+            for (const j of pieceJumps) {
+              jumps.push({ ...j, fromR: r, fromC: c });
+            }
+            if (!jumps.length) {
+              for (const [dr, dc] of getDirs(v)) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === 0) {
+                  const copy = board.map((row) => [...row]);
+                  copy[r][c] = 0;
+                  const promoted = !isKing(v) && ((player === 1 && nr === 0) || (player === 2 && nr === 7));
+                  copy[nr][nc] = promoted ? (player === 1 ? 3 : 4) : v;
+                  steps.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [], nextBoard: copy });
+                }
+              }
+            }
+          }
+        }
+        return jumps.length ? jumps : steps;
+      }
+
+      /* ---------- IA Minimax Alfa-Beta (3 niveles) ---------- */
+      function evalBoard(b) {
+        let score = 0;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const v = b[r][c];
+            if (v === 2) score += 10 + r * 0.4;
+            else if (v === 4) score += 18;
+            else if (v === 1) score -= 10 + (7 - r) * 0.4;
+            else if (v === 3) score -= 18;
+          }
+        }
+        return score;
+      }
+
+      function minimax(board, depth, alpha, beta, player) {
+        const moves = getAllMoves(board, player);
+        if (!moves.length) return { score: player === 2 ? -999 - depth : 999 + depth, move: null };
+        if (depth === 0) return { score: evalBoard(board), move: null };
+
+        let bestMove = moves[0];
+        if (player === 2) {
+          let maxE = -Infinity;
+          for (const mv of moves) {
+            const res = minimax(mv.nextBoard, depth - 1, alpha, beta, 1);
+            if (res.score > maxE) { maxE = res.score; bestMove = mv; }
+            alpha = Math.max(alpha, maxE);
+            if (beta <= alpha) break;
+          }
+          return { score: maxE, move: bestMove };
+        } else {
+          let minE = Infinity;
+          for (const mv of moves) {
+            const res = minimax(mv.nextBoard, depth - 1, alpha, beta, 2);
+            if (res.score < minE) { minE = res.score; bestMove = mv; }
+            beta = Math.min(beta, minE);
+            if (beta <= alpha) break;
+          }
+          return { score: minE, move: bestMove };
+        }
+      }
+
+      function chooseAiMove() {
+        const moves = state.validMoves;
+        if (!moves.length) return null;
+        if (state.mode === 'ai-1') return moves[Math.floor(Math.random() * moves.length)];
+        const depth = state.mode === 'ai-2' ? 2 : 5;
+        return minimax(state.board, depth, -Infinity, Infinity, 2).move || moves[0];
+      }
+
+      /* ---------- Control de partida ---------- */
+      function startNewGame() {
+        state.mode = $('modeSelect').value;
+        state.board = Array.from({ length: 8 }, (_, r) =>
+          Array.from({ length: 8 }, (_, c) => {
+            if ((r + c) % 2 === 1) {
+              if (r < 3) return 2;
+              if (r > 4) return 1;
+            }
+            return 0;
+          })
+        );
+        state.turn = 1;
+        state.selected = null;
+        state.history = [];
+        state.gameOver = false;
+        state.aiThinking = false;
+        state.validMoves = getAllMoves(state.board, 1);
+        $('banner').className = 'banner';
+        renderAll();
+      }
+
+      function executeMove(mv) {
+        state.history.push({ board: state.board.map((r) => [...r]), turn: state.turn });
+        state.board = mv.nextBoard;
+        state.selected = null;
+        beep(mv.captures.length ? 680 : 420, 0.07);
+
+        const nextTurn = state.turn === 1 ? 2 : 1;
+        const nextMoves = getAllMoves(state.board, nextTurn);
+
+        if (!nextMoves.length) {
+          state.gameOver = true;
+          state.scores[state.turn]++;
+          state.validMoves = [];
+          $('banner').textContent = `🏆 ¡Ganan ${playerLabel(state.turn)}!`;
+          $('banner').className = 'banner visible';
+          beep(880, 0.2);
+          renderAll();
+          return;
+        }
+
+        state.turn = nextTurn;
+        state.validMoves = nextMoves;
+        renderAll();
+
+        if (state.turn === 2 && state.mode !== 'pvp') {
+          state.aiThinking = true;
+          renderStatus();
+          setTimeout(() => {
+            if (state.gameOver || state.turn !== 2) { state.aiThinking = false; return; }
+            const aiMv = chooseAiMove();
+            state.aiThinking = false;
+            if (aiMv) executeMove(aiMv);
+          }, 420);
+        }
+      }
+
+      function undoMove() {
+        if (!state.history.length || state.aiThinking) return;
+        if (state.gameOver) {
+          const lastTurn = state.history[state.history.length - 1].turn;
+          if (state.scores[lastTurn] > 0) state.scores[lastTurn]--;
+        }
+        const steps = (state.mode !== 'pvp' && state.turn === 1 && state.history.length >= 2) ? 2 : 1;
+        let snap = null;
+        for (let i = 0; i < steps; i++) snap = state.history.pop();
+        if (!snap) return;
+        state.board = snap.board;
+        state.turn = snap.turn;
+        state.gameOver = false;
+        state.selected = null;
+        state.validMoves = getAllMoves(state.board, state.turn);
+        $('banner').className = 'banner';
+        renderAll();
+      }
+
+      /* ---------- Renderizado ---------- */
+      function renderStatus() {
+        let c1 = 0, c2 = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (ownerOf(state.board[r][c]) === 1) c1++;
+          if (ownerOf(state.board[r][c]) === 2) c2++;
+        }
+        $('nameA').textContent = playerLabel(1);
+        $('nameB').textContent = playerLabel(2);
+        $('cnt1').textContent = c1;
+        $('cnt2').textContent = c2;
+        $('score1').textContent = state.scores[1];
+        $('score2').textContent = state.scores[2];
+        $('undoBtn').disabled = !state.history.length || state.aiThinking;
+        $('cardA').classList.toggle('active-a', !state.gameOver && state.turn === 1);
+        $('cardB').classList.toggle('active-b', !state.gameOver && state.turn === 2);
+
+        const tt = $('turnText');
+        if (state.gameOver) { tt.textContent = 'Fin de partida'; tt.style.color = '#4ade80'; }
+        else if (state.aiThinking) { tt.textContent = `${playerLabel(2)} pensando…`; tt.style.color = '#e2e8f0'; }
+        else { tt.textContent = playerLabel(state.turn); tt.style.color = state.turn === 1 ? '#fb7185' : '#f8fafc'; }
+
+        const mustCapture = state.validMoves.length > 0 && state.validMoves[0].captures.length > 0;
+        $('metaInfo').textContent = mustCapture
+          ? '⚡ ¡Hay captura disponible! En Damas Inglesas es obligatorio saltar.'
+          : 'Haz clic en una de tus fichas para ver las casillas disponibles.';
+      }
+
+      function renderBoard() {
+        const el = $('board');
+        el.innerHTML = '';
+        const selMoves = state.selected
+          ? state.validMoves.filter((m) => m.fromR === state.selected.r && m.fromC === state.selected.c)
+          : [];
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = document.createElement('div');
+            sq.className = 'sq ' + ((r + c) % 2 === 1 ? 'dark' : 'light');
+            const v = state.board[r][c];
+            const destMv = selMoves.find((m) => m.toR === r && m.toC === c);
+
+            if (state.selected && state.selected.r === r && state.selected.c === c) sq.classList.add('selected');
+            if (destMv) {
+              sq.classList.add('valid-dest');
+              sq.onclick = () => executeMove(destMv);
+            }
+
+            if (v !== 0) {
+              const pc = document.createElement('div');
+              pc.className = 'piece ' + (ownerOf(v) === 1 ? 'p1' : 'p2');
+              if (isKing(v)) pc.textContent = '👑';
+              if (!state.gameOver && !state.aiThinking && ownerOf(v) === state.turn && !(state.turn === 2 && state.mode !== 'pvp')) {
+                pc.onclick = (e) => {
+                  e.stopPropagation();
+                  const hasMoves = state.validMoves.some((m) => m.fromR === r && m.fromC === c);
+                  if (hasMoves) {
+                    state.selected = { r, c };
+                    beep(500, 0.03);
+                    renderBoard();
+                  }
+                };
+              }
+              sq.appendChild(pc);
+            }
+            el.appendChild(sq);
+          }
+        }
+      }
+
+      function renderAll() {
+        renderStatus();
+        renderBoard();
+      }
+
+      $('modeSelect').onchange = startNewGame;
+      $('newGameBtn').onclick = startNewGame;
+      $('undoBtn').onclick = undoMove;
+      $('resetScoreBtn').onclick = () => { state.scores = { 1: 0, 2: 0 }; renderStatus(); };
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'Damas Inglesas',
+          avatar: '🔴',
+          steps: [
+            { title: '¡Bienvenidos a las Damas!', text: 'Las fichas se mueven siempre en <strong>diagonal</strong> por las casillas oscuras. Empiezan las <strong>Rojas</strong> subiendo hacia arriba.' },
+            { title: 'Saltar y capturar', text: 'Si tienes una ficha rival en diagonal y detrás hay un hueco libre, <strong>puedes saltarla para capturarla</strong> (¡y encadenar varios saltos seguidos!).', highlight: '.board' },
+            { title: '¡Corona tu Dama (👑)!', text: 'Al llegar a la última fila del otro lado, tu ficha se convierte en <strong>Dama</strong> y podrá moverse en diagonal tanto hacia delante como hacia atrás.' },
+          ],
+        });
+      }
+
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>

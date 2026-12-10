@@ -16,7 +16,9 @@ Plataforma educativa modular en HTML/JS (100% offline) organizada por asignatura
 - `juegos/hex.html`: **Hex — Conexión Hexagonal** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
 - `juegos/sprouts.html`: **Sprouts — Brotes y Caminos** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
 - `juegos/torres-de-hanoi.html`: **Torres de Hanói** (Juegos de estrategia · estética madera pintada + 5 niveles + tutorial + solución animada).
+- `juegos/damas-inglesas.html`: **Damas Inglesas (8×8)** (Juegos de estrategia · local + IA 3 niveles + tutorial).
 - `juegos/pensamiento-voxel.html`: **Ruta Voxel · Programación** (Pensamiento computacional · estética Minecraft con lava, precipicios, TNT, bloques de puente y editor libre).
+- `juegos/juego-de-la-vida.html`: **El Juego de la Vida de Conway** (Pensamiento computacional · 7 patrones clásicos + dibujo libre + velocidad).
 - `juegos/tutorial-helper.js`: Motor compartido de tutoriales interactivos con cuadros de diálogo.
 
 ## Cómo usar
