@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bee-Bot · El Huerto Programable</title>
+  <style>
+    :root {
+      --grass: #5fb041;
+      --grass-dark: #4b9431;
+      --soil: #6b4423;
+      --soil-dark: #4f3118;
+      --wood: #b8844c;
+      --wood-dark: #7a5229;
+      --tile: #f2efe9;
+      --tile-border: #c9c3b6;
+      --ink: #241c15;
+      --card: #fffdf7;
+      --orange: #f97316;
+      --orange-dark: #c2410c;
+      --green: #84cc16;
+      --green-dark: #4d7c0f;
+      --blue: #3b5998;
+      --blue-dark: #253b6e;
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 18px, rgba(0,0,0,0.04) 18px 36px),
+        linear-gradient(180deg, #b8844c 0 46px, #7a5229 46px 52px, var(--grass) 52px, var(--grass-dark) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-bar {
+      background: rgba(255, 253, 247, 0.96);
+      border: 3px solid var(--soil-dark);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 5px 0 rgba(40, 24, 10, 0.28);
+    }
+    .brand h1 { font-size: clamp(1.2rem, 2.3vw, 1.55rem); color: var(--soil-dark); }
+    .brand p { font-size: 0.83rem; color: #5c4b3c; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    select, .ui-btn {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 2px solid var(--soil-dark);
+      padding: 6px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .ui-btn { cursor: pointer; box-shadow: 0 2px 0 var(--soil-dark); }
+    .ui-btn:hover:not(:disabled) { background: #fef3c7; }
+    .ui-btn:active:not(:disabled) { transform: translateY(1px); }
+    .ui-btn.primary { background: #facc15; }
+    .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.35fr) minmax(280px, 0.9fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 840px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* Huerto de madera y tierra */
+    .garden-frame {
+      background: var(--soil);
+      border: 8px solid var(--wood);
+      outline: 3px solid var(--wood-dark);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .board-grid {
+      display: grid;
+      gap: 5px;
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+      user-select: none;
+    }
+    .cell.path {
+      background: linear-gradient(180deg, #f8f6f0, #e6e1d6);
+      border: 2px solid var(--tile-border);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08);
+    }
+    .cell.soil {
+      background: rgba(65, 38, 16, 0.55);
+      border: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+    .cell.goal-reached {
+      background: #dcfce7;
+      border-color: #16a34a;
+    }
+    .cell.editable { cursor: pointer; }
+    .cell.editable:hover { outline: 3px solid #fde047; outline-offset: -2px; }
+
+    /* Abeja Bee-Bot SVG */
+    .bee-sprite {
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.28s ease;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .bee-sprite.bump { animation: bumpAnim 0.28s ease; }
+    @keyframes bumpAnim {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.86); }
+    }
+
+    .banner {
+      width: 100%;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      background: rgba(255, 253, 247, 0.94);
+      border: 2px solid var(--soil-dark);
+      color: var(--ink);
+    }
+    .banner.ok { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .banner.err { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+    /* Panel derecho: Botonera clásica Bee-Bot + Cola de instrucciones */
+    .control-panel {
+      background: var(--card);
+      border: 3px solid var(--soil-dark);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 6px 0 rgba(40, 24, 10, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .queue-box {
+      background: #f3efe6;
+      border: 2px solid #c9bfa9;
+      border-radius: 10px;
+      padding: 8px 10px;
+      min-height: 76px;
+    }
+    .queue-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #6b5b4b;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .queue-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #fff;
+      border: 2px solid var(--orange-dark);
+      color: var(--orange-dark);
+      font-size: 1.1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .chip.pause-chip { border-color: var(--blue-dark); color: var(--blue-dark); }
+    .chip.active {
+      background: #fde047;
+      border-color: #ca8a04;
+      color: #1e293b;
+      transform: scale(1.16);
+    }
+    .chip.done {
+      background: #dcfce7;
+      border-color: #15803d;
+      color: #15803d;
+      opacity: 0.75;
+    }
+
+    /* Botonera en cruz idéntica a Bee-Bot */
+    .beebot-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 74px);
+      grid-template-rows: repeat(3, 64px);
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+    .pad-btn {
+      width: 74px;
+      height: 60px;
+      border-radius: 999px;
+      border: 3px solid #241c15;
+      color: #ffffff;
+      font-size: 1.55rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.35);
+      transition: transform 0.08s ease;
+    }
+    .pad-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+    .pad-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pad-btn.orange { background: linear-gradient(180deg, #fb923c, var(--orange)); }
+    .pad-btn.go {
+      width: 74px;
+      height: 74px;
+      background: linear-gradient(180deg, #a3e635, var(--green));
+      color: #1a2e05;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+    }
+    .pad-btn.blue {
+      border-radius: 12px;
+      height: 48px;
+      background: linear-gradient(180deg, #5273b8, var(--blue));
+      font-size: 1.2rem;
+    }
+
+    .legend {
+      font-size: 0.8rem;
+      color: #5c4b3c;
+      line-height: 1.4;
+      background: #fef9c3;
+      border: 1px dashed #ca8a04;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>🐝 Bee-Bot · El Huerto Programable</h1>
+        <p>Programa los pasos de la abeja con las flechas y pulsa <strong>GO</strong> para llegar a la flor.</p>
+      </div>
+      <div class="controls">
+        <select id="levelSelect" aria-label="Seleccionar nivel">
+          <option value="0" selected>Nivel 1 · El Huerto (clásico)</option>
+          <option value="1">Nivel 2 · Camino recto</option>
+          <option value="2">Nivel 3 · La esquina de las flores</option>
+          <option value="3">Nivel 4 · Zigzag entre coles</option>
+          <option value="4">Nivel 5 · Dos flores en el huerto</option>
+          <option value="5">Nivel 6 · El laberinto del jardín</option>
+          <option value="free">🎨 Modo editor (crea tu camino)</option>
+        </select>
+        <button type="button" id="resetPosBtn" class="ui-btn">↺ Volver al inicio</button>
+        <button type="button" id="tutBtn" class="ui-btn primary">📖 Cómo jugar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="garden-frame">
+        <div id="boardGrid" class="board-grid" aria-label="Tablero del huerto"></div>
+        <div id="banner" class="banner">Pulsa las flechas naranjas para crear tu secuencia y luego pulsa GO.</div>
+      </section>
+
+      <aside class="control-panel">
+        <div class="queue-box">
+          <div class="queue-hdr">
+            <span>Programa en memoria</span>
+            <span id="stepCount">0 pasos</span>
+          </div>
+          <div id="queueChips" class="queue-chips">
+            <span style="font-size:0.82rem;color:#8c7b6b;">Vacío… pulsa una flecha para empezar.</span>
+          </div>
+        </div>
+
+        <div class="beebot-pad" aria-label="Botonera Bee-Bot">
+          <div></div>
+          <button type="button" class="pad-btn orange" data-cmd="F" title="Avanzar 1 casilla">↑</button>
+          <div></div>
+
+          <button type="button" class="pad-btn orange" data-cmd="L" title="Girar a la izquierda">↶</button>
+          <button type="button" class="pad-btn go" id="goBtn" title="Ejecutar programa">GO</button>
+          <button type="button" class="pad-btn orange" data-cmd="R" title="Girar a la derecha">↷</button>
+
+          <button type="button" class="pad-btn blue" id="clearBtn" title="Borrar memoria (X)">✖</button>
+          <button type="button" class="pad-btn orange" data-cmd="B" title="Retroceder 1 casilla">↓</button>
+          <button type="button" class="pad-btn blue" data-cmd="P" title="Pausa 1 segundo">⏸</button>
+        </div>
+
+        <div class="legend" id="padLegend">
+          <strong>Recuerda:</strong> <strong>↶</strong> y <strong>↷</strong> hacen girar a Bee-Bot <em>en su propia casilla</em> sin avanzar. <strong>↑</strong> avanza hacia donde miran sus ojitos.
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      // Dirección: 0=Norte (arriba), 1=Este (derecha), 2=Sur (abajo), 3=Oeste (izquierda)
+      const DR = [-1, 0, 1, 0];
+      const DC = [0, 1, 0, -1];
+      const CMD_ICON = { F: '↑', B: '↓', L: '↶', R: '↷', P: '⏸' };
+      const PLANTS = ['🥬', '🥦', '🥕', '🫐', '🌿'];
+
+      // Mapas: '.' = camino blanco, '#' = huerto/plantas, 'S' = inicio Bee-Bot, 'G' = flor meta
+      const LEVELS = [
+        {
+          name: 'El Huerto (clásico)',
+          startDir: 0, // mirando arriba, igual que la imagen
+          grid: [
+            '######',
+            '#....#',
+            '#.##.#',
+            '#G##S#',
+            '######',
+          ],
+        },
+        {
+          name: 'Camino recto',
+          startDir: 1,
+          grid: [
+            '######',
+            '######',
+            '#S..G#',
+            '######',
+            '######',
+          ],
+        },
+        {
+          name: 'La esquina de las flores',
+          startDir: 0,
+          grid: [
+            '######',
+            '#...G#',
+            '#.####',
+            '#S####',
+            '######',
+          ],
+        },
+        {
+          name: 'Zigzag entre coles',
+          startDir: 1,
+          grid: [
+            '######',
+            '#S..##',
+            '###.##',
+            '###.G#',
+            '######',
+          ],
+        },
+        {
+          name: 'Dos flores en el huerto',
+          startDir: 0,
+          grid: [
+            '######',
+            '#G..G#',
+            '#.##.#',
+            '#.##S#',
+            '######',
+          ],
+        },
+        {
+          name: 'El laberinto del jardín',
+          startDir: 1,
+          grid: [
+            '#######',
+            '#S..#G#',
+            '###.#.#',
+            '#...#.#',
+            '#.....#',
+            '#######',
+          ],
+        },
+      ];
+
+      const state = {
+        levelIdx: 0,
+        isFree: false,
+        rows: 5,
+        cols: 6,
+        map: [],         // '#' | '.'
+        plantMap: [],    // emoji fijo por casilla de tierra
+        goals: [],       // [{r, c, collected}]
+        start: { r: 3, c: 4, dir: 0 },
+        bee: { r: 3, c: 4, dir: 0 },
+        queue: [],
+        running: false,
+        activeCmdIdx: -1,
+        doneUpTo: -1,
+      };
+
+      /* ---------- Sonidos estilo Bee-Bot ---------- */
+      let audioCtx = null;
+      function beep(freq, dur = 0.07, type = 'square', vol = 0.04, delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function setBanner(text, kind = '') {
+        const b = $('banner');
+        b.textContent = text;
+        b.className = 'banner' + (kind ? ` ${kind}` : '');
+      }
+
+      function loadLevel(val) {
+        state.running = false;
+        state.queue = [];
+        state.activeCmdIdx = -1;
+        state.doneUpTo = -1;
+
+        if (val === 'free') {
+          state.isFree = true;
+          state.rows = 5;
+          state.cols = 6;
+          state.map = Array.from({ length: 5 }, (_, r) =>
+            Array.from({ length: 6 }, (_, c) => (r === 0 || r === 4 || c === 0 || c === 5 ? '#' : '.'))
+          );
+          state.start = { r: 3, c: 4, dir: 0 };
+          state.goals = [{ r: 1, c: 1, collected: false }];
+        } else {
+          state.isFree = false;
+          state.levelIdx = Number(val);
+          const lvl = LEVELS[state.levelIdx];
+          state.rows = lvl.grid.length;
+          state.cols = lvl.grid[0].length;
+          state.goals = [];
+          state.map = lvl.grid.map((row, r) =>
+            [...row].map((ch, c) => {
+              if (ch === 'S') { state.start = { r, c, dir: lvl.startDir }; return '.'; }
+              if (ch === 'G') { state.goals.push({ r, c, collected: false }); return '.'; }
+              return ch;
+            })
+          );
+        }
+
+        state.plantMap = Array.from({ length: state.rows }, (_, r) =>
+          Array.from({ length: state.cols }, (_, c) => {
+            if (r === 1 && c === 0) return '⛏️';
+            if (r === 2 && c === 0) return '🟣';
+            if (r === 0) return '🥕';
+            if (r === state.rows - 1) return '🥬';
+            return PLANTS[(r * 3 + c) % 2]; // coliflor / brócoli en el centro
+          })
+        );
+
+        resetBeePosition(false);
+        setBanner(
+          state.isFree
+            ? '🎨 Modo editor: haz clic en las casillas para alternar entre camino blanco y huerto, y programa a Bee-Bot.'
+            : 'Pulsa las flechas naranjas para programar el recorrido y luego pulsa GO.'
+        );
+        renderAll();
+      }
+
+      function resetBeePosition(keepQueue = true) {
+        state.running = false;
+        state.bee = { ...state.start };
+        state.goals.forEach((g) => { g.collected = false; });
+        state.activeCmdIdx = -1;
+        state.doneUpTo = -1;
+        if (!keepQueue) state.queue = [];
+        renderAll();
+      }
+
+      function beeSvg(dir) {
+        const deg = dir * 90;
+        return `
+          <div class="bee-sprite" style="transform: rotate(${deg}deg);">
+            <svg viewBox="0 0 64 64" width="100%" height="100%">
+              <ellipse cx="32" cy="34" rx="22" ry="25" fill="#facc15" stroke="#1c1917" stroke-width="3.5"/>
+              <path d="M12 28 Q32 24 52 28 L52 34 Q32 30 12 34 Z" fill="#1c1917"/>
+              <path d="M13 40 Q32 36 51 40 L49 46 Q32 42 15 46 Z" fill="#1c1917"/>
+              <path d="M18 51 Q32 48 46 51 L43 55 Q32 53 21 55 Z" fill="#1c1917"/>
+              <circle cx="24" cy="18" r="5" fill="#ffffff" stroke="#1c1917" stroke-width="2"/>
+              <circle cx="40" cy="18" r="5" fill="#ffffff" stroke="#1c1917" stroke-width="2"/>
+              <circle cx="24" cy="16.5" r="2.3" fill="#1c1917"/>
+              <circle cx="40" cy="16.5" r="2.3" fill="#1c1917"/>
+              <polygon points="32,3 27,10 37,10" fill="#f97316" stroke="#1c1917" stroke-width="1.5"/>
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderBoard() {
+        const grid = $('boardGrid');
+        grid.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+        grid.innerHTML = '';
+
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            const cell = document.createElement('div');
+            const isPath = state.map[r][c] === '.';
+            const goal = state.goals.find((g) => g.r === r && g.c === c);
+            const hasBee = state.bee.r === r && state.bee.c === c;
+
+            cell.className = 'cell ' + (isPath ? 'path' : 'soil');
+            if (goal && goal.collected) cell.classList.add('goal-reached');
+            if (state.isFree && !(r === state.start.r && c === state.start.c) && !goal) {
+              cell.classList.add('editable');
+              cell.onclick = () => {
+                if (state.running) return;
+                state.map[r][c] = state.map[r][c] === '.' ? '#' : '.';
+                renderBoard();
+              };
+            }
+
+            if (!isPath) {
+              cell.textContent = state.plantMap[r][c];
+            } else if (goal) {
+              cell.textContent = goal.collected ? '✨' : '🌸';
+            }
+
+            if (hasBee) {
+              cell.innerHTML += beeSvg(state.bee.dir);
+            }
+            grid.appendChild(cell);
+          }
+        }
+      }
+
+      function renderQueue() {
+        const box = $('queueChips');
+        $('stepCount').textContent = `${state.queue.length} ${state.queue.length === 1 ? 'paso' : 'pasos'}`;
+        if (!state.queue.length) {
+          box.innerHTML = '<span style="font-size:0.82rem;color:#8c7b6b;">Vacío… pulsa una flecha para empezar.</span>';
+          return;
+        }
+        box.innerHTML = '';
+        state.queue.forEach((cmd, idx) => {
+          const el = document.createElement('div');
+          el.className = 'chip' + (cmd === 'P' ? ' pause-chip' : '');
+          if (idx === state.activeCmdIdx) el.classList.add('active');
+          else if (idx <= state.doneUpTo) el.classList.add('done');
+          el.textContent = CMD_ICON[cmd];
+          box.appendChild(el);
+        });
+      }
+
+      function renderAll() {
+        renderBoard();
+        renderQueue();
+        document.querySelectorAll('.pad-btn').forEach((b) => { b.disabled = state.running; });
+      }
+
+      /* ---------- Ejecución paso a paso del programa ---------- */
+      async function runProgram() {
+        if (state.running) return;
+        if (!state.queue.length) {
+          setBanner('Primero pulsa alguna flecha (↑, ↶, ↷, ↓) para programar a Bee-Bot.', 'err');
+          beep(200, 0.12, 'sawtooth');
+          return;
+        }
+
+        // Empezar siempre desde la posición inicial para comprobar todo el programa
+        resetBeePosition(true);
+        state.running = true;
+        setBanner('🐝 ¡Bee-Bot en marcha! Observa cómo sigue tus instrucciones…');
+        renderAll();
+
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let crashed = false;
+
+        for (let i = 0; i < state.queue.length; i++) {
+          if (!state.running) return;
+          state.activeCmdIdx = i;
+          renderQueue();
+
+          const cmd = state.queue[i];
+          if (cmd === 'L') {
+            state.bee.dir = (state.bee.dir + 3) % 4;
+            beep(520, 0.06, 'triangle');
+          } else if (cmd === 'R') {
+            state.bee.dir = (state.bee.dir + 1) % 4;
+            beep(560, 0.06, 'triangle');
+          } else if (cmd === 'P') {
+            beep(360, 0.05, 'sine');
+            await wait(650);
+          } else if (cmd === 'F' || cmd === 'B') {
+            const sign = cmd === 'F' ? 1 : -1;
+            const nr = state.bee.r + DR[state.bee.dir] * sign;
+            const nc = state.bee.c + DC[state.bee.dir] * sign;
+            if (nr < 0 || nr >= state.rows || nc < 0 || nc >= state.cols || state.map[nr][nc] !== '.') {
+              crashed = true;
+              beep(170, 0.22, 'sawtooth');
+              setBanner('💥 ¡Uy! Bee-Bot se salió del camino de piedra. Pulsa ✖ o ajusta tus flechas y prueba otra vez.', 'err');
+              break;
+            }
+            state.bee.r = nr;
+            state.bee.c = nc;
+            beep(440, 0.06, 'triangle');
+            const g = state.goals.find((gl) => gl.r === nr && gl.c === nc);
+            if (g && !g.collected) {
+              g.collected = true;
+              beep(784, 0.12, 'square');
+            }
+          }
+
+          state.doneUpTo = i;
+          renderBoard();
+          renderQueue();
+          await wait(440);
+        }
+
+        state.activeCmdIdx = -1;
+        state.running = false;
+
+        if (!crashed) {
+          const allCollected = state.goals.every((g) => g.collected);
+          if (allCollected) {
+            [523, 659, 784, 1047].forEach((f, idx) => beep(f, 0.16, 'square', 0.045, idx * 0.09));
+            setBanner(`🌸🏆 ¡Lo conseguiste en ${state.queue.length} instrucciones! Bee-Bot llegó a todas las flores.`, 'ok');
+          } else {
+            setBanner('🤔 Bee-Bot terminó el programa pero aún no llegó a la flor. ¡Añade más pasos o pulsa ✖ para reintentar!', 'err');
+          }
+        }
+        renderAll();
+      }
+
+      /* ---------- Eventos ---------- */
+      document.querySelectorAll('[data-cmd]').forEach((btn) => {
+        btn.onclick = () => {
+          if (state.running || state.queue.length >= 24) return;
+          state.queue.push(btn.dataset.cmd);
+          beep(620, 0.04, 'sine');
+          renderQueue();
+        };
+      });
+
+      $('goBtn').onclick = runProgram;
+      $('clearBtn').onclick = () => {
+        if (state.running) return;
+        beep(300, 0.08, 'triangle');
+        resetBeePosition(false);
+        setBanner('Memoria borrada. ¡Programa un nuevo recorrido!');
+      };
+      $('resetPosBtn').onclick = () => {
+        resetBeePosition(true);
+        setBanner('Bee-Bot volvió al inicio (tu programa sigue guardado en memoria).');
+      };
+      $('levelSelect').onchange = (e) => loadLevel(e.target.value);
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'Bee-Bot',
+          avatar: '🐝',
+          steps: [
+            { title: '¡Ayuda a Bee-Bot!', text: 'Bee-Bot es una abeja robótica que quiere llegar hasta la <strong>flor rosa (🌸)</strong> siguiendo solo las baldosas blancas del huerto.' },
+            { title: 'Programa antes de mover', text: 'Pulsa las <strong>flechas naranjas</strong> para guardar los pasos en orden: <strong>↑</strong> avanza, <strong>↓</strong> retrocede, y <strong>↶ / ↷</strong> giran a la abeja en el sitio.', highlight: '.beebot-pad' },
+            { title: '¡Pulsa GO!', text: 'Cuando tengas toda la secuencia lista en memoria, pulsa el botón verde <strong>GO</strong>. Si te equivocas, usa la <strong>✖</strong> azul para borrar la memoria e intentarlo otra vez.' },
+          ],
+        });
+      }
+
+      loadLevel(0);
+    })();
+  </script>
+</body>
+</html>

@@ -15,6 +15,7 @@ Plataforma educativa modular en HTML/JS (100% offline) organizada por asignatura
 - `juegos/hex.html`: **Hex — Conexión Hexagonal** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
 - `juegos/sprouts.html`: **Sprouts — Brotes y Caminos** (Juegos de estrategia · local + IA 3 niveles + demo + tutorial).
 - `juegos/torres-de-hanoi.html`: **Torres de Hanói** (Juegos de estrategia · estética madera pintada + 5 niveles + tutorial + solución animada).
+- `juegos/beebot.html`: **Bee-Bot · El Huerto Programable** (Juegos de estrategia · robótica y programación con 6 niveles + editor + tutorial).
 - `juegos/tutorial-helper.js`: Motor compartido de tutoriales interactivos con cuadros de diálogo.
 
 ## Cómo usar
