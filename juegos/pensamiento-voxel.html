@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta Voxel · Pensamiento Computacional</title>
+  <style>
+    :root {
+      --bg-dark: #141311;
+      --panel-bg: #23211d;
+      --panel-soft: #2e2b26;
+      --border: #0c0b09;
+      --border-hi: #555047;
+      --text-main: #f4efe6;
+      --text-muted: #b5aa97;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --orange: #f97316;
+      --cyan: #38bdf8;
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Courier New", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background:
+        radial-gradient(circle at 15% 0%, #24331e 0%, transparent 45%),
+        linear-gradient(180deg, #1b1916 0%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mc-panel {
+      background: var(--panel-bg);
+      border: 3px solid var(--border);
+      box-shadow: inset 2px 2px 0 var(--border-hi), inset -2px -2px 0 #12100e, 0 8px 20px rgba(0,0,0,0.45);
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px;
+      background: #5d9c35;
+      border: 3px solid #000;
+      box-shadow: inset 0 -10px 0 #7c5638, inset 2px 2px 0 #84cc56;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .brand h1 { font-size: clamp(1.1rem, 2.2vw, 1.45rem); color: #fde68a; }
+    .brand p { font-size: 0.8rem; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    select, .mc-btn {
+      font-family: inherit; font-size: 0.84rem; font-weight: 700; border-radius: 4px;
+    }
+    select {
+      background: var(--panel-soft); color: var(--text-main);
+      border: 2px solid #000; padding: 6px 9px;
+    }
+    .mc-btn {
+      cursor: pointer; background: #4b4740; color: #fff;
+      border: 2px solid #000;
+      box-shadow: inset 2px 2px 0 #706a60, inset -2px -2px 0 #2d2a26;
+      padding: 6px 11px;
+    }
+    .mc-btn:hover:not(:disabled) { background: #5e594f; }
+    .mc-btn:active:not(:disabled) { transform: translateY(1px); }
+    .mc-btn.emerald {
+      background: #2f7d32;
+      box-shadow: inset 2px 2px 0 #5cb860, inset -2px -2px 0 #1b4d1d;
+    }
+    .mc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.35fr) minmax(290px, 0.9fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* Mundo Voxel */
+    .world-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .world-hud {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .pill {
+      background: #141210;
+      border: 2px solid #000;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .board-grid {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      max-width: 520px;
+      background: #0d0c0a;
+      border: 4px solid #000;
+      padding: 6px;
+      border-radius: 6px;
+    }
+
+    .tile {
+      aspect-ratio: 1 / 1;
+      border: 2px solid rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: clamp(1.25rem, 2.8vw, 2rem);
+      user-select: none;
+      image-rendering: pixelated;
+    }
+    .tile.grass {
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 4px, rgba(0,0,0,0.05) 4px 8px),
+        linear-gradient(180deg, #68b03c, #4f8c2a);
+      box-shadow: inset 2px 2px 0 rgba(255,255,255,0.2), inset -2px -2px 0 rgba(0,0,0,0.22);
+    }
+    .tile.bridge {
+      background:
+        repeating-linear-gradient(90deg, #b8874e 0 12px, #9e703c 12px 15px);
+      box-shadow: inset 2px 2px 0 rgba(255,235,200,0.3), inset -2px -2px 0 rgba(40,20,5,0.45);
+    }
+    .tile.stone {
+      background:
+        repeating-linear-gradient(180deg, #737882 0 10px, #595e66 10px 13px);
+      box-shadow: inset 3px 3px 0 #949ba6, inset -3px -3px 0 #363940;
+    }
+    .tile.lava {
+      background:
+        radial-gradient(circle at 30% 30%, #fde047 0%, #f97316 48%, #b91c1c 100%);
+      box-shadow: inset 0 0 10px #fef08a;
+      animation: lavaPulse 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes lavaPulse {
+      from { filter: brightness(0.95); }
+      to { filter: brightness(1.15); }
+    }
+    .tile.void {
+      background: radial-gradient(circle at center, #1e1b2e 0%, #09080f 85%);
+      box-shadow: inset 0 0 14px #000;
+    }
+    .tile.tnt {
+      background: linear-gradient(180deg, #dc2626 0 30%, #f8fafc 30% 70%, #dc2626 70% 100%);
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: clamp(0.75rem, 1.5vw, 1rem);
+    }
+    .tile.editable { cursor: pointer; }
+    .tile.editable:hover { outline: 3px solid #fde047; outline-offset: -3px; }
+
+    /* Explorador / Abeja Voxel */
+    .actor {
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .banner {
+      width: 100%;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: #171513;
+      border: 2px solid #000;
+      color: #fde68a;
+    }
+    .banner.ok { background: #14532d; color: #dcfce7; border-color: #4ade80; }
+    .banner.err { background: #450a0a; color: #fecaca; border-color: #f87171; }
+
+    /* Panel derecho: Memoria y Botonera de Programación */
+    .pad-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .queue-box {
+      background: #171513;
+      border: 2px solid #000;
+      border-radius: 5px;
+      padding: 8px 10px;
+      min-height: 82px;
+    }
+    .queue-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .queue-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      width: 34px; height: 34px;
+      border-radius: 4px;
+      background: #2e2b26;
+      border: 2px solid #f59e0b;
+      color: #fde68a;
+      font-size: 1.05rem;
+      font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .chip.bridge-chip { border-color: #38bdf8; color: #bae6fd; }
+    .chip.active { background: #f59e0b; color: #000; transform: scale(1.14); }
+    .chip.done { background: #14532d; border-color: #4ade80; color: #86efac; opacity: 0.8; }
+
+    .voxel-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 76px);
+      grid-template-rows: repeat(3, 62px);
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .pad-btn {
+      width: 76px; height: 58px;
+      border-radius: 6px;
+      border: 3px solid #000;
+      color: #fff;
+      font-size: 1.45rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 2px 2px 0 rgba(255,255,255,0.28), inset -2px -3px 0 rgba(0,0,0,0.4);
+      transition: transform 0.08s ease;
+    }
+    .pad-btn:active:not(:disabled) { transform: translateY(2px); }
+    .pad-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .pad-btn.move { background: #d97706; }
+    .pad-btn.go { background: #2f7d32; font-size: 1.15rem; letter-spacing: 0.05em; }
+    .pad-btn.util { background: #334155; font-size: 1.15rem; }
+    .pad-btn.bridge-btn { background: #0284c7; font-size: 1.25rem; }
+
+    .legend {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.42;
+      background: #171513;
+      border: 1px dashed var(--border-hi);
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+    .legend strong { color: #fde68a; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="mc-panel top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⛏️</div>
+        <div>
+          <h1>Ruta Voxel · Pensamiento Computacional</h1>
+          <p>Programa paso a paso a tu Abeja Voxel para esquivar lava, precipicios, muros y TNT hasta el diamante.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="levelSelect" aria-label="Elegir nivel">
+          <option value="0" selected>Nivel 1 · El puente de piedra</option>
+          <option value="1">Nivel 2 · Lago de lava</option>
+          <option value="2">Nivel 3 · Borde del precipicio</option>
+          <option value="3">Nivel 4 · ¡Cuidado con la TNT!</option>
+          <option value="4">Nivel 5 · Construye un puente (🧱)</option>
+          <option value="5">Nivel 6 · Misión en el Nether</option>
+          <option value="free">🎨 Editor de mundo libre</option>
+        </select>
+        <button type="button" id="resetPosBtn" class="mc-btn">↺ Inicio</button>
+        <button type="button" id="tutBtn" class="mc-btn emerald">📖 Cómo jugar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="mc-panel world-wrap">
+        <div class="world-hud">
+          <span class="pill" id="levelPill">Nivel 1</span>
+          <span class="pill" id="blocksPill">🧱 Bloques de puente: 0</span>
+          <span class="pill" id="gemsPill">💎 Objetivo: 0/1</span>
+        </div>
+        <div id="boardGrid" class="board-grid" aria-label="Mapa voxel"></div>
+        <div id="banner" class="banner">Crea tu secuencia de instrucciones y pulsa GO para poner en marcha a la Abeja Voxel.</div>
+      </section>
+
+      <aside class="mc-panel pad-col">
+        <div class="queue-box">
+          <div class="queue-hdr">
+            <span>Secuencia programada</span>
+            <span id="stepCount">0 pasos</span>
+          </div>
+          <div id="queueChips" class="queue-chips">
+            <span style="font-size:0.82rem;color:var(--text-muted);">Vacío… pulsa una flecha para programar.</span>
+          </div>
+        </div>
+
+        <div class="voxel-pad" aria-label="Botonera de programación">
+          <button type="button" class="pad-btn bridge-btn" data-cmd="W" title="Poner bloque de madera delante (cruza lava o precipicio)">🧱</button>
+          <button type="button" class="pad-btn move" data-cmd="F" title="Avanzar 1 bloque">↑</button>
+          <button type="button" class="pad-btn util" id="undoStepBtn" title="Quitar último paso">⌫</button>
+
+          <button type="button" class="pad-btn move" data-cmd="L" title="Girar 90° izquierda">↶</button>
+          <button type="button" class="pad-btn go" id="goBtn" title="Ejecutar secuencia">▶ GO</button>
+          <button type="button" class="pad-btn move" data-cmd="R" title="Girar 90° derecha">↷</button>
+
+          <button type="button" class="pad-btn util" id="clearBtn" title="Borrar todo el programa">✖</button>
+          <button type="button" class="pad-btn move" data-cmd="B" title="Retroceder 1 bloque">↓</button>
+          <button type="button" class="pad-btn util" data-cmd="P" title="Esperar 1 turno">⏸</button>
+        </div>
+
+        <div class="legend">
+          <strong>Bloques del mundo:</strong><br>
+          🟩 Hierba / 🪵 Puente = seguro · 🪨 Muro = bloquea<br>
+          🔥 Lava / 🕳️ Precipicio / 🧨 TNT = ¡peligro!<br>
+          <strong>🧱 Poner bloque:</strong> coloca madera justo delante para cruzar 1 casilla de lava o precipicio (cuando tengas bloques disponibles).
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      // Dirección: 0=Norte, 1=Este, 2=Sur, 3=Oeste
+      const DR = [-1, 0, 1, 0];
+      const DC = [0, 1, 0, -1];
+      const CMD_ICON = { F: '↑', B: '↓', L: '↶', R: '↷', P: '⏸', W: '🧱' };
+
+      // Leyenda mapa: '.' hierba, '#' muro piedra, 'L' lava, 'V' precipicio, 'T' TNT, 'S' inicio, 'G' diamante/cofre
+      const LEVELS = [
+        {
+          name: 'Nivel 1 · El puente de piedra',
+          startDir: 0,
+          bridges: 0,
+          grid: [
+            '######',
+            '#....#',
+            '#.##.#',
+            '#G##S#',
+            '######',
+          ],
+        },
+        {
+          name: 'Nivel 2 · Lago de lava',
+          startDir: 1,
+          bridges: 0,
+          grid: [
+            '######',
+            '#S..L#',
+            '#LL.L#',
+            '#G..L#',
+            '######',
+          ],
+        },
+        {
+          name: 'Nivel 3 · Borde del precipicio',
+          startDir: 0,
+          bridges: 0,
+          grid: [
+            'VVVVVV',
+            'V...GV',
+            'V.VVVV',
+            'V..SVV',
+            'VVVVVV',
+          ],
+        },
+        {
+          name: 'Nivel 4 · ¡Cuidado con la TNT!',
+          startDir: 1,
+          bridges: 0,
+          grid: [
+            '######',
+            '#S.T.#',
+            '#.T..#',
+            '#...G#',
+            '######',
+          ],
+        },
+        {
+          name: 'Nivel 5 · Construye un puente (🧱)',
+          startDir: 1,
+          bridges: 1,
+          grid: [
+            '######',
+            '#LLLL#',
+            '#S.L.#',
+            '#LLL.#',
+            '#LLG.#',
+            '######',
+          ],
+        },
+        {
+          name: 'Nivel 6 · Misión en el Nether',
+          startDir: 0,
+          bridges: 2,
+          grid: [
+            '#######',
+            '#G.L.G#',
+            '#.VLV.#',
+            '#..T..#',
+            '#L...S#',
+            '#######',
+          ],
+        },
+      ];
+
+      const state = {
+        levelIdx: 0,
+        isFree: false,
+        rows: 5,
+        cols: 6,
+        baseMap: [],
+        map: [],
+        goals: [],
+        start: { r: 3, c: 4, dir: 0 },
+        actor: { r: 3, c: 4, dir: 0 },
+        initialBridges: 0,
+        bridgesLeft: 0,
+        queue: [],
+        running: false,
+        activeCmdIdx: -1,
+        doneUpTo: -1,
+      };
+
+      let audioCtx = null;
+      function beep(freq, dur = 0.07, type = 'square', vol = 0.04, delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function setBanner(text, kind = '') {
+        const b = $('banner');
+        b.textContent = text;
+        b.className = 'banner' + (kind ? ` ${kind}` : '');
+      }
+
+      function loadLevel(val) {
+        state.running = false;
+        state.queue = [];
+        state.activeCmdIdx = -1;
+        state.doneUpTo = -1;
+
+        if (val === 'free') {
+          state.isFree = true;
+          state.rows = 5;
+          state.cols = 6;
+          state.initialBridges = 3;
+          state.baseMap = Array.from({ length: 5 }, (_, r) =>
+            Array.from({ length: 6 }, (_, c) => (r === 0 || r === 4 || c === 0 || c === 5 ? '#' : '.'))
+          );
+          state.start = { r: 3, c: 4, dir: 0 };
+          state.goals = [{ r: 1, c: 1, collected: false }];
+          $('levelPill').textContent = 'Editor libre';
+        } else {
+          state.isFree = false;
+          state.levelIdx = Number(val);
+          const lvl = LEVELS[state.levelIdx];
+          state.rows = lvl.grid.length;
+          state.cols = lvl.grid[0].length;
+          state.initialBridges = lvl.bridges;
+          state.goals = [];
+          state.baseMap = lvl.grid.map((row, r) =>
+            [...row].map((ch, c) => {
+              if (ch === 'S') { state.start = { r, c, dir: lvl.startDir }; return '.'; }
+              if (ch === 'G') { state.goals.push({ r, c, collected: false }); return '.'; }
+              return ch;
+            })
+          );
+          $('levelPill').textContent = lvl.name;
+        }
+
+        resetActor(false);
+        setBanner(
+          state.isFree
+            ? '🎨 Editor libre: haz clic en cualquier casilla para ciclar entre hierba, lava, precipicio, muro y TNT.'
+            : state.initialBridges > 0
+              ? `Tienes ${state.initialBridges} bloque(s) de madera (🧱) para poner delante y cruzar lava o precipicios.`
+              : 'Programa el recorrido con las flechas y pulsa ▶ GO para recoger el diamante.'
+        );
+        renderAll();
+      }
+
+      function resetActor(keepQueue = true) {
+        state.running = false;
+        state.map = state.baseMap.map((row) => [...row]);
+        state.actor = { ...state.start };
+        state.bridgesLeft = state.initialBridges;
+        state.goals.forEach((g) => { g.collected = false; });
+        state.activeCmdIdx = -1;
+        state.doneUpTo = -1;
+        if (!keepQueue) state.queue = [];
+        renderAll();
+      }
+
+      function voxelBeeSvg(dir) {
+        const deg = dir * 90;
+        return `
+          <div class="actor" style="transform: rotate(${deg}deg);">
+            <svg viewBox="0 0 64 64" width="100%" height="100%" shape-rendering="crispEdges">
+              <!-- Cuerpo cuadrado estilo abeja Minecraft -->
+              <rect x="12" y="10" width="40" height="44" fill="#facc15" stroke="#000" stroke-width="4"/>
+              <rect x="14" y="28" width="36" height="8" fill="#1c1917"/>
+              <rect x="14" y="42" width="36" height="8" fill="#1c1917"/>
+              <!-- Ojos azules voxel hacia delante (arriba) -->
+              <rect x="17" y="13" width="9" height="9" fill="#38bdf8" stroke="#000" stroke-width="2"/>
+              <rect x="38" y="13" width="9" height="9" fill="#38bdf8" stroke="#000" stroke-width="2"/>
+              <rect x="20" y="14" width="4" height="4" fill="#0f172a"/>
+              <rect x="41" y="14" width="4" height="4" fill="#0f172a"/>
+              <!-- Flecha pequeña de dirección -->
+              <polygon points="32,1 26,9 38,9" fill="#f97316" stroke="#000" stroke-width="2"/>
+            </svg>
+          </div>
+        `;
+      }
+
+      const EDIT_CYCLE = ['.', 'L', 'V', '#', 'T'];
+
+      function renderBoard() {
+        const grid = $('boardGrid');
+        grid.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+        grid.innerHTML = '';
+
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            const cell = document.createElement('div');
+            const ch = state.map[r][c];
+            const goal = state.goals.find((g) => g.r === r && g.c === c);
+            const hasActor = state.actor.r === r && state.actor.c === c;
+
+            const cls = ch === '.' ? 'grass' : ch === 'B' ? 'bridge' : ch === '#' ? 'stone' : ch === 'L' ? 'lava' : ch === 'V' ? 'void' : 'tnt';
+            cell.className = `tile ${cls}`;
+
+            if (state.isFree && !(r === state.start.r && c === state.start.c) && !goal) {
+              cell.classList.add('editable');
+              cell.onclick = () => {
+                if (state.running) return;
+                const next = EDIT_CYCLE[(EDIT_CYCLE.indexOf(state.baseMap[r][c]) + 1) % EDIT_CYCLE.length];
+                state.baseMap[r][c] = next;
+                state.map[r][c] = next;
+                renderBoard();
+              };
+            }
+
+            if (ch === 'L') cell.textContent = '🔥';
+            else if (ch === 'V') cell.textContent = '🕳️';
+            else if (ch === 'T') cell.textContent = 'TNT';
+            else if (goal) cell.textContent = goal.collected ? '✨' : '💎';
+
+            if (hasActor) cell.innerHTML += voxelBeeSvg(state.actor.dir);
+            grid.appendChild(cell);
+          }
+        }
+
+        const collected = state.goals.filter((g) => g.collected).length;
+        $('blocksPill').textContent = `🧱 Bloques de puente: ${state.bridgesLeft}`;
+        $('gemsPill').textContent = `💎 Objetivo: ${collected}/${state.goals.length}`;
+      }
+
+      function renderQueue() {
+        const box = $('queueChips');
+        $('stepCount').textContent = `${state.queue.length} ${state.queue.length === 1 ? 'paso' : 'pasos'}`;
+        if (!state.queue.length) {
+          box.innerHTML = '<span style="font-size:0.82rem;color:var(--text-muted);">Vacío… pulsa una flecha para programar.</span>';
+          return;
+        }
+        box.innerHTML = '';
+        state.queue.forEach((cmd, idx) => {
+          const el = document.createElement('div');
+          el.className = 'chip' + (cmd === 'W' ? ' bridge-chip' : '');
+          if (idx === state.activeCmdIdx) el.classList.add('active');
+          else if (idx <= state.doneUpTo) el.classList.add('done');
+          el.textContent = CMD_ICON[cmd];
+          box.appendChild(el);
+        });
+      }
+
+      function renderAll() {
+        renderBoard();
+        renderQueue();
+        document.querySelectorAll('.pad-btn').forEach((b) => { b.disabled = state.running; });
+      }
+
+      async function runProgram() {
+        if (state.running) return;
+        if (!state.queue.length) {
+          setBanner('Primero pulsa las flechas para crear tu programa.', 'err');
+          beep(190, 0.12, 'sawtooth');
+          return;
+        }
+
+        resetActor(true);
+        state.running = true;
+        setBanner('⛏️ Ejecutando secuencia paso a paso…');
+        renderAll();
+
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let failed = false;
+
+        for (let i = 0; i < state.queue.length; i++) {
+          if (!state.running) return;
+          state.activeCmdIdx = i;
+          renderQueue();
+
+          const cmd = state.queue[i];
+          if (cmd === 'L') {
+            state.actor.dir = (state.actor.dir + 3) % 4;
+            beep(520, 0.06, 'triangle');
+          } else if (cmd === 'R') {
+            state.actor.dir = (state.actor.dir + 1) % 4;
+            beep(560, 0.06, 'triangle');
+          } else if (cmd === 'P') {
+            beep(340, 0.05, 'sine');
+            await wait(550);
+          } else if (cmd === 'W') {
+            const nr = state.actor.r + DR[state.actor.dir];
+            const nc = state.actor.c + DC[state.actor.dir];
+            if (state.bridgesLeft <= 0) {
+              failed = true;
+              beep(160, 0.2, 'sawtooth');
+              setBanner('🧱 ¡No te quedan bloques de madera para construir un puente!', 'err');
+              break;
+            }
+            if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols && (state.map[nr][nc] === 'L' || state.map[nr][nc] === 'V')) {
+              state.map[nr][nc] = 'B';
+              state.bridgesLeft--;
+              beep(640, 0.08, 'square');
+            } else {
+              beep(240, 0.08, 'triangle');
+            }
+          } else if (cmd === 'F' || cmd === 'B') {
+            const sign = cmd === 'F' ? 1 : -1;
+            const nr = state.actor.r + DR[state.actor.dir] * sign;
+            const nc = state.actor.c + DC[state.actor.dir] * sign;
+            if (nr < 0 || nr >= state.rows || nc < 0 || nc >= state.cols || state.map[nr][nc] === '#') {
+              failed = true;
+              beep(170, 0.2, 'sawtooth');
+              setBanner('🪨 ¡Chocaste contra un muro de piedra! Ajusta el giro y prueba de nuevo.', 'err');
+              break;
+            }
+            const tile = state.map[nr][nc];
+            if (tile === 'L') {
+              failed = true;
+              beep(130, 0.28, 'sawtooth');
+              setBanner('🔥 ¡Cuidado! Caíste en la lava. Rodéala o usa un bloque 🧱 para cruzar.', 'err');
+              break;
+            }
+            if (tile === 'V') {
+              failed = true;
+              beep(110, 0.28, 'sawtooth');
+              setBanner('🕳️ ¡Te caíste por el precipicio! Revisa los pasos antes del borde.', 'err');
+              break;
+            }
+            if (tile === 'T') {
+              failed = true;
+              beep(95, 0.32, 'sawtooth');
+              setBanner('💥 ¡BOOM! Pisaste un bloque de TNT. Busca otro camino.', 'err');
+              break;
+            }
+
+            state.actor.r = nr;
+            state.actor.c = nc;
+            beep(440, 0.06, 'triangle');
+            const g = state.goals.find((gl) => gl.r === nr && gl.c === nc);
+            if (g && !g.collected) {
+              g.collected = true;
+              beep(820, 0.12, 'square');
+            }
+          }
+
+          state.doneUpTo = i;
+          renderBoard();
+          renderQueue();
+          await wait(420);
+        }
+
+        state.activeCmdIdx = -1;
+        state.running = false;
+
+        if (!failed) {
+          const allOk = state.goals.every((g) => g.collected);
+          if (allOk) {
+            [523, 659, 784, 1047].forEach((f, idx) => beep(f, 0.16, 'square', 0.045, idx * 0.09));
+            setBanner(`💎🏆 ¡Misión completada en ${state.queue.length} instrucciones!`, 'ok');
+          } else {
+            setBanner('🤔 La secuencia terminó pero aún faltan diamantes por recoger. ¡Añade más pasos!', 'err');
+          }
+        }
+        renderAll();
+      }
+
+      document.querySelectorAll('[data-cmd]').forEach((btn) => {
+        btn.onclick = () => {
+          if (state.running || state.queue.length >= 28) return;
+          state.queue.push(btn.dataset.cmd);
+          beep(600, 0.04, 'sine');
+          renderQueue();
+        };
+      });
+      $('goBtn').onclick = runProgram;
+      $('undoStepBtn').onclick = () => {
+        if (state.running || !state.queue.length) return;
+        state.queue.pop();
+        renderQueue();
+      };
+      $('clearBtn').onclick = () => {
+        if (state.running) return;
+        resetActor(false);
+        setBanner('Memoria borrada. ¡Programa un nuevo camino!');
+      };
+      $('resetPosBtn').onclick = () => {
+        resetActor(true);
+        setBanner('Abeja Voxel de vuelta al inicio (secuencia conservada).');
+      };
+      $('levelSelect').onchange = (e) => loadLevel(e.target.value);
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'Ruta Voxel',
+          avatar: '⛏️',
+          steps: [
+            { title: '¡A programar en el mundo Voxel!', text: 'Tu misión es llevar a la <strong>Abeja Voxel</strong> hasta todos los <strong>diamantes (💎)</strong> sin tocar lava, precipicios, muros ni TNT.' },
+            { title: 'Crea tu algoritmo', text: 'Pulsa las flechas para guardar tus órdenes: <strong>↑</strong> avanza, <strong>↶ / ↷</strong> giran en el sitio, y <strong>🧱</strong> coloca un bloque de madera delante para cruzar lava o un precipicio.', highlight: '.voxel-pad' },
+            { title: '¡Pulsa ▶ GO!', text: 'Cuando tu secuencia esté lista, pulsa <strong>▶ GO</strong> y observa cómo la abeja ejecuta cada paso. Si falla, corrige con <strong>⌫</strong> o <strong>✖</strong> y vuelve a probar.' },
+          ],
+        });
+      }
+
+      loadLevel(0);
+    })();
+  </script>
+</body>
+</html>
