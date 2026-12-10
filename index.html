@@ -5282,6 +5282,13 @@
         description: 'Vocabulario, palabras derivadas y familias léxicas.',
       },
       {
+        id: 'ingles',
+        title: 'Inglés',
+        icon: '🇬🇧',
+        accent: '#b8334a',
+        description: 'Vocabulario cotidiano, expresión oral y comprensión interactiva en inglés.',
+      },
+      {
         id: 'estrategia',
         title: 'Juegos de estrategia',
         icon: '♟️',
@@ -5509,6 +5516,19 @@
         ctaLabel: 'Entrar a la mina →',
         submodes: ['Palabras derivadas', 'Banco de palabras'],
         mount: mountIframeModule('juegos/mina-de-palabras.html', 'Mina de Palabras'),
+      },
+      {
+        id: 'telling-the-time',
+        subject: 'ingles',
+        title: 'Telling the Time',
+        description: 'Reloj analógico y digital interactivo para aprender y practicar las horas en inglés (o\'clock, past, half past, quarter, to) con pronunciación y 3 modos.',
+        category: 'Las horas en inglés',
+        version: '1.0.0',
+        icon: '🕒',
+        iconBg: '#b8334a',
+        ctaLabel: 'Practicar las horas →',
+        submodes: ['Explorar con voz', '¿Qué hora es?', 'Pon la hora'],
+        mount: mountIframeModule('juegos/telling-the-time.html', 'Telling the Time'),
       },
     ];
 

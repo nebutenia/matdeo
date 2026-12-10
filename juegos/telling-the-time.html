@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telling the Time · Las horas en inglés</title>
+  <style>
+    :root {
+      --bg: #f8f5ef;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #52627a;
+      --border: #2c3a47;
+      --crimson: #b8334a;
+      --past: #15803d;
+      --past-bg: #dcfce7;
+      --to: #0369a1;
+      --to-bg: #e0f2fe;
+      --oclock: #b8334a;
+      --gold: #f59e0b;
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Courier New", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-card {
+      background: linear-gradient(135deg, #b8334a 0%, #8f1d32 100%);
+      color: #ffffff;
+      border: 3px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 4px 4px 0 rgba(30, 41, 59, 0.22);
+    }
+    .header-card h1 {
+      font-size: clamp(1.3rem, 2.6vw, 1.8rem);
+      letter-spacing: 0.04em;
+    }
+    .header-card p { font-size: 0.86rem; opacity: 0.92; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 7px 12px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: #fffdf7;
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--border);
+    }
+    .tab-btn[aria-selected="true"] {
+      background: #fde047;
+      color: #1e293b;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 4px 4px 0 rgba(30, 41, 59, 0.16);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.15fr) minmax(290px, 0.95fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 820px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .clock-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .clock-toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 7px 12px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: #f1f5f9;
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--border);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { background: #e2e8f0; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: #1d6fe2; color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #1558b8; }
+    .btn.success { background: #15803d; color: #fff; }
+    .btn.success:hover:not(:disabled) { background: #166534; }
+    .btn.toggle[aria-pressed="true"] { background: #fef08a; }
+
+    select {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    #clockSvg {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      user-select: none;
+      touch-action: none;
+    }
+    .clock-interactive { cursor: grab; }
+    .clock-interactive:active { cursor: grabbing; }
+
+    .step-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Columna derecha: Lectura digital + frase en inglés + retos */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .readout-box {
+      background: #fffdf7;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .digital-time {
+      font-family: var(--font-mono);
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--crimson);
+      background: #1e293b;
+      color: #fde047;
+      padding: 4px 18px;
+      border-radius: 8px;
+      border: 2px solid #0f172a;
+      letter-spacing: 0.06em;
+    }
+    .english-phrase {
+      font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .kw-past { color: var(--past); background: var(--past-bg); padding: 0 6px; border-radius: 5px; }
+    .kw-to { color: var(--to); background: var(--to-bg); padding: 0 6px; border-radius: 5px; }
+    .kw-oclock { color: var(--oclock); background: #ffe4e6; padding: 0 6px; border-radius: 5px; }
+
+    .spanish-hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .quiz-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quiz-score {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .opt-btn {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--border);
+    }
+    .opt-btn:hover:not(:disabled) { background: #f8fafc; border-color: #1d6fe2; }
+    .opt-btn.correct { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .opt-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+    .feedback-bar {
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+    }
+    .feedback-bar.ok { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .feedback-bar.err { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+    /* Tabla de referencia plegable (como la parte inferior del cartel) */
+    .ref-details {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+    }
+    .ref-details summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+    .ref-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 6px 18px;
+      font-size: 0.88rem;
+    }
+    .ref-row {
+      display: flex;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .ref-row b { font-family: var(--font-mono); color: var(--crimson); min-width: 44px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header-card">
+      <div>
+        <h1>🕒 TELLING THE TIME</h1>
+        <p>Aprende y practica las horas en inglés · <em>o'clock · past · half past · to</em></p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Modos de juego">
+        <button type="button" class="tab-btn" role="tab" data-mode="explore" aria-selected="true">1 · Explorar</button>
+        <button type="button" class="tab-btn" role="tab" data-mode="quiz" aria-selected="false">2 · ¿Qué hora es?</button>
+        <button type="button" class="tab-btn" role="tab" data-mode="set" aria-selected="false">3 · Pon la hora</button>
+        <button type="button" class="tab-btn" id="tutBtn">📖 Cómo jugar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Reloj analógico interactivo -->
+      <section class="panel clock-panel">
+        <div class="clock-toolbar">
+          <button type="button" id="guideToggle" class="btn toggle" aria-pressed="true">🏷️ Chuleta past / to: SÍ</button>
+          <select id="diffSelect" aria-label="Nivel de dificultad">
+            <option value="easy">Nivel 1: En punto y media</option>
+            <option value="medium">Nivel 2: Cuartos (quarter)</option>
+            <option value="full" selected>Nivel 3: De 5 en 5 min</option>
+          </select>
+        </div>
+
+        <svg id="clockSvg" viewBox="0 0 460 400" aria-label="Reloj analógico interactivo"></svg>
+
+        <div class="step-controls" id="stepControls">
+          <button type="button" class="btn" data-delta="-60">−1 h</button>
+          <button type="button" class="btn" data-delta="-15">−15 m</button>
+          <button type="button" class="btn" data-delta="-5">−5 m</button>
+          <button type="button" class="btn" data-delta="5">+5 m</button>
+          <button type="button" class="btn" data-delta="15">+15 m</button>
+          <button type="button" class="btn" data-delta="60">+1 h</button>
+          <button type="button" class="btn primary" id="randBtn">🎲 Aleatoria</button>
+        </div>
+      </section>
+
+      <!-- Panel derecho: Lectura o Retos -->
+      <section class="panel side-col">
+        <!-- Vista Explorar -->
+        <div id="exploreView" class="quiz-box">
+          <div class="readout-box">
+            <div class="digital-time" id="digitalReadout">6:00</div>
+            <div class="english-phrase" id="englishReadout">It's six <span class="kw-oclock">o'clock</span>.</div>
+            <div class="spanish-hint" id="spanishReadout">Son las seis en punto.</div>
+            <button type="button" id="speakExploreBtn" class="btn primary" style="margin-top:4px;">🔊 Escuchar en inglés</button>
+          </div>
+          <div class="feedback-bar">
+            <span>💡 Arrastra la manecilla roja de los minutos en el reloj o usa los botones de abajo.</span>
+          </div>
+        </div>
+
+        <!-- Vista Quiz: ¿Qué hora es? -->
+        <div id="quizView" class="quiz-box" hidden>
+          <div class="quiz-score">
+            <span id="quizStats">Aciertos: 0 · Racha: 0</span>
+            <span>Mira el reloj y elige la frase</span>
+          </div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="feedback-bar" id="quizFeedback">
+            <span>Elige la hora correcta en inglés.</span>
+          </div>
+        </div>
+
+        <!-- Vista Pon la hora -->
+        <div id="setView" class="quiz-box" hidden>
+          <div class="quiz-score">
+            <span id="setStats">Aciertos: 0 · Racha: 0</span>
+            <span>Coloca las manecillas</span>
+          </div>
+          <div class="readout-box">
+            <div style="font-size:0.84rem;color:var(--muted);font-weight:700;">PON ESTA HORA EN EL RELOJ:</div>
+            <div class="english-phrase" id="setPrompt">It's quarter past six.</div>
+            <button type="button" id="speakSetBtn" class="btn">🔊 Escuchar otra vez</button>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button type="button" id="checkSetBtn" class="btn success" style="flex:1;">✔ Comprobar reloj</button>
+            <button type="button" id="nextSetBtn" class="btn primary" hidden>Siguiente →</button>
+          </div>
+          <div class="feedback-bar" id="setFeedback">
+            <span>Usa los botones o arrastra la manecilla roja y pulsa «Comprobar reloj».</span>
+          </div>
+        </div>
+
+        <details class="ref-details">
+          <summary>📋 Tabla rápida de ejemplos (como el cartel)</summary>
+          <div class="ref-grid" id="refGrid"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      const HOURS_EN = [
+        '', 'one', 'two', 'three', 'four', 'five', 'six',
+        'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+      ];
+      const HOURS_ES = [
+        '', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis',
+        'siete', 'ocho', 'nueve', 'diez', 'once', 'doce',
+      ];
+
+      const MINUTE_LABELS = {
+        0:  { text: "o'clock", kw: 'oclock', es: 'en punto' },
+        5:  { text: 'five past', kw: 'past', es: 'y cinco' },
+        10: { text: 'ten past', kw: 'past', es: 'y diez' },
+        15: { text: 'quarter past', kw: 'past', es: 'y cuarto' },
+        20: { text: 'twenty past', kw: 'past', es: 'y veinte' },
+        25: { text: 'twenty-five past', kw: 'past', es: 'y veinticinco' },
+        30: { text: 'half past', kw: 'past', es: 'y media' },
+        35: { text: 'twenty-five to', kw: 'to', es: 'menos veinticinco' },
+        40: { text: 'twenty to', kw: 'to', es: 'menos veinte' },
+        45: { text: 'quarter to', kw: 'to', es: 'menos cuarto' },
+        50: { text: 'ten to', kw: 'to', es: 'menos diez' },
+        55: { text: 'five to', kw: 'to', es: 'menos cinco' },
+      };
+
+      const state = {
+        mode: 'explore', // 'explore' | 'quiz' | 'set'
+        hour: 6,         // 1..12
+        minute: 0,       // 0, 5, 10, ..., 55
+        showGuide: true,
+        difficulty: 'full',
+        score: 0,
+        streak: 0,
+        targetH: 6,
+        targetM: 15,
+        answered: false,
+        dragging: false,
+      };
+
+      function nextHour(h) { return h === 12 ? 1 : h + 1; }
+      function pad2(n) { return String(n).padStart(2, '0'); }
+
+      function formatEnglishPlain(h, m) {
+        const info = MINUTE_LABELS[m];
+        if (m === 0) return `It's ${HOURS_EN[h]} o'clock.`;
+        const refH = m > 30 ? nextHour(h) : h;
+        return `It's ${info.text} ${HOURS_EN[refH]}.`;
+      }
+
+      function formatEnglishHtml(h, m) {
+        const info = MINUTE_LABELS[m];
+        if (m === 0) return `It's ${HOURS_EN[h]} <span class="kw-oclock">o'clock</span>.`;
+        const refH = m > 30 ? nextHour(h) : h;
+        const parts = info.text.split(' ');
+        const kw = parts.pop();
+        const cls = info.kw === 'past' ? 'kw-past' : 'kw-to';
+        return `It's ${parts.join(' ')} <span class="${cls}">${kw}</span> ${HOURS_EN[refH]}.`;
+      }
+
+      function formatSpanish(h, m) {
+        const info = MINUTE_LABELS[m];
+        const refH = m > 30 ? nextHour(h) : h;
+        const verb = refH === 1 ? 'Es la' : 'Son las';
+        return `${verb} ${HOURS_ES[refH]} ${info.es}.`;
+      }
+
+      function speakEnglish(text) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-GB';
+          utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+
+      let audioCtx = null;
+      function playBeep(freq, dur = 0.08, type = 'triangle', delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function allowedMinutes() {
+        if (state.difficulty === 'easy') return [0, 30];
+        if (state.difficulty === 'medium') return [0, 15, 30, 45];
+        return [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+      }
+
+      function randomTime() {
+        const mins = allowedMinutes();
+        return {
+          h: 1 + Math.floor(Math.random() * 12),
+          m: mins[Math.floor(Math.random() * mins.length)],
+        };
+      }
+
+      /* ---------- Renderizado del reloj analógico SVG ---------- */
+      function renderClock() {
+        const svg = $('clockSvg');
+        const cx = 230, cy = 200, R = 112;
+        const minAngle = ((state.minute * 6) - 90) * (Math.PI / 180);
+        const hrAngle = (((state.hour % 12) * 30 + state.minute * 0.5) - 90) * (Math.PI / 180);
+
+        const guideArcs = state.showGuide ? `
+          <!-- Mitad derecha PAST y mitad izquierda TO -->
+          <path d="M ${cx} ${cy - R + 6} A ${R - 6} ${R - 6} 0 0 1 ${cx} ${cy + R - 6} L ${cx} ${cy} Z" fill="rgba(21,128,61,0.10)"/>
+          <path d="M ${cx} ${cy + R - 6} A ${R - 6} ${R - 6} 0 0 1 ${cx} ${cy - R + 6} L ${cx} ${cy} Z" fill="rgba(3,105,161,0.10)"/>
+          <text x="${cx + 42}" y="${cy + 5}" text-anchor="middle" fill="#15803d" font-weight="800" font-size="13" opacity="0.6">PAST</text>
+          <text x="${cx - 42}" y="${cy + 5}" text-anchor="middle" fill="#0369a1" font-weight="800" font-size="13" opacity="0.6">TO</text>
+        ` : '';
+
+        // Números 1..12 + marcas de minutos
+        let ticks = '';
+        let nums = '';
+        let outerLabels = '';
+        const RING_LABELS = [
+          { m: 0,  lbl: "o'clock",         dx: 0,    dy: -136, anchor: 'middle', col: '#b8334a' },
+          { m: 5,  lbl: 'five past',       dx: 92,   dy: -118, anchor: 'start',  col: '#15803d' },
+          { m: 10, lbl: 'ten past',        dx: 128,  dy: -72,  anchor: 'start',  col: '#15803d' },
+          { m: 15, lbl: 'quarter past',    dx: 132,  dy: 5,    anchor: 'start',  col: '#15803d' },
+          { m: 20, lbl: 'twenty past',     dx: 126,  dy: 78,   anchor: 'start',  col: '#15803d' },
+          { m: 25, lbl: 'twenty-five past',dx: 84,   dy: 126,  anchor: 'start',  col: '#15803d' },
+          { m: 30, lbl: 'half past',       dx: 0,    dy: 146,  anchor: 'middle', col: '#15803d' },
+          { m: 35, lbl: 'twenty-five to',  dx: -84,  dy: 126,  anchor: 'end',    col: '#0369a1' },
+          { m: 40, lbl: 'twenty to',       dx: -126, dy: 78,   anchor: 'end',    col: '#0369a1' },
+          { m: 45, lbl: 'quarter to',      dx: -132, dy: 5,    anchor: 'end',    col: '#0369a1' },
+          { m: 50, lbl: 'ten to',          dx: -128, dy: -72,  anchor: 'end',    col: '#0369a1' },
+          { m: 55, lbl: 'five to',         dx: -92,  dy: -118, anchor: 'end',    col: '#0369a1' },
+        ];
+
+        for (let i = 0; i < 60; i++) {
+          const a = ((i * 6) - 90) * (Math.PI / 180);
+          const is5 = i % 5 === 0;
+          const r1 = R - (is5 ? 14 : 9);
+          const r2 = R - 4;
+          ticks += `<line x1="${cx + Math.cos(a) * r1}" y1="${cy + Math.sin(a) * r1}" x2="${cx + Math.cos(a) * r2}" y2="${cy + Math.sin(a) * r2}" stroke="${is5 ? '#1e293b' : '#94a3b8'}" stroke-width="${is5 ? 2.5 : 1.2}"/>`;
+        }
+        for (let n = 1; n <= 12; n++) {
+          const a = ((n * 30) - 90) * (Math.PI / 180);
+          const nx = cx + Math.cos(a) * (R - 27);
+          const ny = cy + Math.sin(a) * (R - 27) + 6;
+          nums += `<text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" fill="#1e293b" font-weight="900" font-size="18">${n}</text>`;
+        }
+        if (state.showGuide) {
+          RING_LABELS.forEach((rl) => {
+            const active = state.minute === rl.m;
+            outerLabels += `<text x="${cx + rl.dx}" y="${cy + rl.dy}" text-anchor="${rl.anchor}" fill="${rl.col}" font-weight="${active ? 900 : 700}" font-size="${active ? 13.5 : 11.5}" opacity="${active ? 1 : 0.78}">${rl.lbl}</text>`;
+          });
+        }
+
+        const hx = cx + Math.cos(hrAngle) * 58;
+        const hy = cy + Math.sin(hrAngle) * 58;
+        const mx = cx + Math.cos(minAngle) * 86;
+        const my = cy + Math.sin(minAngle) * 86;
+
+        svg.classList.toggle('clock-interactive', state.mode !== 'quiz');
+        svg.innerHTML = `
+          ${outerLabels}
+          <circle cx="${cx}" cy="${cy}" r="${R}" fill="#ffffff" stroke="#b8334a" stroke-width="11"/>
+          <circle cx="${cx}" cy="${cy}" r="${R + 6}" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+          ${guideArcs}
+          ${ticks}
+          ${nums}
+          <!-- Manecilla de las horas (corta, oscura) -->
+          <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+          <!-- Manecilla de los minutos (larga, roja) -->
+          <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#b8334a" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#b8334a" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="${cx}" cy="${cy}" r="7.5" fill="#b8334a" stroke="#1e293b" stroke-width="2"/>
+        `;
+      }
+
+      /* ---------- Arrastrar la manecilla de los minutos ---------- */
+      function setMinuteFromPointer(e) {
+        if (state.mode === 'quiz') return;
+        const svg = $('clockSvg');
+        const rect = svg.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * 460;
+        const py = ((e.clientY - rect.top) / rect.height) * 400;
+        let deg = (Math.atan2(py - 200, px - 230) * 180) / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        const snapped = (Math.round(deg / 30) * 5) % 60;
+        if (snapped !== state.minute) {
+          // Detectar cruce por las 12 para avanzar o retroceder la hora
+          if (state.minute >= 50 && snapped <= 10) state.hour = nextHour(state.hour);
+          else if (state.minute <= 10 && snapped >= 50) state.hour = state.hour === 1 ? 12 : state.hour - 1;
+          state.minute = snapped;
+          renderAll();
+        }
+      }
+
+      $('clockSvg').addEventListener('pointerdown', (e) => {
+        if (state.mode === 'quiz') return;
+        state.dragging = true;
+        $('clockSvg').setPointerCapture(e.pointerId);
+        setMinuteFromPointer(e);
+      });
+      $('clockSvg').addEventListener('pointermove', (e) => {
+        if (state.dragging) setMinuteFromPointer(e);
+      });
+      $('clockSvg').addEventListener('pointerup', () => { state.dragging = false; });
+
+      function adjustMinutes(delta) {
+        if (state.mode === 'quiz') return;
+        let total = (state.hour % 12) * 60 + state.minute + delta;
+        total = ((total % 720) + 720) % 720;
+        const h = Math.floor(total / 60);
+        state.hour = h === 0 ? 12 : h;
+        state.minute = Math.floor((total % 60) / 5) * 5;
+        playBeep(440, 0.04);
+        renderAll();
+      }
+
+      /* ---------- Modos de reto ---------- */
+      function startQuizRound() {
+        const t = randomTime();
+        state.hour = t.h;
+        state.minute = t.m;
+        state.targetH = t.h;
+        state.targetM = t.m;
+        state.answered = false;
+
+        const correctText = formatEnglishPlain(t.h, t.m);
+        const options = new Set([correctText]);
+        // Distractores realistas (mismo minuto con otra hora, o past/to intercambiado)
+        if (t.m !== 0 && t.m !== 30) {
+          options.add(formatEnglishPlain(t.h, 60 - t.m));
+          options.add(formatEnglishPlain(nextHour(t.h), t.m));
+        }
+        while (options.size < 4) {
+          const r = randomTime();
+          options.add(formatEnglishPlain(r.h, r.m));
+        }
+
+        const shuffled = [...options].sort(() => Math.random() - 0.5);
+        const box = $('quizOptions');
+        box.innerHTML = '';
+        shuffled.forEach((txt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn';
+          btn.textContent = txt;
+          btn.onclick = () => {
+            if (state.answered) return;
+            state.answered = true;
+            const ok = txt === correctText;
+            btn.classList.add(ok ? 'correct' : 'wrong');
+            if (!ok) {
+              [...box.children].forEach((b) => { if (b.textContent === correctText) b.classList.add('correct'); });
+            }
+            if (ok) {
+              state.score++; state.streak++;
+              playBeep(660, 0.08, 'triangle', 0); playBeep(880, 0.14, 'triangle', 0.08);
+              speakEnglish(correctText);
+              $('quizFeedback').className = 'feedback-bar ok';
+              $('quizFeedback').innerHTML = `<span>✔ ¡Correcto! ${t.h}:${pad2(t.m)} → ${correctText}</span><button type="button" class="btn primary" id="nextQuizBtn">Siguiente →</button>`;
+            } else {
+              state.streak = 0;
+              playBeep(180, 0.18, 'sawtooth');
+              $('quizFeedback').className = 'feedback-bar err';
+              $('quizFeedback').innerHTML = `<span>✖ Era: ${correctText}</span><button type="button" class="btn primary" id="nextQuizBtn">Siguiente →</button>`;
+            }
+            $('quizStats').textContent = `Aciertos: ${state.score} · Racha: ${state.streak}`;
+            $('nextQuizBtn').onclick = startQuizRound;
+          };
+          box.appendChild(btn);
+        });
+
+        $('quizFeedback').className = 'feedback-bar';
+        $('quizFeedback').innerHTML = '<span>Elige la frase correcta en inglés para este reloj.</span>';
+        renderAll();
+      }
+
+      function startSetRound() {
+        const t = randomTime();
+        state.targetH = t.h;
+        state.targetM = t.m;
+        state.hour = 12;
+        state.minute = 0;
+        state.answered = false;
+        $('setPrompt').innerHTML = formatEnglishHtml(t.h, t.m);
+        $('nextSetBtn').hidden = true;
+        $('checkSetBtn').disabled = false;
+        $('setFeedback').className = 'feedback-bar';
+        $('setFeedback').textContent = 'Coloca las manecillas en la hora pedida y pulsa «Comprobar reloj».';
+        speakEnglish(formatEnglishPlain(t.h, t.m));
+        renderAll();
+      }
+
+      $('checkSetBtn').onclick = () => {
+        if (state.answered) return;
+        const ok = state.hour === state.targetH && state.minute === state.targetM;
+        if (ok) {
+          state.answered = true;
+          state.score++; state.streak++;
+          playBeep(660, 0.08, 'triangle', 0); playBeep(880, 0.14, 'triangle', 0.08);
+          $('setFeedback').className = 'feedback-bar ok';
+          $('setFeedback').textContent = `✔ ¡Genial! Pusiste exactamente ${state.targetH}:${pad2(state.targetM)} (${formatEnglishPlain(state.targetH, state.targetM)})`;
+          $('checkSetBtn').disabled = true;
+          $('nextSetBtn').hidden = false;
+        } else {
+          state.streak = 0;
+          playBeep(180, 0.16, 'sawtooth');
+          $('setFeedback').className = 'feedback-bar err';
+          $('setFeedback').textContent = `✖ Ahora el reloj marca ${state.hour}:${pad2(state.minute)} (${formatEnglishPlain(state.hour, state.minute)}). ¡Ajústalo e inténtalo otra vez!`;
+        }
+        $('setStats').textContent = `Aciertos: ${state.score} · Racha: ${state.streak}`;
+      };
+      $('nextSetBtn').onclick = startSetRound;
+
+      /* ---------- Tabla de referencia (6:00 a 6:55 como en el cartel) ---------- */
+      function buildRefTable() {
+        const grid = $('refGrid');
+        grid.innerHTML = '';
+        for (let m = 0; m < 60; m += 5) {
+          const row = document.createElement('div');
+          row.className = 'ref-row';
+          row.innerHTML = `<b>6:${pad2(m)}</b><span>${formatEnglishHtml(6, m)}</span>`;
+          grid.appendChild(row);
+        }
+      }
+
+      function renderAll() {
+        renderClock();
+        $('digitalReadout').textContent = `${state.hour}:${pad2(state.minute)}`;
+        $('englishReadout').innerHTML = formatEnglishHtml(state.hour, state.minute);
+        $('spanishReadout').textContent = formatSpanish(state.hour, state.minute);
+        $('stepControls').style.visibility = state.mode === 'quiz' ? 'hidden' : 'visible';
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.tab-btn[data-mode]').forEach((b) => {
+          b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+        });
+        $('exploreView').hidden = mode !== 'explore';
+        $('quizView').hidden = mode !== 'quiz';
+        $('setView').hidden = mode !== 'set';
+
+        if (mode === 'quiz') startQuizRound();
+        else if (mode === 'set') startSetRound();
+        else renderAll();
+      }
+
+      /* ---------- Eventos ---------- */
+      document.querySelectorAll('.tab-btn[data-mode]').forEach((b) => {
+        b.onclick = () => setMode(b.dataset.mode);
+      });
+      document.querySelectorAll('[data-delta]').forEach((b) => {
+        b.onclick = () => adjustMinutes(Number(b.dataset.delta));
+      });
+      $('randBtn').onclick = () => {
+        const r = randomTime();
+        state.hour = r.h; state.minute = r.m;
+        playBeep(520, 0.05);
+        renderAll();
+      };
+      $('guideToggle').onclick = (e) => {
+        state.showGuide = !state.showGuide;
+        e.currentTarget.setAttribute('aria-pressed', String(state.showGuide));
+        e.currentTarget.textContent = `🏷️ Chuleta past / to: ${state.showGuide ? 'SÍ' : 'NO'}`;
+        renderClock();
+      };
+      $('diffSelect').onchange = (e) => {
+        state.difficulty = e.target.value;
+        if (state.mode === 'quiz') startQuizRound();
+        else if (state.mode === 'set') startSetRound();
+      };
+      $('speakExploreBtn').onclick = () => speakEnglish(formatEnglishPlain(state.hour, state.minute));
+      $('speakSetBtn').onclick = () => speakEnglish(formatEnglishPlain(state.targetH, state.targetM));
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'Telling the Time',
+          avatar: '🕒',
+          steps: [
+            { title: '¡Las horas en inglés!', text: 'La mitad derecha del reloj usa <strong>PAST</strong> (minutos que pasan de la hora) y la mitad izquierda usa <strong>TO</strong> (minutos que faltan para la siguiente hora).' },
+            { title: 'Reloj interactivo', text: 'Puedes <strong>arrastrar la manecilla roja</strong> de los minutos o usar los botones de +5 / −5 minutos para practicar.', highlight: '.clock-panel' },
+            { title: 'Tres modos para practicar', text: 'Usa <strong>Explorar</strong> para escuchar cómo se pronuncia cada hora, <strong>¿Qué hora es?</strong> para adivinarla y <strong>Pon la hora</strong> para colocar tú las manecillas.' },
+          ],
+        });
+      }
+
+      buildRefTable();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
