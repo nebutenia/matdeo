@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Balanza del Aldeano · Pesos y Ecuaciones</title>
+  <style>
+    :root {
+      --bg-dark: #151412;
+      --panel-bg: #23211d;
+      --panel-soft: #2e2b26;
+      --border: #0e0d0b;
+      --border-hi: #555047;
+      --text-main: #f4efe6;
+      --text-muted: #b5aa97;
+
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+      --rose: #fb7185;
+      --violet: #c084fc;
+      --grass: #5d9c35;
+      --dirt: #7c5638;
+      --wood: #a9814f;
+      --wood-dark: #6b4e2b;
+      --iron: #cbd5e1;
+
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Courier New", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-ui);
+      background:
+        radial-gradient(circle at 20% 0%, #263122 0%, transparent 45%),
+        linear-gradient(180deg, #1b1916 0%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 18px;
+    }
+
+    /* Layout principal: Izquierda Balanza Voxel · Derecha Columna de Diálogo estilo Disco Elysium */
+    .shell {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 14px;
+      flex: 1;
+      align-items: stretch;
+    }
+    @media (max-width: 880px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+
+    .mc-panel {
+      background: var(--panel-bg);
+      border: 3px solid var(--border);
+      box-shadow: inset 2px 2px 0 var(--border-hi), inset -2px -2px 0 #141210, 0 8px 22px rgba(0, 0, 0, 0.45);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    /* Cabecera compacta */
+    .top-bar {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--grass);
+      border: 3px solid #000;
+      box-shadow: inset 0 -10px 0 var(--dirt), inset 2px 2px 0 #84cc56;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .brand h1 {
+      font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+      color: #fde68a;
+      letter-spacing: 0.3px;
+    }
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    select {
+      background: var(--panel-soft);
+      color: var(--text-main);
+      border: 2px solid #000;
+      padding: 6px 9px;
+    }
+
+    .mc-btn {
+      cursor: pointer;
+      background: #4b4740;
+      color: #fff;
+      border: 2px solid #000;
+      box-shadow: inset 2px 2px 0 #706a60, inset -2px -2px 0 #2d2a26;
+      padding: 6px 11px;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .mc-btn:hover:not(:disabled) { background: #5e594f; }
+    .mc-btn:active:not(:disabled) { transform: translateY(1px); }
+    .mc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mc-btn.emerald {
+      background: #2f7d32;
+      box-shadow: inset 2px 2px 0 #5cb860, inset -2px -2px 0 #1b4d1d;
+    }
+    .mc-btn.emerald:hover:not(:disabled) { background: #3b963f; }
+    .mc-btn.gold {
+      background: #b45309;
+      box-shadow: inset 2px 2px 0 #f59e0b, inset -2px -2px 0 #78350f;
+    }
+
+    /* Columna Izquierda: Escena de la Balanza */
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .badge-pill {
+      background: #171513;
+      border: 2px solid #000;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #fde68a;
+    }
+    .balance-state {
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 2px solid #000;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .state-eq { background: #14532d; color: #86efac; }
+    .state-left { background: #78350f; color: #fde68a; }
+    .state-right { background: #1e3a8a; color: #bae6fd; }
+
+    .scene-box {
+      position: relative;
+      border: 3px solid #000;
+      border-radius: 4px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #5da9e9 0%, #9bd3f7 56%, #5d9c35 56%, #4a8028 62%, #7c5638 62%, #5c3e26 100%);
+      min-height: 360px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #scaleSvg {
+      width: 100%;
+      height: 100%;
+      max-height: 410px;
+      display: block;
+    }
+
+    /* Barra inferior de acciones táctiles / Modo libre */
+    .workbench {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .free-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 2px solid #3a362f;
+    }
+    .free-bar.visible { display: flex; }
+
+    /* Columna Derecha: Diálogo Procedural estilo Disco Elysium */
+    .dialogue-col {
+      display: flex;
+      flex-direction: column;
+      background: #1b1917;
+      border: 3px solid #000;
+      box-shadow: inset 2px 2px 0 #3f3a34, 0 8px 22px rgba(0, 0, 0, 0.5);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 460px;
+      max-height: calc(100vh - 96px);
+    }
+
+    .dlg-header {
+      background: #12100e;
+      border-bottom: 2px solid #000;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 800;
+    }
+
+    .dlg-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .entry {
+      border-left: 4px solid var(--gold);
+      padding: 6px 10px 6px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 0 6px 6px 0;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .entry.voice-mercader { border-left-color: var(--emerald); }
+    .entry.voice-logica { border-left-color: var(--cyan); }
+    .entry.voice-percepcion { border-left-color: var(--gold); }
+    .entry.voice-curiosidad { border-left-color: var(--violet); }
+    .entry.voice-jugador {
+      border-left-color: #94a3b8;
+      background: rgba(148, 163, 184, 0.08);
+      font-style: italic;
+    }
+    .entry.voice-ok { border-left-color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+    .entry.voice-err { border-left-color: var(--rose); background: rgba(251, 113, 133, 0.1); }
+
+    .speaker {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .voice-mercader .speaker { color: var(--emerald); }
+    .voice-logica .speaker { color: var(--cyan); }
+    .voice-percepcion .speaker { color: var(--gold); }
+    .voice-curiosidad .speaker { color: var(--violet); }
+    .voice-jugador .speaker { color: #cbd5e1; }
+    .voice-ok .speaker { color: #4ade80; }
+    .voice-err .speaker { color: var(--rose); }
+
+    .entry-text {
+      font-size: 0.93rem;
+      line-height: 1.46;
+      color: var(--text-main);
+    }
+    .entry-text strong { color: #fde68a; }
+
+    /* Opciones numeradas estilo Disco Elysium */
+    .dlg-choices {
+      border-top: 2px solid #000;
+      background: #141210;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      background: transparent;
+      color: #f3eadc;
+      border: 1px solid #35302a;
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .choice-btn:hover:not(:disabled) {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .choice-num {
+      color: var(--rose);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .choice-btn.ask-choice .choice-num { color: var(--cyan); }
+    .choice-btn.action-choice .choice-num { color: var(--emerald); }
+    .choice-btn.next-choice {
+      background: #1e4620;
+      border-color: #4ade80;
+      color: #dcfce7;
+      justify-content: center;
+      font-weight: 800;
+    }
+    .choice-btn.next-choice:hover { background: #265c29; }
+
+    .free-ans-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1f1c18;
+      border: 2px solid #443e36;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+    }
+    .free-ans-row label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .free-ans-row input {
+      width: 72px;
+      background: #0f0e0c;
+      color: #fde68a;
+      border: 2px solid #000;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">⚖️</div>
+      <div>
+        <h1>La Balanza del Aldeano</h1>
+        <p>Deduce pesos desconocidos de objetos y criaturas de Minecraft</p>
+      </div>
+    </div>
+    <div class="top-controls">
+      <select id="levelSelect" aria-label="Tipo de reto">
+        <option value="mix">🎲 Todos los retos (mezclado)</option>
+        <option value="direct">1 · Balanza directa (x + a = b)</option>
+        <option value="both">2 · Pesas a ambos lados</option>
+        <option value="multi">3 · Varios iguales (2x + a = b)</option>
+        <option value="ineq">4 · Balanza inclinada (&lt; o &gt;)</option>
+        <option value="chain">5 · Pista encadenada (2 pasos)</option>
+        <option value="free">🧪 Taller libre (probar pesos)</option>
+      </select>
+      <button id="newChallengeBtn" class="mc-btn emerald">Nuevo reto</button>
+      <button id="tutBtn" class="mc-btn">📖 Cómo jugar</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Columna Izquierda: Balanza Voxel -->
+    <section class="stage-col">
+      <div class="mc-panel hud-strip">
+        <span class="badge-pill" id="scorePill">Aciertos: 0 · Racha: 0</span>
+        <span class="balance-state state-eq" id="balanceBadge">⚖️ EQUILIBRADA (=)</span>
+        <span class="badge-pill" id="typePill">Nivel 1</span>
+      </div>
+
+      <div class="scene-box">
+        <svg id="scaleSvg" viewBox="0 0 640 380" aria-label="Balanza estilo Minecraft"></svg>
+      </div>
+
+      <div class="mc-panel workbench">
+        <span style="font-size:0.84rem;color:var(--text-muted);" id="workbenchTip">
+          Observa ambos platillos y usa el diálogo de la derecha para investigar o responder.
+        </span>
+        <div class="free-bar" id="freeBar">
+          <strong style="font-size:0.82rem;color:#fde68a;">Platillo Izq:</strong>
+          <button class="mc-btn" data-free="L:item">+ Objeto</button>
+          <button class="mc-btn" data-free="L:1">+1 kg</button>
+          <button class="mc-btn" data-free="L:2">+2 kg</button>
+          <button class="mc-btn" data-free="L:5">+5 kg</button>
+          <strong style="font-size:0.82rem;color:#bae6fd;margin-left:6px;">Der:</strong>
+          <button class="mc-btn" data-free="R:1">+1 kg</button>
+          <button class="mc-btn" data-free="R:2">+2 kg</button>
+          <button class="mc-btn" data-free="R:5">+5 kg</button>
+          <button class="mc-btn gold" id="freeClearBtn">Vaciar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Diálogo Procedural estilo Disco Elysium -->
+    <aside class="dialogue-col" aria-label="Diálogo e investigación">
+      <div class="dlg-header">
+        <span>📜 Cuaderno del Mercado</span>
+        <span id="clueCount">Investigación activa</span>
+      </div>
+      <div class="dlg-feed" id="dlgFeed" aria-live="polite"></div>
+      <div class="dlg-choices" id="dlgChoices"></div>
+    </aside>
+  </main>
+
+  <script src="tutorial-helper.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+
+      /* =====================================================================
+       * 1. CATÁLOGO DE ELEMENTOS Y CRIATURAS DE MINECRAFT (con curiosidades)
+       * ===================================================================== */
+      const ITEMS = [
+        { id: 'manzana', name: 'Manzana dorada', short: 'Manzana', emoji: '🍎', color: '#f59e0b', fact: 'En Minecraft, la Manzana dorada se fabrica rodeando una manzana con 8 lingotes de oro y da corazones extra de absorción.' },
+        { id: 'papa', name: 'Patata horneada', short: 'Patata', emoji: '🥔', color: '#d97706', fact: 'Las patatas de Minecraft a veces sueltan una Patata venenosa… ¡pero esta está recién sacada del horno y es segura!' },
+        { id: 'chorus', name: 'Fruta chorus', short: 'Chorus', emoji: '🟣', color: '#a855f7', fact: 'La Fruta chorus crece en las islas del End. Si te la comes, ¡te teletransporta unos bloques al azar!' },
+        { id: 'baya', name: 'Baya luminosa', short: 'Baya', emoji: '✨', color: '#eab308', fact: 'Las Bayas luminosas cuelgan en las cuevas frondosas e iluminan la oscuridad sin necesidad de antorchas.' },
+        { id: 'cabra', name: 'Cabra de montaña', short: 'Cabra', emoji: '🐐', color: '#e2e8f0', fact: 'Las cabras de Minecraft saltan hasta 10 bloques de altura y, si chocan contra un árbol o piedra, ¡pueden soltar un cuerno musical!' },
+        { id: 'oveja', name: 'Oveja lanuda', short: 'Oveja', emoji: '🐑', color: '#f8fafc', fact: 'Si a una oveja de Minecraft le pones la etiqueta «jeb_», ¡su lana cambia de colores como un arcoíris!' },
+        { id: 'ajolote', name: 'Ajolote', short: 'Ajolote', emoji: '🦎', color: '#f472b6', fact: 'El Ajolote vive en las cuevas frondosas y puede fingir que duerme bajo el agua para recuperar salud. ¡El ajolote azul es rarísimo!' },
+        { id: 'sniffer', name: 'Sniffer (Husmeador)', short: 'Sniffer', emoji: '🦕', color: '#10b981', fact: 'El Sniffer es una criatura antigua que nace de huevos encontrados en la arena del océano y olfatea semillas prehistóricas.' },
+        { id: 'armadillo', name: 'Armadillo', short: 'Armadillo', emoji: '🦔', color: '#b45309', fact: 'El Armadillo se enrolla como un bloque cuadrado si se asusta, y con sus escamas puedes fabricar armadura para tu lobo.' },
+        { id: 'allay', name: 'Allay', short: 'Allay', emoji: '🧚', color: '#38bdf8', fact: 'El Allay es un pequeño espíritu azul al que le encanta la música y recoge del suelo los objetos iguales al que le entregues.' },
+        { id: 'nautilo', name: 'Caparazón de nautilo', short: 'Nautilo', emoji: '🐚', color: '#fbbf24', fact: 'Con 8 caparazones de nautilo y un Corazón del mar puedes construir un Canalizador para respirar bajo el agua.' },
+        { id: 'amatista', name: 'Bloque de amatista', short: 'Amatista', emoji: '💎', color: '#c084fc', fact: 'Las geodas de amatista suenan como campanitas de cristal cada vez que caminas por encima.' },
+      ];
+
+      const state = {
+        mode: 'mix',
+        score: 0,
+        streak: 0,
+        puzzle: null,
+        solved: false,
+        simplified: false,
+        askedLogic: false,
+        askedPerc: false,
+        askedFact: false,
+        freeLeft: [],  // { kind:'item'|'weight', val, label, emoji, color }
+        freeRight: [],
+        freeItem: ITEMS[0],
+        freeItemWeight: 4,
+      };
+
+      /* ---------- Sonido WebAudio ---------- */
+      let audioCtx = null;
+      function beep(freq, dur = 0.08, type = 'square', vol = 0.04, delay = 0) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+      /* =====================================================================
+       * 2. GENERADOR PROCEDURAL DE ACERTIJOS DE BALANZA (5 tipos)
+       * ===================================================================== */
+      function buildOptions(correct, min = 1, max = 25) {
+        const set = new Set([correct]);
+        const deltas = [-3, -2, -1, 1, 2, 3, 4];
+        while (set.size < 4) {
+          const cand = correct + pick(deltas);
+          if (cand >= min && cand <= max) set.add(cand);
+        }
+        return shuffle([...set]);
+      }
+
+      function generatePuzzle(type) {
+        const chosenType = type === 'mix' ? pick(['direct', 'both', 'multi', 'ineq', 'chain']) : type;
+        const item = pick(ITEMS);
+
+        if (chosenType === 'direct') {
+          const x = randInt(2, 11);
+          const a = randInt(1, 6);
+          const b = x + a;
+          return {
+            type: 'direct',
+            typeLabel: 'Nivel 1 · Despeje directo',
+            item,
+            answer: x,
+            left: [{ kind: 'item', item, weight: x }, { kind: 'weight', weight: a }],
+            right: [{ kind: 'weight', weight: b }],
+            canSimplify: true,
+            simplifyDelta: a,
+            intro: `He puesto <strong>1 ${item.name}</strong> junto a una pesa de <strong>${a} kg</strong> en la izquierda, y una pesa de <strong>${b} kg</strong> en la derecha. La balanza está clavada en equilibrio. ¿Cuánto pesa ${item.name}?`,
+            logicHint: `Si los dos platillos pesan lo mismo, puedes quitar <strong>${a} kg de ambos lados</strong> sin romper el equilibrio: ${b} − ${a} = <strong>${x} kg</strong>.`,
+            percHint: `La aguja central está completamente vertical. El platillo izquierdo (${item.short} + ${a} kg) iguala exactamente al derecho (${b} kg).`,
+            options: buildOptions(x),
+          };
+        }
+
+        if (chosenType === 'both') {
+          const x = randInt(3, 10);
+          const a = randInt(2, 5);
+          const r1 = randInt(2, 6);
+          const r2 = x + a - r1;
+          return {
+            type: 'both',
+            typeLabel: 'Nivel 2 · Pesas a ambos lados',
+            item,
+            answer: x,
+            left: [{ kind: 'item', item, weight: x }, { kind: 'weight', weight: a }],
+            right: [{ kind: 'weight', weight: r1 }, { kind: 'weight', weight: r2 }],
+            canSimplify: true,
+            simplifyDelta: a,
+            intro: `En la izquierda hay <strong>1 ${item.name}</strong> y <strong>${a} kg</strong>. En la derecha hay dos pesas: <strong>${r1} kg</strong> y <strong>${r2} kg</strong>. Todo está en equilibrio. ¿Cuánto pesa ${item.name}?`,
+            logicHint: `Primero suma la derecha: ${r1} + ${r2} = <strong>${r1 + r2} kg</strong>. Ahora réstale los <strong>${a} kg</strong> que acompañan a ${item.short}.`,
+            percHint: `La balanza no se inclina ni un milímetro. A la derecha hay dos pesas que juntas suman ${r1 + r2} kg.`,
+            options: buildOptions(x),
+          };
+        }
+
+        if (chosenType === 'multi') {
+          const x = randInt(2, 8);
+          const a = randInt(1, 5);
+          const b = 2 * x + a;
+          return {
+            type: 'multi',
+            typeLabel: 'Nivel 3 · Dos objetos iguales',
+            item,
+            answer: x,
+            left: [{ kind: 'item', item, weight: x }, { kind: 'item', item, weight: x }, { kind: 'weight', weight: a }],
+            right: [{ kind: 'weight', weight: b }],
+            canSimplify: true,
+            simplifyDelta: a,
+            intro: `¡Atención! En el platillo izquierdo hay <strong>2 ${item.short}s iguales</strong> más <strong>${a} kg</strong>, equilibrados con <strong>${b} kg</strong> a la derecha. ¿Cuánto pesa <strong>uno solo</strong>?`,
+            logicHint: `Quita primero los ${a} kg de ambos lados: te quedan <strong>2 ${item.short}s = ${2 * x} kg</strong>. Como son iguales, reparte ${2 * x} entre 2.`,
+            percHint: `Ves dos iconos idénticos de ${item.short} en el platillo izquierdo. ¡No respondas el peso de los dos juntos, solo de uno!`,
+            options: buildOptions(x),
+          };
+        }
+
+        if (chosenType === 'ineq') {
+          const a = randInt(2, 5);
+          const rightW = randInt(8, 14);
+          const leftHeavier = Math.random() < 0.5;
+          const threshold = rightW - a;
+          // Si leftHeavier: x + a > rightW => x > threshold (única opción válida > threshold)
+          // Si !leftHeavier: x + a < rightW => x < threshold (única opción válida < threshold)
+          const validAns = leftHeavier ? threshold + randInt(2, 4) : Math.max(1, threshold - randInt(2, 3));
+          const wrongOpts = leftHeavier
+            ? [threshold, Math.max(1, threshold - 1), Math.max(1, threshold - 3)]
+            : [threshold, threshold + 2, threshold + 4];
+          const uniqueWrongs = [...new Set(wrongOpts)].filter((w) => w !== validAns);
+          while (uniqueWrongs.length < 3) uniqueWrongs.push(leftHeavier ? Math.max(1, threshold - uniqueWrongs.length - 1) : threshold + uniqueWrongs.length + 5);
+
+          return {
+            type: 'ineq',
+            typeLabel: 'Nivel 4 · Balanza desequilibrada',
+            item,
+            answer: validAns,
+            leftHeavier,
+            threshold,
+            left: [{ kind: 'item', item, weight: validAns }, { kind: 'weight', weight: a }],
+            right: [{ kind: 'weight', weight: rightW }],
+            canSimplify: false,
+            intro: leftHeavier
+              ? `¡Mira! La balanza se <strong>hunde por la izquierda</strong>: <strong>1 ${item.name} + ${a} kg</strong> pesa <strong>MÁS</strong> que <strong>${rightW} kg</strong>. Escribe o elige un peso que cumpla esta balanza.`
+              : `¡Mira! La balanza se <strong>hunde por la derecha</strong>: <strong>1 ${item.name} + ${a} kg</strong> pesa <strong>MENOS</strong> que <strong>${rightW} kg</strong>. Escribe o elige un peso que cumpla esta balanza.`,
+            logicHint: leftHeavier
+              ? `Si estuviera equilibrada, ${item.short} pesaría ${rightW} − ${a} = <strong>${threshold} kg</strong>. Como la izquierda pesa MÁS, busca un número <strong>mayor que ${threshold}</strong>.`
+              : `Si estuviera equilibrada, ${item.short} pesaría ${rightW} − ${a} = <strong>${threshold} kg</strong>. Como la izquierda pesa MENOS, busca un número <strong>menor que ${threshold}</strong>.`,
+            percHint: leftHeavier
+              ? `El brazo izquierdo cae hacia abajo: el platillo izquierdo es más pesado que los ${rightW} kg de la derecha.`
+              : `El brazo derecho cae hacia abajo: los ${rightW} kg de la derecha vencen al platillo izquierdo.`,
+            options: shuffle([validAns, ...uniqueWrongs.slice(0, 3)]),
+          };
+        }
+
+        // Nivel 5: Cadena de 2 objetos (sustitución)
+        const helperItem = pick(ITEMS.filter((it) => it.id !== item.id));
+        const helperW = randInt(2, 5);
+        const extra = randInt(1, 5);
+        const x = 2 * helperW + extra;
+        return {
+          type: 'chain',
+          typeLabel: 'Nivel 5 · Pista encadenada',
+          item,
+          answer: x,
+          left: [{ kind: 'item', item, weight: x }],
+          right: [
+            { kind: 'knownItem', item: helperItem, weight: helperW },
+            { kind: 'knownItem', item: helperItem, weight: helperW },
+            { kind: 'weight', weight: extra },
+          ],
+          canSimplify: false,
+          intro: `Ya sabemos que cada <strong>${helperItem.name} pesa ${helperW} kg</strong>. En la balanza equilibrada, <strong>1 ${item.name}</strong> pesa lo mismo que <strong>2 ${helperItem.short}s y ${extra} kg</strong>. ¿Cuánto pesa ${item.name}?`,
+          logicHint: `Sustituye cada ${helperItem.short} por su peso: ${helperW} + ${helperW} = <strong>${2 * helperW} kg</strong>. Luego súmale los <strong>${extra} kg</strong>.`,
+          percHint: `A la izquierda solo está ${item.name}. A la derecha ves dos ${helperItem.short}s (de ${helperW} kg cada uno) junto a una pesa de ${extra} kg.`,
+          options: buildOptions(x),
+        };
+      }
+
+      /* =====================================================================
+       * 3. RENDERIZADO DE LA BALANZA VOXEL (SVG con inclinación física)
+       * ===================================================================== */
+      function renderScale(leftList, rightList) {
+        const svg = $('scaleSvg');
+        const sumL = leftList.reduce((a, b) => a + b.weight, 0);
+        const sumR = rightList.reduce((a, b) => a + b.weight, 0);
+
+        let angle = 0;
+        const badge = $('balanceBadge');
+        if (sumL > sumR) {
+          angle = -11;
+          badge.textContent = '↙ INCLINADA A LA IZQUIERDA (>)';
+          badge.className = 'balance-state state-left';
+        } else if (sumR > sumL) {
+          angle = 11;
+          badge.textContent = '↘ INCLINADA A LA DERECHA (<)';
+          badge.className = 'balance-state state-right';
+        } else {
+          angle = 0;
+          badge.textContent = '⚖️ EQUILIBRADA (=)';
+          badge.className = 'balance-state state-eq';
+        }
+
+        const rad = (angle * Math.PI) / 180;
+        const pivotX = 320, pivotY = 128, armLen = 175;
+        const lx = pivotX - Math.cos(rad) * armLen;
+        const ly = pivotY - Math.sin(rad) * armLen;
+        const rx = pivotX + Math.cos(rad) * armLen;
+        const ry = pivotY + Math.sin(rad) * armLen;
+        const panDrop = 95;
+
+        const drawPanItems = (list, cx, panY) => {
+          const step = 52;
+          const startX = cx - ((list.length - 1) * step) / 2;
+          return list.map((obj, idx) => {
+            const x = startX + idx * step;
+            const y = panY - 26;
+            if (obj.kind === 'weight') {
+              return `
+                <g transform="translate(${x - 21}, ${y - 14})">
+                  <rect x="0" y="6" width="42" height="32" fill="#64748b" stroke="#0f172a" stroke-width="3"/>
+                  <rect x="3" y="9" width="36" height="6" fill="#94a3b8"/>
+                  <rect x="13" y="0" width="16" height="8" fill="#475569" stroke="#0f172a" stroke-width="2.5"/>
+                  <text x="21" y="29" text-anchor="middle" fill="#ffffff" font-family="Courier New, monospace" font-weight="bold" font-size="13">${obj.weight}kg</text>
+                </g>
+              `;
+            }
+            const tag = obj.kind === 'knownItem' ? `${obj.weight}kg` : '? kg';
+            const tagCol = obj.kind === 'knownItem' ? '#38bdf8' : '#fbbf24';
+            return `
+              <g transform="translate(${x - 23}, ${y - 20})">
+                <rect x="0" y="0" width="46" height="44" rx="4" fill="#292524" stroke="${obj.item.color}" stroke-width="3"/>
+                <text x="23" y="24" text-anchor="middle" font-size="22">${obj.item.emoji}</text>
+                <rect x="2" y="30" width="42" height="13" fill="#0f172a"/>
+                <text x="23" y="40" text-anchor="middle" fill="${tagCol}" font-family="Courier New, monospace" font-weight="bold" font-size="10">${tag}</text>
+              </g>
+            `;
+          }).join('');
+        };
+
+        const freeTotals = state.mode === 'free'
+          ? `<text x="${lx}" y="${ly + panDrop + 32}" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">Izquierda: ${sumL} kg</text>
+             <text x="${rx}" y="${ry + panDrop + 32}" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">Derecha: ${sumR} kg</text>`
+          : '';
+
+        svg.innerHTML = `
+          <!-- Nubes pixel -->
+          <rect x="60" y="28" width="68" height="18" fill="rgba(255,255,255,0.78)"/>
+          <rect x="78" y="18" width="34" height="12" fill="rgba(255,255,255,0.78)"/>
+          <rect x="480" y="36" width="84" height="18" fill="rgba(255,255,255,0.72)"/>
+
+          <!-- Base y poste de madera voxel -->
+          <rect x="235" y="312" width="170" height="28" fill="#6b4e2b" stroke="#000" stroke-width="3"/>
+          <rect x="240" y="315" width="160" height="6" fill="#9a7243"/>
+          <rect x="304" y="114" width="32" height="200" fill="#8b6438" stroke="#000" stroke-width="3"/>
+          <rect x="308" y="118" width="8" height="192" fill="#a9814f"/>
+
+          <!-- Aguja indicadora central -->
+          <line x1="${pivotX}" y1="${pivotY}" x2="${pivotX + Math.sin(rad) * 44}" y2="${pivotY - Math.cos(rad) * 44}" stroke="#fde047" stroke-width="5" stroke-linecap="square"/>
+
+          <!-- Brazo basculante -->
+          <line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="#000" stroke-width="16" stroke-linecap="square"/>
+          <line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="#cbd5e1" stroke-width="10" stroke-linecap="square"/>
+          <rect x="${pivotX - 11}" y="${pivotY - 11}" width="22" height="22" fill="#fbbf24" stroke="#000" stroke-width="3"/>
+
+          <!-- Cadenas y platillo izquierdo -->
+          <line x1="${lx}" y1="${ly}" x2="${lx - 58}" y2="${ly + panDrop}" stroke="#1e293b" stroke-width="3"/>
+          <line x1="${lx}" y1="${ly}" x2="${lx + 58}" y2="${ly + panDrop}" stroke="#1e293b" stroke-width="3"/>
+          <rect x="${lx - 82}" y="${ly + panDrop}" width="164" height="14" fill="#94a3b8" stroke="#000" stroke-width="3"/>
+          ${drawPanItems(leftList, lx, ly + panDrop)}
+
+          <!-- Cadenas y platillo derecho -->
+          <line x1="${rx}" y1="${ry}" x2="${rx - 58}" y2="${ry + panDrop}" stroke="#1e293b" stroke-width="3"/>
+          <line x1="${rx}" y1="${ry}" x2="${rx + 58}" y2="${ry + panDrop}" stroke="#1e293b" stroke-width="3"/>
+          <rect x="${rx - 82}" y="${ry + panDrop}" width="164" height="14" fill="#94a3b8" stroke="#000" stroke-width="3"/>
+          ${drawPanItems(rightList, rx, ry + panDrop)}
+
+          ${freeTotals}
+        `;
+      }
+
+      /* =====================================================================
+       * 4. DIÁLOGO PROCEDURAL ESTILO DISCO ELYSIUM
+       * ===================================================================== */
+      function addEntry(voiceClass, speaker, html) {
+        const feed = $('dlgFeed');
+        const div = document.createElement('div');
+        div.className = `entry ${voiceClass}`;
+        div.innerHTML = `<div class="speaker">${speaker}</div><div class="entry-text">${html}</div>`;
+        feed.appendChild(div);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function clearFeed() { $('dlgFeed').innerHTML = ''; }
+
+      function renderChoices() {
+        const box = $('dlgChoices');
+        box.innerHTML = '';
+
+        if (state.mode === 'free') {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn action-choice';
+          btn.innerHTML = `<span class="choice-num">1.</span><span>Cambiar objeto misterioso (ahora: ${state.freeItem.emoji} ${state.freeItem.name} = ${state.freeItemWeight} kg)</span>`;
+          btn.onclick = () => {
+            state.freeItem = pick(ITEMS);
+            state.freeItemWeight = randInt(2, 9);
+            addEntry('voice-curiosidad', 'CURIOSIDAD', `Ahora el objeto del taller es <strong>${state.freeItem.emoji} ${state.freeItem.name}</strong> (pesa ${state.freeItemWeight} kg). ${state.freeItem.fact}`);
+            renderChoices();
+          };
+          box.appendChild(btn);
+          return;
+        }
+
+        const p = state.puzzle;
+        if (!p) return;
+
+        if (state.solved) {
+          const nextBtn = document.createElement('button');
+          nextBtn.className = 'choice-btn next-choice';
+          nextBtn.textContent = '▶ Siguiente acertijo en el mercado';
+          nextBtn.onclick = startPuzzle;
+          box.appendChild(nextBtn);
+          return;
+        }
+
+        // 0. Campo libre para introducir cualquier resultado manualmente
+        const freeRow = document.createElement('div');
+        freeRow.className = 'free-ans-row';
+        freeRow.innerHTML = `
+          <label for="freeAnsInput">Tu respuesta:</label>
+          <input id="freeAnsInput" type="number" step="1" placeholder="?" aria-label="Introduce el peso en kilos" />
+          <span style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">kg</span>
+          <button type="button" id="freeAnsBtn" class="mc-btn emerald" style="margin-left:auto;">Comprobar</button>
+        `;
+        box.appendChild(freeRow);
+        const inp = freeRow.querySelector('#freeAnsInput');
+        const submitFree = () => {
+          const val = parseFloat(inp.value);
+          if (Number.isNaN(val)) {
+            addEntry('voice-percepcion', 'PERCEPCIÓN', 'Primero escribe un número en la casilla (por ejemplo, 5) o elige una opción de abajo.');
+            return;
+          }
+          handleAnswer(val);
+        };
+        freeRow.querySelector('#freeAnsBtn').onclick = submitFree;
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFree(); });
+
+        let num = 1;
+        // 1. Opciones rápidas de respuesta (pesos candidatos)
+        p.options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerHTML = `<span class="choice-num">${num++}.</span><span>«Creo que ${p.item.name} pesa <strong>${opt} kg</strong>.»</span>`;
+          btn.onclick = () => handleAnswer(opt);
+          box.appendChild(btn);
+        });
+
+        // 2. Acción visual: quitar pesas iguales de ambos lados (si aplica y aún no se ha hecho)
+        if (p.canSimplify && !state.simplified) {
+          const simpBtn = document.createElement('button');
+          simpBtn.className = 'choice-btn action-choice';
+          simpBtn.innerHTML = `<span class="choice-num">${num++}.</span><span>[ACCIÓN] Quitar ${p.simplifyDelta} kg de los dos platillos para simplificar</span>`;
+          simpBtn.onclick = () => {
+            state.simplified = true;
+            // Simplificar visualmente ambos platillos
+            p.left = p.left.filter((o) => o.kind !== 'weight');
+            const totalR = p.right.reduce((acc, o) => acc + o.weight, 0) - p.simplifyDelta;
+            p.right = [{ kind: 'weight', weight: totalR }];
+            beep(520, 0.08, 'triangle');
+            addEntry('voice-jugador', 'TÚ', `Quito ${p.simplifyDelta} kg de cada platillo a la vez.`);
+            addEntry('voice-logica', 'LÓGICA [Éxito]', `¡Jugada limpia! La balanza sigue equilibrada y ahora a la derecha solo quedan <strong>${totalR} kg</strong>.`);
+            renderScale(p.left, p.right);
+            renderChoices();
+          };
+          box.appendChild(simpBtn);
+        }
+
+        // 3. Árbol de preguntas a las voces internas (Lógica, Percepción, Curiosidad)
+        if (!state.askedLogic) {
+          const b = document.createElement('button');
+          b.className = 'choice-btn ask-choice';
+          b.innerHTML = `<span class="choice-num">${num++}.</span><span>[LÓGICA] «¿Cómo puedo deducir el peso paso a paso?»</span>`;
+          b.onclick = () => {
+            state.askedLogic = true;
+            addEntry('voice-logica', 'LÓGICA', p.logicHint);
+            renderChoices();
+          };
+          box.appendChild(b);
+        }
+
+        if (!state.askedPerc) {
+          const b = document.createElement('button');
+          b.className = 'choice-btn ask-choice';
+          b.innerHTML = `<span class="choice-num">${num++}.</span><span>[PERCEPCIÓN] «Examinar bien los platillos y la aguja…»</span>`;
+          b.onclick = () => {
+            state.askedPerc = true;
+            addEntry('voice-percepcion', 'PERCEPCIÓN', p.percHint);
+            renderChoices();
+          };
+          box.appendChild(b);
+        }
+
+        if (!state.askedFact) {
+          const b = document.createElement('button');
+          b.className = 'choice-btn ask-choice';
+          b.innerHTML = `<span class="choice-num">${num++}.</span><span>[CURIOSIDAD] «¿Qué es exactamente ${p.item.name}?»</span>`;
+          b.onclick = () => {
+            state.askedFact = true;
+            addEntry('voice-curiosidad', 'CURIOSIDAD', `${p.item.emoji} ${p.item.fact}`);
+            renderChoices();
+          };
+          box.appendChild(b);
+        }
+      }
+
+      function handleAnswer(chosen) {
+        const p = state.puzzle;
+        addEntry('voice-jugador', 'TÚ', `«Creo que ${p.item.name} pesa ${chosen} kg.»`);
+
+        if (chosen <= 0) {
+          beep(180, 0.16, 'sawtooth', 0.04);
+          addEntry('voice-curiosidad', 'CURIOSIDAD', `¡${chosen} kg! Si pesara cero o menos saldría flotando hacia las nubes cuadradas. Prueba con un número positivo.`);
+          renderChoices();
+          return;
+        }
+
+        // Caso especial: balanza inclinada (desigualdad) → cualquier número que cumpla la inclinación es válido
+        if (p.type === 'ineq') {
+          const ok = p.leftHeavier ? chosen > p.threshold : chosen < p.threshold;
+          if (ok) {
+            state.solved = true;
+            state.score++;
+            state.streak++;
+            beep(660, 0.1, 'square', 0.04, 0);
+            beep(880, 0.16, 'square', 0.04, 0.09);
+            addEntry('voice-ok', 'ALDEANO MERCADER', `¡Hrmmm! ¡Perfecto! Con <strong>${chosen} kg</strong> se cumple la inclinación (cualquier valor ${p.leftHeavier ? 'mayor' : 'menor'} que ${p.threshold} kg funciona).`);
+          } else if (chosen === p.threshold) {
+            state.streak = 0;
+            beep(180, 0.18, 'sawtooth', 0.04);
+            addEntry('voice-err', 'PERCEPCIÓN', `¡Casi! Con <strong>${chosen} kg</strong> la balanza quedaría exactamente <strong>equilibrada</strong>, pero aquí está inclinada hacia la ${p.leftHeavier ? 'izquierda' : 'derecha'}.`);
+          } else {
+            state.streak = 0;
+            beep(180, 0.18, 'sawtooth', 0.04);
+            addEntry('voice-err', 'LÓGICA', `Con <strong>${chosen} kg</strong> la balanza se inclinaría hacia el <strong>lado contrario</strong>. Necesitas un peso ${p.leftHeavier ? `mayor que ${p.threshold}` : `menor que ${p.threshold}`} kg.`);
+          }
+          $('scorePill').textContent = `Aciertos: ${state.score} · Racha: ${state.streak}`;
+          renderChoices();
+          return;
+        }
+
+        if (chosen === p.answer) {
+          state.solved = true;
+          state.score++;
+          state.streak++;
+          beep(660, 0.1, 'square', 0.04, 0);
+          beep(880, 0.16, 'square', 0.04, 0.09);
+          addEntry('voice-ok', 'ALDEANO MERCADER', `¡Hrmmm! ¡Exacto! <strong>${p.item.name} pesa ${p.answer} kg</strong>. Tienes buen ojo para los negocios del poblado.`);
+        } else {
+          state.streak = 0;
+          beep(180, 0.18, 'sawtooth', 0.04);
+          const diff = Math.abs(chosen - p.answer);
+          if (chosen > p.answer) {
+            addEntry('voice-err', 'ALDEANO MERCADER', `Hrmmm… demasiado pesado. Si ${p.item.short} pesara <strong>${chosen} kg</strong>, el platillo izquierdo se hundiría hacia abajo (te has pasado por ${diff} kg).`);
+          } else {
+            addEntry('voice-err', 'ALDEANO MERCADER', `Hrmmm… se queda muy ligero. Con <strong>${chosen} kg</strong> el platillo izquierdo subiría demasiado (te faltan ${diff} kg para equilibrar).`);
+          }
+        }
+
+        $('scorePill').textContent = `Aciertos: ${state.score} · Racha: ${state.streak}`;
+        renderChoices();
+      }
+
+      /* =====================================================================
+       * 5. CONTROL DE MODOS Y ARRANQUE
+       * ===================================================================== */
+      function startPuzzle() {
+        state.mode = $('levelSelect').value;
+        const isFree = state.mode === 'free';
+        $('freeBar').classList.toggle('visible', isFree);
+        $('workbenchTip').style.display = isFree ? 'none' : 'block';
+
+        clearFeed();
+        if (isFree) {
+          state.freeLeft = [];
+          state.freeRight = [];
+          $('typePill').textContent = 'Taller libre';
+          addEntry('voice-mercader', 'ALDEANO MERCADER', '¡Bienvenido al taller libre! Pon objetos y pesas en cada platillo con los botones de abajo y observa cómo se inclina o equilibra la balanza.');
+          renderScale(state.freeLeft, state.freeRight);
+          renderChoices();
+          return;
+        }
+
+        state.puzzle = generatePuzzle(state.mode);
+        state.solved = false;
+        state.simplified = false;
+        state.askedLogic = false;
+        state.askedPerc = false;
+        state.askedFact = false;
+
+        $('typePill').textContent = state.puzzle.typeLabel;
+        addEntry('voice-mercader', 'ALDEANO MERCADER', state.puzzle.intro);
+        renderScale(state.puzzle.left, state.puzzle.right);
+        renderChoices();
+      }
+
+      // Botones del taller libre
+      document.querySelectorAll('[data-free]').forEach((btn) => {
+        btn.onclick = () => {
+          const [side, kind] = btn.dataset.free.split(':');
+          const arr = side === 'L' ? state.freeLeft : state.freeRight;
+          if (arr.length >= 4) return;
+          if (kind === 'item') {
+            arr.push({ kind: 'knownItem', item: state.freeItem, weight: state.freeItemWeight });
+          } else {
+            arr.push({ kind: 'weight', weight: Number(kind) });
+          }
+          beep(440, 0.05, 'triangle');
+          renderScale(state.freeLeft, state.freeRight);
+        };
+      });
+      $('freeClearBtn').onclick = () => {
+        state.freeLeft = [];
+        state.freeRight = [];
+        renderScale(state.freeLeft, state.freeRight);
+      };
+
+      $('levelSelect').onchange = startPuzzle;
+      $('newChallengeBtn').onclick = startPuzzle;
+
+      if (window.initGameTutorial) {
+        window.initGameTutorial({
+          buttonId: 'tutBtn',
+          gameTitle: 'La Balanza del Aldeano',
+          avatar: '⚖️',
+          steps: [
+            { title: '¡Bienvenido al mercado voxel!', text: 'El Aldeano coloca objetos o criaturas de Minecraft (como un <strong>Ajolote</strong>, una <strong>Cabra</strong> o una <strong>Fruta chorus</strong>) junto a pesas en kilos.' },
+            { title: 'Mira cómo se inclina', text: 'La balanza puede estar <strong>equilibrada (=)</strong>, inclinada a la izquierda (&gt;) o a la derecha (&lt;). Eso te da la pista clave.', highlight: '.scene-box' },
+            { title: 'Investiga en el cuaderno', text: 'A la derecha puedes elegir tu respuesta, <strong>quitar pesas iguales de ambos lados</strong> o preguntar a tus voces de <em>Lógica</em>, <em>Percepción</em> y <em>Curiosidad</em>.', highlight: '.dialogue-col' },
+          ],
+        });
+      }
+
+      startPuzzle();
+    })();
+  </script>
+</body>
+</html>
