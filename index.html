@@ -890,21 +890,6 @@
     </footer>
   </div>
 
-  <!-- Toast discreto de invitación tras probar un juego -->
-  <div id="feedback-toast" class="hidden fixed bottom-4 right-4 z-40 max-w-sm pixel-panel bg-[var(--card)] p-3.5 space-y-2.5" role="status" aria-live="polite" style="position:fixed;bottom:1rem;right:1rem;z-index:40;max-width:22rem;">
-    <div class="flex items-start justify-between gap-2">
-      <div class="text-xs leading-relaxed">
-        <div class="font-bold text-[var(--foreground)]">💬 ¿Nos ayudas a mejorar?</div>
-        <p id="feedback-toast-msg" class="text-[var(--muted-foreground)] mt-0.5"></p>
-      </div>
-      <button type="button" id="feedback-toast-close" aria-label="Cerrar aviso" class="text-xs font-bold px-1.5 py-0.5 text-[var(--muted-foreground)]">✕</button>
-    </div>
-    <div class="flex items-center justify-end gap-2">
-      <button type="button" id="feedback-toast-later" class="pixel-btn px-2.5 py-1 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Ahora no</button>
-      <button type="button" id="feedback-toast-open" class="pixel-btn px-3 py-1 text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Dejar sugerencia</button>
-    </div>
-  </div>
-
   <!-- Modal de críticas constructivas (anónimo) -->
   <div id="feedback-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title" style="position:fixed;inset:0;z-index:50;background:rgba(24,34,45,0.55);padding:1rem;overflow-y:auto;">
     <div class="pixel-panel bg-[var(--card)] p-5 space-y-4" style="max-width:30rem;margin:3rem auto;">
@@ -5707,9 +5692,7 @@
 
     let activeModuleInstance = null;
     let activeModuleMeta = null;
-    let activeModuleEnteredAt = 0;
     let activeSubject = 'all';
-    const invitedGamesThisSession = new Set();
 
     const FEEDBACK_API = 'https://matdeo-comentarios.matdeo.workers.dev';
     const LOCAL_FEEDBACK_KEY = 'matdeo_offline_feedback_v1';
@@ -5725,19 +5708,12 @@
 
     const hostApi = {
       navigateToMenu() {
-        const finishedMod = activeModuleMeta;
-        const elapsedMs = activeModuleEnteredAt ? (Date.now() - activeModuleEnteredAt) : 0;
         if (activeModuleInstance) {
           activeModuleInstance.unmount();
           activeModuleInstance = null;
         }
         activeModuleMeta = null;
-        activeModuleEnteredAt = 0;
         renderMenu();
-        if (finishedMod && elapsedMs >= 15000 && !invitedGamesThisSession.has(finishedMod.id)) {
-          invitedGamesThisSession.add(finishedMod.id);
-          showFeedbackToast(finishedMod.id, finishedMod.title);
-        }
       },
       setHeaderActions(html) {
         const feedbackBtn = `
@@ -5756,13 +5732,11 @@
     function openModule(moduleId) {
       const mod = GAME_REGISTRY.find((m) => m.id === moduleId);
       if (!mod) return;
-      hideFeedbackToast();
       if (activeModuleInstance) {
         activeModuleInstance.unmount();
         activeModuleInstance = null;
       }
       activeModuleMeta = mod;
-      activeModuleEnteredAt = Date.now();
       const subj = SUBJECTS.find((s) => s.id === mod.subject);
       headerSubtitle.textContent = `${subj ? subj.title + ' · ' : ''}${mod.title} · v${mod.version}`;
       footerStatus.textContent = `Módulo activo: ${mod.id}`;
@@ -5794,10 +5768,17 @@
             <p class="text-xs leading-relaxed text-[var(--muted-foreground)]">${game.description}</p>
             ${submodesHtml}
           </div>
-          <button type="button" data-open-game="${game.id}"
-            class="pixel-btn w-full py-2.5 px-4 text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">
-            ${game.ctaLabel || 'Entrar →'}
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-open-game="${game.id}"
+              class="pixel-btn flex-1 py-2.5 px-4 text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">
+              ${game.ctaLabel || 'Entrar →'}
+            </button>
+            <button type="button" data-feedback-game="${game.id}"
+              class="pixel-btn py-2.5 px-3 text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] shrink-0"
+              title="Dejar opinión sobre ${game.title}">
+              💬 Opinar
+            </button>
+          </div>
         </article>
       `;
     }
@@ -5905,13 +5886,15 @@
       platformRoot.querySelectorAll('[data-open-game]').forEach((btn) => {
         btn.onclick = () => openModule(btn.getAttribute('data-open-game'));
       });
+
+      platformRoot.querySelectorAll('[data-feedback-game]').forEach((btn) => {
+        btn.onclick = () => openFeedbackModal(btn.getAttribute('data-feedback-game'));
+      });
     }
 
     /* =========================================================================
      * 8. SISTEMA DE CRÍTICAS CONSTRUCTIVAS ANÓNIMAS Y PANEL DEL CREADOR
      * ========================================================================= */
-    const feedbackToast = document.getElementById('feedback-toast');
-    const feedbackToastMsg = document.getElementById('feedback-toast-msg');
     const feedbackModal = document.getElementById('feedback-modal');
     const feedbackTargetSel = document.getElementById('feedback-target');
     const feedbackForm = document.getElementById('feedback-form');
@@ -5920,7 +5903,6 @@
     const feedbackStatus = document.getElementById('feedback-status');
     const feedbackSubmit = document.getElementById('feedback-submit');
     let selectedFeedbackCat = 'mejora';
-    let toastTargetId = 'menu_general';
 
     const FEEDBACK_EXTRA_TARGETS = [
       { id: 'menu_general', label: '🏠 Menú principal y navegación' },
@@ -5944,18 +5926,7 @@
       }
     }
 
-    function showFeedbackToast(gameId, gameTitle) {
-      toastTargetId = gameId;
-      feedbackToastMsg.textContent = `Has probado "${gameTitle}". ¿Quieres dejar una crítica constructiva anónima?`;
-      feedbackToast.classList.remove('hidden');
-    }
-
-    function hideFeedbackToast() {
-      feedbackToast.classList.add('hidden');
-    }
-
     function openFeedbackModal(defaultTargetId = 'menu_general') {
-      hideFeedbackToast();
       populateFeedbackSelect(defaultTargetId);
       feedbackStatus.textContent = '';
       feedbackStatus.style.color = '';
@@ -5967,9 +5938,6 @@
       feedbackModal.classList.add('hidden');
     }
 
-    document.getElementById('feedback-toast-close').onclick = hideFeedbackToast;
-    document.getElementById('feedback-toast-later').onclick = hideFeedbackToast;
-    document.getElementById('feedback-toast-open').onclick = () => openFeedbackModal(toastTargetId);
     document.getElementById('feedback-close').onclick = closeFeedbackModal;
     document.getElementById('feedback-cancel').onclick = closeFeedbackModal;
     feedbackModal.addEventListener('click', (e) => {
