@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pintamos el cubo</title>
+<meta name="description" content="Gira el cubo, separa sus piezas y descubre qué caras están pintadas.">
+<style>
+*{box-sizing:border-box}
+body{font:17px Arial,sans-serif;color:#202124;background:white;max-width:1100px;margin:auto;padding:24px}
+h1{font-size:32px;margin:0 0 8px}
+p{line-height:1.5}
+button,input{font:inherit}
+button{background:white;border:1px solid #bbb;border-radius:5px;padding:9px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#e8eff6;border-color:#416b91}
+fieldset{border:0;padding:0;margin:16px 0}
+legend{font-weight:bold;margin-bottom:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px}
+canvas{width:100%;height:480px;touch-action:none;border:1px solid #ddd;border-radius:6px;cursor:grab}
+canvas:active{cursor:grabbing}
+.controls{display:flex;flex-direction:column;gap:10px}
+.swatch{display:inline-block;width:14px;height:14px;border:1px solid #555;vertical-align:middle;margin-right:8px}
+label{cursor:pointer}
+input[type=range]{width:100%;accent-color:#416b91}
+table{border-collapse:collapse;width:100%;margin-top:15px}
+th,td{border-bottom:1px solid #ddd;text-align:center;padding:9px}
+th:first-child,td:first-child{text-align:left}
+small{color:#555}
+#results[hidden],#rules[hidden]{display:none}
+@media(max-width:720px){.layout{grid-template-columns:1fr}canvas{height:360px}body{padding:14px}}
+[hidden]{display:none!important}
+#lab{border:1px solid #b7cde0;background:#f4f8fc;border-radius:7px;margin-top:12px;padding:12px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#split{background:#315f88;color:white;border-color:#315f88;font-weight:bold}
+#gap{flex:1;min-width:85px;width:auto}
+#lab p{margin:9px 0 0;font-size:16px}
+#tools{margin-top:10px}
+#tools button,select{font:inherit;font-size:15px;padding:8px;background:white;border:1px solid #9aafc1;border-radius:5px;color:#234661}
+#tools button[aria-pressed=true]{background:#d6e8fa}
+.layout>div{min-width:0}
+canvas{display:block;margin-bottom:6px}
+@media(max-width:720px){.layout{gap:12px}.controls{display:contents}.layout>div:first-child{grid-row:3}canvas{height:clamp(245px,39vh,360px)}h1{font-size:26px}body{font-size:16px}p{margin:8px 0 12px}#lab{padding:9px}.row{gap:6px}#tools button,select{font-size:14px}}
+#palette{display:flex;gap:3px;max-width:100%;margin:auto}
+#palette button{background:transparent;border:0;padding:5px;min-width:0;width:44px;height:44px;border-radius:50%}
+#palette button::before{content:"";display:grid;place-items:center;background:var(--ink);height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#palette button[aria-pressed=true]::before{content:"✓";font-weight:bold;color:#17283b;outline:2px solid #203348;outline-offset:2px}
+@media(max-width:720px){.layout>div:first-child{grid-row:4}}
+</style>
+<h1>Pintamos el cubo</h1>
+<p>Imaginemos que pintamos todas las caras de un cubo y luego lo separamos en cubitos. ¿Cuántos cubitos tendrán 3, 2, 1 o ninguna cara pintada?</p>
+<div class="layout">
+  <div>
+    <canvas id="view" aria-label="Cubo tridimensional interactivo"></canvas>
+    <small>Arrastra para girar el cubo o usa las flechas del teclado.</small>
+    <div id="lab">
+      <div class="row"><button id="split">Separar cubitos</button><input id="gap" type="range" min="0" max="100" value="0" aria-label="Separación entre cubitos"></div>
+      <div id="tools" hidden>
+        <div class="row"><select id="layer" aria-label="Capa desde arriba"></select><button id="example">Ver un ejemplo</button><button id="back" hidden>Volver a la capa</button></div>
+        <p id="hint" aria-live="polite"></p>
+      </div>
+      <p id="intro">¿Hasta dónde llegó la pintura? Separa los cubitos para averiguarlo.</p>
+    </div>
+    <small id="limit" hidden>El despiece está disponible para tamaños del 2 al 5.</small>
+  </div>
+  <div class="controls">
+    <label for="size"><b>Dimensión: <span id="dim">4 × 4 × 4</span></b></label>
+    <input id="size" type="range" min="2" max="10" value="4" step="1">
+    <div><b>Pintura</b> · <span id="tone" aria-live="polite"></span>
+      <div id="palette" role="group" aria-label="Elige la pintura"></div>
+    </div>
+    <button id="paint" aria-pressed="true">Ver cubo pintado</button>
+    <button id="classify" aria-pressed="false">Clasifica por colores</button>
+    <fieldset>
+      <legend>¿Qué cubitos quieres ver?</legend>
+      <div id="filters"></div>
+    </fieldset>
+    <button id="reset">Restablecer la vista</button>
+    <label><input type="checkbox" id="show"> Mostrar los recuentos</label>
+    <label><input type="checkbox" id="general"> Mostrar la generalización</label>
+  </div>
+</div>
+<section id="results" hidden>
+  <h2>¿Cuántos cubitos hay?</h2>
+  <table>
+    <thead><tr><th>Caras pintadas</th><th>Número de cubitos</th></tr></thead>
+    <tbody id="counts"></tbody>
+  </table>
+  <p id="total"></p>
+  <h3>¿Cómo crece el patrón?</h3>
+  <div style="overflow-x:auto"><table id="growth"></table></div>
+</section>
+<section id="rules" hidden>
+  <h2>Generalización (n ≥ 2)</h2>
+  <table>
+    <tr><th>Caras pintadas</th><th>Número de cubitos</th></tr>
+    <tr><td>3 — Vértices</td><td>8</td></tr>
+    <tr><td>2 — Aristas sin los vértices</td><td>12(n − 2)</td></tr>
+    <tr><td>1 — Interior de las caras</td><td>6(n − 2)²</td></tr>
+    <tr><td>0 — Interior del cubo</td><td>(n − 2)³</td></tr>
+  </table>
+  <p>¿Cómo podemos justificar cada expresión a partir de la estructura del cubo?</p>
+</section>
+<script>
+const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d');canvas.tabIndex=0;let n=4,yaw=.65,pitch=.45,mode='paint',active=[true,true,true,true];const colors=['#a88bd0','#e6b64c','#65a978','#d86c69'], names=['0 caras pintadas','1 cara pintada','2 caras pintadas','3 caras pintadas'];
+for(let k=3;k>=0;k--){const l=document.createElement('label');l.style.display='block';l.style.margin='9px 0';l.innerHTML=`<input type="checkbox" checked data-k="${k}"> <span class="swatch" style="background:${colors[k]}"></span>${names[k]}`;$('filters').append(l)}
+const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]], faces=[[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],[[0,1,0],[0,1,1],[1,1,1],[1,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]];
+function category(x,y,z){return +(x===0||x===n-1)+ +(y===0||y===n-1)+ +(z===0||z===n-1)}
+function visible(x,y,z){return x>=0&&y>=0&&z>=0&&x<n&&y<n&&z<n&&(layer<0||y===layer)&&active[category(x,y,z)]}
+function rot(x,y,z){let a=x*Math.cos(yaw)+z*Math.sin(yaw), b=-x*Math.sin(yaw)+z*Math.cos(yaw);return [a,y*Math.cos(pitch)-b*Math.sin(pitch),y*Math.sin(pitch)+b*Math.cos(pitch)]}
+let gap=0, layer=-1, selected=null, solo=false, hits=[], frame=0, exampleIndex=-1;
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
+ canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+ const span=solo?1:n+(n-1)*gap, s=Math.min(w,h)*(solo?.35:.51)/span;
+ let list=[];hits=[];
+ for(let x=0;x<n;x++)for(let y=0;y<n;y++)for(let z=0;z<n;z++){
+   if(!visible(x,y,z))continue;
+   const cell=[x,y,z], chosen=selected&&cell.every((a,i)=>a===selected[i]);
+   if(solo&&!chosen)continue;
+   const k=category(x,y,z), c=cell.map((a,i)=>solo||(layer>=0&&i===1)?0:(a-(n-1)/2)*(1+gap));
+   for(let f=0;f<6;f++){
+     const d=dirs[f],adj=cell.map((a,i)=>a+d[i]), norm=rot(...d);
+     if(norm[2]<=.00001||(!gap&&!solo&&visible(...adj)))continue;
+     const exterior=adj.some(a=>a<0||a>=n);
+     const path=new Path2D();
+     faces[f].forEach((v,i)=>{
+       const [u,t]=rot(...v.map((a,j)=>a+c[j]-.5));
+       path[i?'lineTo':'moveTo'](w/2+u*s,h/2-t*s)
+     });
+     path.closePath();
+     list.push({cell,path,chosen,depth:rot(...c)[2],color:mode==='classify'&&!solo?colors[k]:exterior?ink:'#faf7ee',shade:.04+.12*(1-norm[2])+.07*(f<2)})
+   }
+ }
+ list.sort((a,b)=>a.depth-b.depth);
+ for(const f of list){
+   ctx.globalAlpha=selected&&!f.chosen?.21:1;
+   ctx.fillStyle=f.color;ctx.fill(f.path);
+   ctx.fillStyle='rgba(0,0,0,'+f.shade+')';ctx.fill(f.path);
+   ctx.strokeStyle=f.chosen&&!solo?'#a44700':'#465465';ctx.lineWidth=f.chosen&&!solo?2.4:.85;ctx.stroke(f.path);
+ }
+ ctx.globalAlpha=1;
+ hits=list.reverse();
+ if(!hits.length){ctx.textAlign='center';ctx.font='15px Arial';ctx.fillStyle='#414e5b';ctx.fillText('Activa otra categoría o cambia de capa.',w/2,h/2)}
+}
+function describe(){
+ $('tools').hidden=!gap;$('intro').hidden=!!gap;
+ $('split').textContent=gap?'Juntar cubitos':'Separar cubitos';
+ $('back').hidden=!selected;$('back').textContent=solo?'Ver su lugar':'Ver todos';
+ $('example').textContent=selected?'Otro ejemplo':'Ver un ejemplo';
+ let msg=mode==='paint'?'Toca un cubito para verlo de cerca. Solo se pintaron las caras exteriores.':'El color indica el grupo de cada cubito. Toca uno para ver la pintura.';
+ if(selected){
+   const k=category(...selected);
+   msg=['Estaba dentro del cubo. Otros cubitos tapaban sus seis caras, así que ninguna recibió pintura.','Estaba en una cara del cubo, lejos de los bordes. Solo una cara quedó al aire y se pintó.','Estaba en un borde (arista), entre dos esquinas. Dos caras quedaron al aire y se pintaron.','Estaba en una esquina (vértice). Tres caras quedaron al aire y se pintaron.'][k];
+   msg=solo?'Gíralo y cuenta las caras pintadas. '+msg:msg+' Toca el cubito marcado para verlo de cerca.';
+ }else msg+=' '+(n===2?'¿Hay algún cubito que no esté en una esquina?':'Prueba con la segunda capa. ¿Qué ocurre en el centro?');
+ $('hint').textContent=msg;
+}
+function clearPick(){selected=null;solo=false;exampleIndex=-1}
+function setGap(v){
+ gap=v*.014;$('gap').value=v;
+ if(!v){if(layer>=0){yaw=.65;pitch=.45}layer=-1;$('layer').value=-1;clearPick()}
+ describe();draw()
+}
+function initLab(){
+ cancelAnimationFrame(frame);if(layer>=0){yaw=.65;pitch=.45}$('lab').hidden=n>5;$('limit').hidden=n<=5;
+ $('layer').innerHTML='<option value="-1">Todas las capas</option>'+Array.from({length:n},(_,i)=>'<option value="'+(n-1-i)+'">Capa '+(i+1)+' de '+n+' (desde arriba)</option>').join('');
+ clearPick();layer=-1;setGap(n>5?0:+$('gap').value)
+}
+function values(m){return [(m-2)**3,6*(m-2)**2,12*(m-2),8]}
+function update(){n=+$('size').value;initLab();$('dim').textContent=`${n} × ${n} × ${n}`;$('counts').innerHTML=[3,2,1,0].map(k=>`<tr><td><span class="swatch" style="background:${colors[k]}"></span>${names[k]}</td><td>${values(n)[k]}</td></tr>`).join('');$('total').textContent=`Total: ${n**3} cubitos`;let ms=Array.from({length:Math.max(4,n-1)},(_,i)=>i+2);$('growth').innerHTML=`<tr><th>Lado del cubo</th>${ms.map(m=>`<th>${m}</th>`).join('')}</tr>`+[3,2,1,0].map(k=>`<tr><td>${names[k]}</td>${ms.map(m=>`<td>${values(m)[k]}</td>`).join('')}</tr>`).join('');draw()}
+$('size').oninput=update;
+let ink;
+const paints={Azul:'#78a9d8',Amarillo:'#ffda27',Naranja:'#ff912f',Verde:'#43c783',Rojo:'#fa6564',Violeta:'#b592ff'};
+for(const [name,color] of Object.entries(paints)){
+ const btn=document.createElement('button');
+ btn.title=name;btn.setAttribute('aria-label',name);btn.style.setProperty('--ink',color);
+ btn.setAttribute('aria-pressed',!ink);
+ if(!ink){ink=color;$('tone').textContent=name}
+ btn.onclick=()=>{
+   ink=color;$('tone').textContent=name;
+   for(const option of $('palette').children)option.setAttribute('aria-pressed',option===btn);
+   setMode('paint',true)
+ };
+ $('palette').append(btn)
+}
+function setMode(m,keepPick=false){
+ mode=m;if(!keepPick)clearPick();
+ $('paint').setAttribute('aria-pressed',m==='paint');$('classify').setAttribute('aria-pressed',m==='classify');describe();draw()
+}
+$('paint').onclick=()=>setMode('paint');$('classify').onclick=()=>setMode('classify');
+$('filters').onchange=e=>{active[+e.target.dataset.k]=e.target.checked;clearPick();describe();draw()};
+$('reset').onclick=()=>{yaw=.65;pitch=.45;active.fill(true);document.querySelectorAll('[data-k]').forEach(e=>e.checked=true);cancelAnimationFrame(frame);setGap(0);setMode('paint')};
+$('show').onchange=e=>$('results').hidden=!e.target.checked;
+$('general').onchange=e=>$('rules').hidden=!e.target.checked;
+$('gap').oninput=e=>{cancelAnimationFrame(frame);solo=false;setGap(+e.target.value)};
+$('split').onclick=()=>{
+ cancelAnimationFrame(frame);const start=performance.now(),from=+$('gap').value,to=gap?0:100;
+ if(layer>=0){yaw=.65;pitch=.45}clearPick();layer=-1;$('layer').value=-1;
+ function tick(t){
+   const u=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(0,(t-start)/550));
+   setGap(Math.round(from+(to-from)*u*u*(3-2*u)));
+   if(u<1)frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+};
+$('layer').onchange=e=>{layer=+e.target.value;clearPick();if(layer>=0){yaw=0;pitch=Math.PI/2} else{yaw=.65;pitch=.45}describe();draw()};
+$('example').onclick=()=>{
+ const samples=[[0,n-1,n-1],[1,n-1,n-1],[1,1,n-1],[1,1,1]].filter((p,i)=>(n>2||!i)&&active[category(...p)]);
+ if(!samples.length){$('hint').textContent='Activa una categoría que tenga cubitos para ver un ejemplo.';return}
+ exampleIndex=(exampleIndex+1)%samples.length;selected=samples[exampleIndex];
+ layer=selected[1];$('layer').value=layer;solo=true;yaw=.68;pitch=.57;describe();draw()
+};
+$('back').onclick=()=>{if(solo){solo=false;yaw=0;pitch=1.28}else clearPick();describe();draw()};
+let drag=null;
+canvas.onpointerdown=e=>{if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+ drag.moved=true;yaw+=dx*.009;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+dy*.009));drag.x=e.clientX;drag.y=e.clientY;draw()
+};
+canvas.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ if(gap&&!drag.moved&&!solo){
+   const r=canvas.getBoundingClientRect();ctx.save();ctx.resetTransform();
+   const hit=hits.find(f=>ctx.isPointInPath(f.path,e.clientX-r.left-1,e.clientY-r.top-1));ctx.restore();
+   if(hit){selected=hit.cell;solo=true;exampleIndex=-1}
+   else clearPick();
+   describe();draw()
+ }
+ drag=null
+};
+canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=null;
+canvas.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();yaw+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;
+ pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0)));draw()
+};
+update();if(window.ResizeObserver)new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
+
+</script></body></html>
