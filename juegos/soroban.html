@@ -1,0 +1,172 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Soroban · Matdeo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3efe4;color:#18222d;font:16px/1.4 system-ui,sans-serif;--ink:#243443;--blue:#1d6fe2}main{max-width:950px;margin:auto;padding:16px}header,nav,.row,.tools,.board,#hands,#rods,footer{display:flex;align-items:center;justify-content:center;gap:10px}header{justify-content:space-between;margin-bottom:16px}h1{font-size:30px;letter-spacing:-1.3px;margin:0}small,.micro{font-weight:800;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#48586a}button,select{cursor:pointer;background:#fffdf7;color:inherit;font:inherit;font-weight:720;border:1.6px solid var(--ink);border-radius:11px;padding:9px 14px;min-height:42px;touch-action:manipulation}button:active{translate:0 2px}button:hover{filter:brightness(.96)}button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #d97706;outline-offset:2px}.primary,[aria-pressed=true]:not(.bead){background:var(--blue);color:white;box-shadow:0 3px var(--ink)}nav button{flex:1}article,dialog{background:#fffdf7;border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px var(--ink);padding:20px;margin-top:18px}.tools{justify-content:space-between;flex-wrap:wrap}.tools button{padding:6px;width:42px}.row{gap:6px}.quiet{border-color:#c3c6c6;background:transparent}#goal{text-align:center;font-size:21px;font-weight:780;margin-top:16px}#number{text-align:center;font-size:66px;line-height:1.1;font-weight:850;font-variant-numeric:tabular-nums}#detail,#msg{text-align:center;font-weight:600;color:#48586a;min-height:24px}#msg{margin-top:13px}.board{gap:6%;margin:20px 0;background:radial-gradient(#dedbcf 1px, transparent 1.3px) center/18px 18px;border-radius:16px;padding:15px 0}.board>div{text-align:center}#rods{background:#fff8e6;border:9px solid #344556;box-shadow:0 4px #18222d,inset 0 2px 4px #0002;border-radius:13px;gap:0;position:relative;padding:0 7px}#rods:after{content:'';position:absolute;top:78px;background:#243443;height:10px;left:0;right:0;pointer-events:none}.rod{width:clamp(62px,9vw,92px);height:262px;position:relative;background:linear-gradient(90deg,transparent calc(50% - 4px),#af7641 calc(50% - 4px),#ffdc94 50%,#b98146 calc(50% + 4px),transparent calc(50% + 4px))}.bead{position:absolute;left:0;width:100%;height:34px;min-height:0;border:0;padding:0;background:none;transition:top .22s ease;touch-action:none}.bead:before{content:'';position:absolute;inset:1px 5%;background:#293847;clip-path:polygon(0 40%,24% 0,76% 0,100% 40%,100% 60%,76% 100%,24% 100%,0 60%)}.bead span{position:absolute;inset:3px 8%;clip-path:polygon(0 40%,24% 0,76% 0,100% 40%,100% 60%,76% 100%,24% 100%,0 60%);background:linear-gradient(#fff5,transparent 46%,#0001 47%,#0002),#ead4ad;font-size:15px;line-height:27px}.bead[aria-pressed=true] span{background:linear-gradient(#fff4,transparent 46%,#0002 47%,#0003),var(--c);color:white}#places{display:flex;margin:8px 16px 0}#places b{flex:1;font-size:14px}#hands{gap:0}.hand{width:clamp(150px,23vw,216px);font-weight:800;font-size:15px}.hand svg{width:100%;display:block;overflow:visible}.finger{cursor:pointer;touch-action:manipulation;outline:none!important}.finger:focus-visible .ghost,.finger:hover .ghost{stroke:var(--c);stroke-width:3}.ghost{fill:#fffdf7;stroke:#adbac6;stroke-dasharray:4 4;stroke-width:2}.skin{fill:#ffce96;stroke:#293847;stroke-width:3}.finger .skin{transition:transform .23s;transform-origin:0 130px;transform:scaleY(.31)}.finger.on .skin{transform:scaleY(1)}.finger text{font:bold 14px system-ui;fill:#536272;text-anchor:middle}.on text{fill:white}.on circle{fill:var(--c)}.wide .rod{width:clamp(60px,16vw,115px)}footer{flex-wrap:wrap}dialog{margin:auto;max-width:min(500px,94vw);max-height:88dvh}dialog::backdrop{background:#16243188}h2{margin:0}dialog p{line-height:1.55}[hidden]{display:none!important}.win{color:#08724b!important}#guide{background:#e8f2ff;padding:12px;border-radius:12px;text-align:center;margin:10px auto;max-width:600px}#guide button{margin:6px 3px 0;font-size:14px}
+@media(max-width:720px){main{padding:10px}article{padding:12px;margin-top:12px}nav,footer{gap:6px}button,select{font-size:14px;padding:7px 9px}nav button{padding:7px 2px}header{margin-bottom:10px}h1{font-size:25px}#goal{font-size:18px;margin-top:10px}#number{font-size:48px}#detail,#msg{font-size:14px}.board{margin:9px 0;gap:8px;padding:8px 0}.hand{width:min(43vw,185px);font-size:13px}.pair{flex-direction:column}.pair .hand{width:min(40vw,155px)}.pair .rod{width:89px}.pair .rod,.compact .rod{height:262px}.pair #rods{zoom:.83}.pair #places{margin:6px 12px 0}.micro{font-size:11px}.tools button{width:38px;min-height:38px}.tools{justify-content:center;gap:6px 14px}.row{gap:4px}small{font-size:10px}.wide .rod{width:min(17vw,95px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:720px){
+main:has(.pair) article{padding:9px}
+main:has(.pair) .tools{gap:4px 10px}
+main:has(.pair) #goal{margin-top:5px}
+main:has(.pair) #number{font-size:40px}
+main:has(.pair) #msg{margin-top:6px}
+main:has(.pair) header{margin-bottom:5px}
+main:has(.pair) #detail{min-height:18px}
+.pair{gap:1px;margin:4px 0;padding:2px 0}
+.pair .hand{width:min(39vw,143px)}
+.pair #rods{zoom:.78}
+.pair #places{margin-top:4px}
+}
+@media(min-width:721px) and (max-width:860px){.pair{gap:2%}.pair .hand{width:22vw}}
+</style>
+<main><header><div><small>Matdeo · Matemáticas</small><h1>Soroban</h1></div><button id="help">¿Cómo se juega?</button></header>
+<nav><button>Explora</button><button>Representa</button><button>Sumas</button><button>Restas</button></nav>
+<article><div class="tools"><div class="row" id="sizes"><span class="micro">Varillas</span><button>1</button><button>2</button><button>3</button><button>4</button></div><select id="level" aria-label="Dificultad" hidden><option>1 · Directo</option><option>2 · Amigos del 5</option><option>3 · Amigos del 10</option><option>4 · Mezcla</option></select><span class="micro" id="score"></span></div>
+<div id="goal"></div><div id="number" aria-live="polite"></div><div id="detail"></div>
+<div class="board"><div><div id="rods"></div><div id="places"></div></div><div id="hands"></div></div>
+<footer><button id="reset" class="quiet">↺ A cero</button><button id="hint">Pista</button><button id="check" class="primary">Comprobar</button></footer>
+<div id="msg" role="status"></div><div id="guide" hidden><div id="tip"></div><button id="back">Anterior</button><button id="step" class="primary">Ver movimiento</button><button id="exit">Practicar</button></div></article></main>
+<dialog id="rules"><h2>¿Qué es el soroban?</h2><p>Es el ábaco japonés. Hace siglos llegó a Japón desde China. Mucho antes de las calculadoras, los comerciantes ya hacían cuentas moviendo fichas.</p>
+<p><b>Solo cuentan las fichas que acercas a la barra central.</b> La de arriba vale 5 y cada una de abajo vale 1. Toca una ficha o deslízala hacia la barra. Para quitarla, aléjala.</p>
+<p><b>Prueba a formar el 6.</b> En este juego tus manos imitan el ábaco. Levanta el pulgar y otro dedo cualquiera. Mira qué dos fichas se han movido. Toca de nuevo un dedo para bajarlo.</p>
+<p>Imagina que miras el dorso de tus manos. La derecha cuenta unidades. La izquierda cuenta de diez en diez, así que su pulgar vale 50. Con tres o cuatro varillas, deja las manos y usa solo el ábaco. Cada salto a la izquierda multiplica por 10.</p>
+<p><b>¿Listo para un reto?</b> En Representa, forma el número que se pide. En Sumas y Restas, empieza con el número que ya está colocado y deja el resultado en el ábaco. Pulsa Comprobar.</p>
+<p><b>Truco del 5.</b> Si tienes 4 y quieres sumar 3, añade 5 y quita 2. Para restar 3 a 7, quita 5 y añade 2.</p>
+<p><b>Truco del 10.</b> Para sumar 8 a 6, añade una decena y quita 2 unidades. Para restar 8 a 14, quita una decena y añade 2 unidades. Usa Pista para ver cada movimiento.</p>
+<form method="dialog"><button class="primary">¡A jugar!</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s),els=s=>[...document.querySelectorAll(s)],colors=['#2563eb','#047958','#b45309','#c73131'],names=['Unidades','Decenas','Centenas','Millares'],short=['U','D','C','UM'],lev=$('#level')
+let n=1,mode=0,v=0,masks=[0,0],a=0,b=0,target=0,done=false,score=0,steps=[],pos=-1,previous=''
+const digit=(x,i)=>Math.floor(x/10**i)%10, count=m=>m.toString(2).split('1').length-1,rand=k=>Math.floor(Math.random()*k)
+function hand(i){
+let fingers=[ [65,38],[94,20],[123,30],[152,54],[18,68] ].map(([x,y],j)=>{
+let val=(j===4?5:1)*10**i
+return `<g transform="translate(${x} 0) ${j===4?'rotate(-32 0 125) translate(15 0)':''}"><g class="finger" tabindex="0" role="button" aria-label="${names[i]}, ${['índice','medio','anular','meñique','pulgar'][j]}, vale ${val}" data-i="${i}" data-j="${j}">
+<rect class="ghost" x="-14" y="${y}" width="28" height="${134-y}" rx="14"/><rect class="skin" x="-14" y="${y}" width="28" height="${137-y}" rx="14"/><circle cy="${y+16}" r="12" fill="transparent"/><text y="${y+21}" transform="scale(${i?-1:1} 1)">${val}</text></g></g>`}).join('')
+return `<div class="hand" style="--c:${colors[i]};color:var(--c)"><svg viewBox="-20 0 206 222"><g transform="${i?'translate(166 0) scale(-1 1)':''}"><path class="skin" d="M51 123 Q51 111 64 111 H152 Q166 111 166 127 V144 Q166 163 145 185 L145 206 H70 V184 Q37 161 25 139 Q16 121 32 116 Q41 113 51 123Z"/>${fingers}<path pointer-events="none" fill="#ffce96" d="M53 127 H164 V141 Q154 163 128 165 H69 L33 143 L27 125Z"/><path d="M57 149 Q70 142 79 151" fill="none" stroke="#dc985e" stroke-width="3" stroke-linecap="round"/><rect x="61" y="185" width="93" height="29" rx="8" fill="var(--c)" stroke="#293847" stroke-width="3"/><path stroke="#fff8" stroke-width="3" d="M73 191v17m8-17v17m8-17v17"/></g></svg>${i?'Izquierda · D':'Derecha · U'}</div>`
+}
+function build(){
+$('.board').className='board '+(n>2?'wide':n===2?'pair':'compact')
+$('#hands').hidden=n>2
+$('#hands').innerHTML=n>2?'':(n===2?hand(1):'')+hand(0)
+$('#rods').innerHTML=$('#places').innerHTML=''
+for(let i=n-1;i>=0;i--){
+$('#rods').innerHTML+=`<div class="rod" style="--c:${colors[i]}">${[0,1,2,3,4].map(j=>`<button class="bead" data-i="${i}" data-j="${j}" aria-label="${names[i]}, ficha ${j||'superior'}, vale ${(j?1:5)*10**i}"><span>${(j?1:5)*10**i}</span></button>`).join('')}</div>`
+$('#places').innerHTML+=`<b style="color:${colors[i]}">${n>2?short[i]:names[i]}</b>`
+}
+els('.finger,.bead').forEach(el=>{
+let i=+el.dataset.i,j=+el.dataset.j
+function move(dir=0){
+if(done||pos>=0)return
+let d=digit(v,i),z=d%5,f=d>=5
+if(el.matches('.finger')&&j!==4){masks[i]^=1<<j;z=count(masks[i])}
+else if(el.matches('.finger')||!j)f=dir?dir>0:!f
+else z=dir?(dir<0?Math.max(z,j):Math.min(z,j-1)):(z>=j?j-1:j)
+show(v+(z+5*f-d)*10**i);message()
+}
+if(el.matches('.finger')){el.onclick=()=>move();el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();move()}}}
+else{let y;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture(e.pointerId)};el.onpointerup=e=>{let dy=e.clientY-y;move(Math.abs(dy)>9?Math.sign(dy):0)};el.onclick=e=>{if(!e.detail)move()}}
+})
+}
+function show(x){
+v=x
+for(let i=0;i<2;i++){
+let z=digit(v,i)%5
+for(let j=0;count(masks[i])<z;j++)masks[i]|=1<<j
+while(count(masks[i])>z)masks[i]&=~(1<<Math.floor(Math.log2(masks[i])))
+}
+els('.finger,.bead').forEach(el=>{
+let i=+el.dataset.i,j=+el.dataset.j,d=digit(v,i),on
+if(el.matches('.finger')){on=j===4?d>=5:!!(masks[i]&1<<j);el.classList.toggle('on',on)}
+else{on=j?j<=d%5:d>=5;el.style.top=(j?(on?88:126)+(j-1)*34:(on?44:0))+'px'}
+el.setAttribute('aria-pressed',on)
+})
+$('#number').innerHTML=String(v).split('').map((d,j)=>`<span style="color:${colors[String(v).length-1-j]}">${d}</span>`).join('')
+let parts=[]
+for(let i=n-1;i>=0;i--){let d=digit(v,i),p=10**i;if(d>=5)parts.push(5*p);if(d%5)parts.push(d%5*p)}
+$('#detail').textContent=parts.length>1?parts.join(' + '):v===0?'Ninguna ficha junto a la barra':v+' '+(v===1?'unidad':'unidades')
+}
+function plan(start,delta){
+let x=start,list=[]
+function change(i,k,why=''){
+if(!k)return
+let p=10**i,d=digit(x,i),z=d+k,s=Math.sign(k),q=Math.abs(k),sign=s>0?'+':'−'
+if(z>9||z<0){
+let reason=why+' Para '+(s>0?'sumar ':'restar ')+q*p+', usa '+10*p+' y compensa con '+(10-q)*p+'.'
+change(i+1,s,reason);change(i,k-s*10,'Ahora compensa.');return
+}
+if(Math.sign(z%5-d%5)===-s){
+let reason=why+' '+q*p+' y '+(5-q)*p+' juntos valen '+5*p+'.'
+change(i,s*5,reason);change(i,k-s*5,'Ahora compensa.');return
+}
+let h=q>=5?5:q
+x+=s*h*p
+list.push({x,text:why+' '+names[i]+' · '+(s>0?'Acerca ':'Aleja ')+(h===5?'la ficha superior':h===1?'una ficha inferior':h+' fichas inferiores')+'. ('+sign+h*p+')'})
+if(q!==h)change(i,k-s*h)
+}
+for(let i=n-1;i>=0;i--)change(i,digit(Math.abs(delta),i)*Math.sign(delta))
+return list
+}
+function exercise(){
+let max=10**n,l=lev.selectedIndex,sub=mode===3
+for(let t=0;t<40;t++){
+if(mode===1){a=b=0;target=rand(max)}
+else if(!mode){a=b=target=0;break}
+else{
+let u=0,w=0
+if(l<3){
+let i=rand(n-(l===2?1:0)),p=10**i,d,k
+do{d=rand(10);k=1+rand(9)}while(l===2?d+k<10:d+k>=10||((d%5+k%5>=5)!==(l===1)))
+u=rand(max);u+=(d-digit(u,i))*p
+if(l===2&&digit(u,i+1)===9)u-=p*10
+w=k*p
+}else{u=rand(max-1);w=1+rand(max-1-u)}
+a=sub?u+w:u;b=sub?-w:w;target=a+b
+}
+if(previous!==[a,b,target].join())break
+}
+previous=[a,b,target].join()
+steps=mode===1?plan(0,target):plan(a,b)
+if(mode===1&&!target)steps=[{x:0,text:'Aleja todas las fichas de la barra.'}]
+$('#goal').textContent=['Toca una ficha o un dedo','Forma el número '+target,a+' + '+b+' = ?',a+' − '+Math.abs(b)+' = ?'][mode]
+restart()
+}
+function message(txt=''){
+$('#msg').className=done?'win':''
+$('#msg').textContent=txt||(mode?'Deja '+(mode===1?'el número':'el resultado')+' en el ábaco.':n===1?'Prueba el 6 con el pulgar y otro dedo.':n===2?'La mano izquierda cuenta de diez en diez.':'Cada varilla vale diez veces la de su derecha.')
+}
+function restart(){
+done=false;pos=-1;$('#guide').hidden=true;$('footer').hidden=false
+$('#reset').textContent=mode>1?'↺ Volver al '+a:'↺ A cero'
+$('#check').textContent=mode?'Comprobar':'Ir a retos'
+$('#hint').hidden=!mode;$('#reset').hidden=false;$('#score').textContent=mode?'Aciertos · '+score:''
+show(a);message()
+}
+function setup(){
+els('nav button').forEach((el,i)=>el.setAttribute('aria-pressed',mode===i))
+els('#sizes button').forEach((el,i)=>el.setAttribute('aria-pressed',n===i+1))
+lev.hidden=mode<2;lev.options[2].disabled=n===1
+if(n===1&&lev.selectedIndex===2)lev.selectedIndex=1
+build();exercise()
+}
+els('nav button').forEach((el,i)=>el.onclick=()=>{if(mode!==i){mode=i;setup()}})
+els('#sizes button').forEach((el,i)=>el.onclick=()=>{if(n===i+1)return;let old=v;n=i+1;setup();if(!mode)show(old%10**n)})
+lev.onchange=exercise
+$('#help').onclick=()=>{$('#rules').showModal();$('#rules').scrollTop=0}
+$('#reset').onclick=restart
+$('#check').onclick=()=>{
+if(!mode){mode=1;setup();return}
+if(done){exercise();return}
+if(v!==target){let i=n-1;while(digit(v,i)===digit(target,i))i--;message('Revisa '+names[i].toLowerCase()+'. El número que tienes es demasiado '+(v>target?'grande.':'pequeño.'));return}
+done=true;$('#score').textContent='Aciertos · '+(++score);$('#hint').hidden=$('#reset').hidden=true;$('#check').textContent='Siguiente →'
+message('¡Muy bien! '+(mode===1?'Has formado el '+v+'.':$('#goal').textContent.replace('?',v)))
+}
+function guide(k){
+pos=k;$('#guide').hidden=false;$('footer').hidden=true
+show(k?steps[k-1].x:a)
+message('Demostración · '+k+' de '+steps.length)
+$('#tip').textContent=k?steps[k-1].text:'Partimos de '+a+'. Observa las fichas que se acercan o se alejan de la barra.'
+$('#guide').scrollIntoView({block:'nearest'});$('#back').disabled=!k;$('#step').hidden=k===steps.length
+}
+$('#hint').onclick=()=>guide(0);$('#back').onclick=()=>guide(pos-1);$('#step').onclick=()=>guide(pos+1);$('#exit').onclick=()=>{restart();$('#goal').scrollIntoView({block:'nearest'})}
+setup()
+</script></html>
