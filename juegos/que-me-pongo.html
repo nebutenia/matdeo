@@ -1,0 +1,489 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>¿Qué me pongo? · Matdeo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#34382f;background:#fbf6e9;font:16px/1.4 'Trebuchet MS',Arial,sans-serif;--pine:#24594f;--rust:#a34330;--line:#d7cdb7}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.16' d='M0 0H170V170H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply;z-index:10}
+main,header,footer{max-width:1120px;padding:0 24px;margin:auto}header,.row,nav,.tools,.strip,footer{display:flex;align-items:center;gap:10px}header,.row,footer{justify-content:space-between}header{min-height:84px;border-bottom:1px solid var(--line)}.logo{font:bold 27px Georgia;letter-spacing:-1.6px;color:var(--pine);display:flex;align-items:center;gap:5px}.logo svg{width:37px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:14px;background:#fffcf4;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:bold}button{transition:background .16s,transform .16s}button:hover{background:#eee5d3}button:active{transform:translateY(2px)}:focus-visible{outline:3px solid #954227;outline-offset:3px}button.on,.primary{background:var(--pine);color:white;border-color:var(--pine)}.primary:hover,.on:hover{background:#163f38}.link,nav button,.tabs button{border:0;background:transparent;color:var(--pine)}nav,.tabs{background:#eee8d8;padding:4px;border-radius:18px}nav button{padding-inline:22px}.tools button{font-size:15px}.ico{width:21px;height:21px;vertical-align:-5px;margin-right:6px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:600;line-height:1.12}h1{font-size:clamp(34px,4vw,53px);letter-spacing:-2px;color:var(--pine)}h2{font-size:28px;letter-spacing:-.7px}h3{font-size:21px}.title{margin:22px 0 18px}.title p{margin-top:5px}.small,small{font-size:14px;color:#625f51}main{padding-bottom:18px}.work{display:grid;grid-template-columns:44% 1fr;gap:4%}.room{position:relative;background:#e6ead9;border-radius:48% 48% 25px 25px/35% 35% 25px 25px;min-height:460px;overflow:hidden}.scene,#model{position:absolute;width:100%;height:100%;inset:0}#model{display:grid;place-items:center;bottom:11%;top:auto;height:85%;filter:drop-shadow(3px 5px 0 #63431b20)}.person{position:absolute;height:100%;max-width:76%;overflow:visible;transform-origin:50% 95%;animation:breathe 5s infinite ease-in-out}.blink{transform-origin:120px 95px;animation:blink 5s infinite}.switch{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;background:#fffcf5;padding:3px;border-radius:30px;box-shadow:0 3px 8px #57372215}.switch button{min-height:40px;border-radius:25px;border:0;padding:7px 21px}
+@keyframes blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}}@keyframes breathe{50%{transform:scaleY(1.009) rotate(.65deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.closet{min-width:0;padding-top:5px}.rail,.strip,.tabs{display:flex;overflow:auto;gap:5px;scrollbar-width:thin;align-items:center}.rail{margin:8px 0 12px;border-bottom:2px solid #bc9472}.rail button,.tabs button{white-space:nowrap;font-size:15px}.rail button{border:none;background:none;border-radius:0;color:#635b4e;padding:9px 13px}.rail button.on{color:var(--rust);box-shadow:inset 0 -4px var(--rust);background:#f5e6d5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.piece{position:relative;border:1px dashed #cbbca1;background:#f6efdf;padding:10px 4px 8px;font-size:14px;font-weight:600;line-height:1.2}.piece svg{display:block;width:100%;height:clamp(76px,10vh,110px);margin:0 auto 6px;filter:drop-shadow(2px 3px 0 #734d3622)}.piece.sel{background:#e2eddf;border:2px solid var(--pine);padding:9px 3px 7px}.sel:after{content:'✓';position:absolute;right:5px;top:4px;border-radius:50%;background:var(--pine);color:white;width:22px;line-height:22px}.actions{display:flex;margin-top:12px;gap:7px;flex-wrap:wrap}.actions .primary{flex:1}.info{min-height:40px;padding:6px;color:var(--pine);font-size:15px}#msg{padding-top:7px;min-height:34px;color:#92412a;font-weight:bold}.album{margin-top:22px;padding:16px 0;border-top:2px dashed var(--line)}.strip{padding:9px 3px;gap:15px}.photo{flex-shrink:0;padding:5px;background:#fffdf6;box-shadow:1px 3px 6px #5941231c;border-radius:5px;font-size:13px;width:98px}.photo svg{display:block;height:115px;margin:auto;background:#edeedf;width:100%}.empty{font:italic 17px Georgia;color:#716653;padding:10px}.challenge{background:#f0e2ca;border-radius:20px;margin:12px 0;padding:14px 18px}.challenge p{margin-top:5px}.wrap{flex-wrap:wrap}.challenge input{width:132px}.tag{color:var(--rust);font-weight:bold;font-size:14px;letter-spacing:.5px}dialog{border:none;border-radius:24px;width:min(760px,96vw);max-width:96vw;padding:24px;color:inherit;background:#fcf7ea;max-height:92dvh}dialog::backdrop{background:#26291f75}.body{padding:16px 1px}.body p,.body h3,.body .tabs{margin:12px 0}.body .grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}.body .photo{width:100%}.body .photo svg{height:160px}.body label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;font-size:15px}.body select{max-width:62%}.body input[type=checkbox]{width:22px;accent-color:var(--pine)}.swatch{display:inline-block;width:26px;height:26px;border-radius:50%;border:1px solid #0002;margin-right:5px}.detail svg{height:185px;width:100%}.scroll{overflow:auto}table{border-collapse:collapse;text-align:center;margin:auto}td,th{border:1px solid var(--line);padding:4px}th svg{width:70px;height:55px;display:block;margin:auto}td button{min-width:72px}details{padding:5px 0 5px 14px;border-left:2px solid #bf9062}summary{cursor:pointer;padding:6px}footer{padding-block:14px;border-top:1px solid var(--line);font-size:13px}.math{font:22px/1.6 Georgia;color:var(--pine);overflow-wrap:anywhere}#notice{color:var(--rust)}.tools,.row>*{min-width:0}
+@media(max-width:800px){header,main,footer{padding-inline:14px}header{flex-wrap:wrap;gap:6px;padding-block:9px}nav{order:3;flex:1 0 100%}nav button{flex:1;padding-inline:5px;font-size:15px}.tools button{padding:7px}.work{gap:2%;grid-template-columns:40% 1fr}.grid{gap:6px}.room{min-height:395px}.piece{font-size:13px}.title{margin:12px 0}.title p{font-size:14px}.switch button{padding:6px 13px}}
+@media(max-width:620px){.logo{font-size:22px}.logo svg{width:28px}.tools{gap:2px}.tools button{font-size:14px}.work{display:block}.room{min-height:0;height:clamp(265px,36svh,360px);border-radius:110px 110px 20px 20px}.scene{width:100%}#model{height:82%;bottom:16%}.switch{bottom:3px}.closet h2{font-size:23px}.closet{margin-top:6px}.piece svg{height:65px}.piece{padding-block:5px}.piece.sel{padding-block:4px}.rail{margin:1px 0 7px}.rail button{padding-inline:10px}.actions{margin-top:7px}.actions button{padding-inline:9px;font-size:14px}.title p{display:none}.challenge{padding:10px;margin:8px 0}.challenge h3{font-size:18px}dialog{padding:15px}.body .grid{grid-template-columns:repeat(2,1fr)}h2{font-size:23px}.title button{padding:7px;font-size:14px}.title h1{font-size:31px}footer{flex-wrap:wrap}.small{font-size:13px}.tabs button{padding-inline:9px}}
+
+@media(min-width:621px){.work{align-items:start}.room{height:clamp(470px,64vh,600px);position:sticky;top:10px}.piece svg{height:clamp(70px,9vh,94px)}}
+@media(max-width:620px){.actions#act{position:sticky;bottom:4px;background:#fbf6e9;padding:5px 0;z-index:2}.closet{display:flex;flex-direction:column}#act{order:-1;margin-top:0;position:static!important}#msg{min-height:0;order:-1;padding:0}.room{height:clamp(256px,34svh,335px)}.actions#act button{padding-inline:7px}.actions#act svg{display:none}.piece svg{height:57px}}
+#scene{position:absolute;inset:0}.scene{overflow:visible}.body .tabs{padding-bottom:8px}.body details{padding-left:8px}.body details summary{overflow-wrap:anywhere}button:disabled{opacity:.6;cursor:default}
+
+.challenge h2{margin:6px 0 12px;color:var(--pine);font-size:clamp(22px,3vw,30px)}
+.inventory,.rack>div,.reply>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rack{background:#fffcf4;border-radius:12px;padding:8px 12px;max-width:100%;font-size:14px}
+.rack svg{display:block;width:60px;height:53px;margin:5px 0}
+.reply{margin:14px 0 8px;font-weight:bold}.reply label{display:block;margin-bottom:5px}.reply input{font-size:20px;text-align:center;width:120px}.ok,#feedback{font-weight:bold;color:var(--pine);margin:7px 0}.challenge p{margin-top:9px}
+@media(max-width:620px){.rack svg{width:44px;height:42px}.rack{padding:6px 8px;font-size:13px}.reply input{width:90px}.reply button{padding-inline:10px}.challenge h2{font-size:22px}.challenge p{font-size:15px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<header><div class="logo" id="logo"></div><nav id="nav"></nav><div class="tools" id="tools"></div></header>
+<main><div class="row title"><div><h1>¿Qué me pongo?</h1><p>Prueba, combina y guarda tus conjuntos favoritos.</p></div><div id="top"></div></div>
+<div id="quest"></div><div class="work"><section class="room" aria-label="Probador"><div id="scene"></div><div id="model" role="img"></div><div id="who" class="switch"></div></section>
+<section class="closet"><div class="row"><h2>El armario</h2><select aria-label="Elegir sección" id="sections" style="max-width:54%" onchange="category(this.value)"></select></div><div class="rail" id="rail"></div><div class="grid" id="grid"></div><div class="row" id="info"></div><div class="actions" id="act"></div><div role="status" id="msg"></div></section></div>
+<section class="album"><div class="row"><h2 id="albumTitle"></h2><button onclick="album()">Abrir álbum ↗</button></div><div id="strip" class="strip"></div></section><div id="notice"></div></main>
+<footer><span>Matdeo · Concepto de Amadeo Lorenzo</span><button class="link" onclick="about()">Cómo jugar y créditos</button></footer>
+<dialog id="modal"><div class="row"><h2 id="heading"></h2><button aria-label="Cerrar" onclick="closeBox()">✕</button></div><div id="body" class="body"></div></dialog>
+<script>
+const reds=['t1','h0','s2','j1','a0','n1','g1','b1']
+// Cada fila representa una forma de cubrir torso y piernas.
+// El resto son decisiones ordenadas por región, nunca por orden de clic.
+const seq=n=>Array.from({length:n},(_,i)=>i), ids=(k,n)=>seq(n).map(i=>k+i), key=o=>Object.keys(o).sort().map(k=>k+'='+o[k]).join('|')
+const extras=['h','n','j','f','e','g','b','a','l','r'], letters=['t','p','d','s',...extras]
+const edge=(t,p)=>!['t0p1','t1p1','t2p0'].includes(t+p)
+function engine(c){
+ let rows=[], groups=[], memo=new Map()
+ for(let t of ids('t',c.t))for(let p of ids('p',c.p)){
+ if(c.graph&&!edge(t,p)||c.ban&&t=='t0'&&p=='p0'||c.noRed&&t=='t1')continue
+ rows.push({t,p})
+ }
+ for(let d of ids('d',c.d))rows.push({d})
+ for(let k of ['s',...extras])if(c[k]){
+ let opts=ids(k,c[k]).filter(x=>!c.noRed||!reds.includes(x))
+ if(!c.must?.includes(k))opts.unshift('')
+ groups.push([k,opts])
+ }
+ function start(o){return [0,o.t=='t1',false]}
+ function step(i,state,x){
+ let [n,hit,left]=state,k=groups[i][0]
+ if(x&&k=='r'&&left)return null
+ n+=Number(!!x&&k!='s')
+ if(n>(c.max??99))return null
+ return [n,hit||x=='h0',left||!!x&&k=='l']
+ }
+ function ways(i,state){
+ if(!state)return 0
+ if(i==groups.length)return +(state[0]>=(c.min||0)&&(!c.union||state[1]))
+ let m=i+':'+state
+ if(!memo.has(m))memo.set(m,groups[i][1].reduce((a,x)=>a+ways(i+1,step(i,state,x)),0))
+ return memo.get(m)
+ }
+ const counts=rows.map(o=>ways(0,start(o))),total=counts.reduce((a,b)=>a+b,0)
+ function at(n){
+ if(n<0||n>=total)return
+ let r=0
+ while(n>=counts[r])n-=counts[r++]
+ let o={...rows[r]},st=start(o)
+ for(let i=0;i<groups.length;i++){
+ let [k,opts]=groups[i]
+ for(let x of opts){
+ let s=step(i,st,x),w=ways(i+1,s)
+ if(n<w){if(x)o[k]=x;st=s;break} n-=w
+ }}
+ return o
+ }
+ function rank(o){
+ let r=rows.findIndex(u=>u.d===o.d&&u.t===o.t&&u.p===o.p)
+ if(r<0)return -1
+ let n=counts.slice(0,r).reduce((a,b)=>a+b,0),st=start(o)
+ for(let i=0;i<groups.length;i++){
+ let [k,opts]=groups[i],v=o[k]||''
+ if(!opts.includes(v))return -1
+ for(let x of opts){if(x===v)break;n+=ways(i+1,step(i,st,x))}
+ st=step(i,st,v);if(!st)return -1
+ }
+ return ways(groups.length,st)&&key(at(n)||{})===key(o)?n:-1
+ }
+ return {rows,groups,counts,total,at,rank,start,step,ways}
+}
+function optimum(E){
+ let sets=[]
+ for(let m=0;m<64;m++){
+ let bag=['t0','t1','t2','p0','p1','p2'].filter((_,i)=>m>>i&1)
+ if(bag.length==4)sets.push([bag,E.rows.filter(o=>bag.includes(o.t)&&bag.includes(o.p)).length])
+ }
+ return sets.sort((a,b)=>b[1]-a[1])
+}
+function verify(){
+ const cases=[[1,1,0,0,0,1],[2,1,0,0,0,2],[2,2,0,0,0,4],[7,3,0,0,0,21],[1,1,1,0,0,2],[3,2,4,0,0,10],[3,2,4,3,0,30],[3,2,4,3,2,90]]
+ let tests=cases.map(([t,p,d,s,h,n])=>[{t,p,d,s,h,must:['s']},n])
+ tests.push([{t:1,p:1,l:2,r:2},5],[{t:3,p:2,h:2,union:true},10],[{t:3,p:3,graph:true},6],[{t:1,p:1,h:1,e:1,n:1,a:1,min:2,max:2},6])
+ for(let [c,n] of tests){
+ let E=engine(c),seen=new Set()
+ if(E.total!=n)throw Error('Conteo '+JSON.stringify(c))
+ for(let i of seq(n)){let o=E.at(i);if(E.rank(o)!=i||o.d&&(o.p||o.t))throw Error('Índice');seen.add(key(o))}
+ if(seen.size!==n)throw Error('Duplicado')
+ }
+ return tests.length
+}
+verify()
+const names={t:'Arriba',p:'Abajo',d:'Una pieza',s:'Calzado',h:'Cabeza',n:'Cuello',j:'Abrigos',f:'Gafas',e:'Pendientes',g:'Manos',b:'Cintura',a:'Bolsos',l:'Muñeca izq.',r:'Muñeca der.'}
+const ink='#473635',milk='#fff2d6',red='#ba493d',blue='#345875',gold='#e9aa45',sage='#659486',pink='#eea88f',plum='#855977'
+const P=(d,f='none',s=ink,w=1.8)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,C=(x,y,r,f,s='none',w=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,G=(a,t='')=>`<g transform="${t}">${a}</g>`,mirror=a=>a+G(a,'translate(240 0) scale(-1 1)'),pattern=id=>'url(#'+id+')'
+const flower=(x,y,r,color=milk)=>G(seq(6).map(i=>G(C(0,-5,3.8,color),'rotate('+60*i+')')).join('')+C(0,0,3,gold),'translate('+x+' '+y+') scale('+r+')')
+const defs=[['sea',12,milk,P('M0 5H12','none',blue,4)],['bud',26,sage,flower(8,8,.66)+C(21,21,2.4,milk)],['tartan',21,'#df9875',P('M4 0V21M0 4H21','none','#ac5654',5)+P('M13 0V21M0 13H21','none',milk,1)],['dot',14,plum,C(6,7,2,milk)],['denim',6,blue,P('M0 6L6 0','none','#456983',1)],['straw',6,'#edc173',P('M0 2H6','none','#c38e45',1)],['knit',10,'#bea6c5',P('M1 1L5 6L9 1','none','#99799d',1.5)]].map(([id,z,f,a])=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${z}" height="${z}"><rect width="${z}" height="${z}" fill="${f}"/>${a}</pattern>`).join('')
+const catalog={},boxes={t:'38 137 164 112',p:'60 218 120 166',d:'30 135 180 250',s:'48 347 144 62',h:'43 0 154 86',n:'66 129 108 81',j:'27 135 186 177',f:'58 69 124 55',e:'47 98 146 40',g:'20 235 200 59',b:'62 208 116 48',a:'2 249 86 103',l:'165 224 54 46',r:'21 224 54 46'}
+function add(k,name,fabric,desc,palette,svg,style='Diario'){
+ let id=k+Object.values(catalog).filter(a=>a.k==k).length
+ catalog[id]={id,k,name,type:name.split(' ')[0],regions:k=='d'?['t','p']:[k],layer:'ptdsjbnhfeglr a'.indexOf(k),fabric,desc,palette,svg,style,excludes:({t:['d'],p:['d'],d:['t','p'],l:['r'],r:['l']})[k]||[]}
+}
+const buttons=(x,y,n,gap=15)=>seq(n).map(i=>C(x,y+i*gap,2.6,milk,ink,1)).join('')
+const shirt=(f,detail='',sleeve=0)=>P('M103 145Q120 167 137 145L159 151Q172 155 177 169L'+(sleeve?'199 241L177 246L157 188':'187 188L161 199L157 189')+'L163 237Q121 243 77 237L83 189L'+(sleeve?'63 246L41 241':'79 199L53 188')+'L63 169Q68 155 81 151Z',f)+detail
+const collar=mirror(P('M103 143L120 155L104 170L91 149Z',milk))
+add('t','Marinera','Punto de algodón','Las rayas horizontales se cortan al llegar al ribete del cuello.',[blue,milk],shirt(pattern('sea'),P('M101 145Q120 170 139 145','none',blue,6)+P('M132 184H153V199L142 205L132 199Z',gold)),'Náutico')
+add('t','Camisa amapola','Popelina','El cuello tiene dos puntas. Una tira central tapa los ojales.',[red,milk],shirt(red,P('M120 159V238')+buttons(120,174,4,18)+collar,1),'Clásico')
+add('t','Blusa de jardín','Lino estampado','Las mangas tienen volumen y el cuello termina en dos lóbulos.',[sage,milk],shirt(pattern('bud'),mirror(P('M101 144Q77 148 96 165Q112 177 120 155Z',milk))+mirror(P('M80 151Q59 149 53 176Q49 199 79 195L86 167',pattern('bud')))))
+add('t','Jersey malva','Punto en espiga','Sigue las pequeñas uves del tejido con la mirada.',['#bea6c5',plum],shirt(pattern('knit'),P('M101 148V134H139V148Q120 158 101 148M77 227H163V240H77Z','#a887a9'),1),'Invierno')
+add('t','Polo de sol','Piqué','La abertura acaba en el pecho. Compáralo con la camisa.',[gold,blue],shirt(gold,collar+buttons(120,163,2,10)+P('M55 185L78 195M162 195L185 185','none',blue,5)),'Deportivo')
+add('t','Camiseta cometa','Algodón','Una costura diagonal une la manga raglán con el cuello.',[milk,sage],shirt(milk,mirror(P('M102 145L80 150Q65 156 53 188L79 199L83 187Z',sage))+P('M119 175L134 187L120 205L106 187Z',gold)+P('M120 205Q106 210 119 220')))
+add('t','Blusón de lunares','Crepé','Un canesú liso contrasta con los lunares del delantero.',[plum,milk],shirt(pattern('dot'),P('M83 151L103 145Q120 165 137 145L157 151V174H83Z',plum)+flower(120,166,.8),1))
+const pants=(f,long,extra='')=>P('M78 229H162Q171 250 169 274L'+(long?'169 372H129L120 273L111 372H71':'174 301H126L120 272L114 301H66')+'L71 274Q69 250 78 229Z',f)+P('M77 241H163M120 242V265M77 263Q97 258 96 242M144 242Q143 258 163 263','none',milk,1.4)+C(120,235,2.7,gold)+extra
+add('p','Vaqueros','Sarga vaquera','Fíjate en las líneas diagonales de la tela y en los bajos doblados.',[blue,'#82a3b8'],pants(pattern('denim'),1,mirror(P('M69 356H113V372H69Z','#85a6b9'))))
+add('p','Bermudas miel','Lona','Son pantalones cortos que llegan cerca de la rodilla.',[gold,milk],pants(gold,0,mirror(P('M76 267H101V285L88 290L76 285Z','#efbc64')+P('M76 273H101'))),'Verano')
+add('p','Falda de cuadros','Lana','Las líneas verticales y horizontales se cruzan en el tejido.',['#df9875',milk],P('M78 229H162L188 318Q120 333 52 318Z',pattern('tartan'))+P('M76 243H164M98 243L82 320M142 243L158 320'),'Clásico')
+add('p','Pantalón palazzo','Lino','Las perneras se abren hasta formar una campana ancha.',[sage,milk],P('M78 229H162L188 370H127L120 273L113 370H52Z',sage)+P('M77 243H163M99 243L86 365M141 243L154 365'))
+const dress=(f,sk,detail)=>shirt(f)+P('M78 218H162L'+sk+'Z',f)+detail
+add('d','Vestido margarita','Algodón','El cuerpo y la falda se unen en la cintura.',[sage,milk],dress(pattern('bud'),'199 326Q120 350 41 326',collar+P('M78 220H162','none',gold,9)),'Primavera')
+add('d','Mono añil','Sarga','Una sola pieza se divide en dos perneras.',[blue,milk],shirt(blue,buttons(120,167,4))+pants(blue,1)+P('M131 171H152V191H131Z',sage))
+add('d','Vestido de fiesta','Satén','La falda cae hasta los tobillos. El lazo marca la cintura.',[plum,milk],dress(plum,'195 363Q120 380 45 363',mirror(P('M120 220L94 209V231Z',pink))+C(120,220,7,pink,ink)),'Fiesta')
+add('d','Túnica de playa','Lino','Una pieza holgada con una cenefa cerca del bajo.',[milk,blue],dress(milk,'178 296H62',P('M65 281H175M67 273H173M102 148L120 180L138 148','none',blue,5)),'Verano')
+const shoes=(f,y,det)=>mirror(P('M76 '+y+'H107L109 397Q85 402 57 397Q52 386 67 381L76 377Z',f)+det+P('M57 394Q80 399 108 394','none',milk,4))
+add('s','Deportivas','Lona y goma','La suela clara se curva en la puntera.',[milk,blue],shoes('#fcf4da',369,P('M75 377L89 383M69 381L83 387M94 372V392','none',blue,3)),'Deportivo')
+add('s','Botines','Cuero','La caña cubre el tobillo y una hebilla sujeta la tira.',['#915338',gold],shoes('#915338',353,P('M76 367H107','none',ink,5)+C(85,367,4,gold)),'Invierno')
+add('s','Merceditas','Charol','Una correa cruza el empeine.',[red,milk],shoes(red,378,P('M75 377Q91 394 104 378',milk)+P('M86 378L83 387','none',red,5)),'Fiesta')
+add('h','Boina cereza','Fieltro de lana','Copa plana y rabillo corto. En Oloron-Sainte-Marie, en el Bearne francés, Laulhère fabrica boinas de lana.',[red,ink],P('M119 29Q113 17 128 11','none',ink,6)+P('M64 65Q39 47 76 30Q123 9 166 32Q191 46 174 60L171 68Q113 50 64 72Z',red)+P('M66 67Q115 46 173 64','none','#833438',5),'Clásico')
+add('h','Sombrero de paja','Paja trenzada','El ala ancha da sombra alrededor de la cara.',[gold,blue],P('M72 55Q75 8 98 16Q120 21 142 16Q166 8 168 55Z',pattern('straw'))+P('M72 44H168V57H72Z',blue)+P('M46 63Q44 48 118 51Q190 49 194 64Q195 73 121 65Q46 74 46 63Z',pattern('straw'))+flower(153,49,1.4),'Verano')
+add('h','Gorro de pompón','Lana tejida','El borde doblado forma una banda doble.',[plum,'#bea6c5'],C(122,16,14,plum)+P('M62 66Q66 20 120 23Q174 20 178 66Z',pattern('knit'))+P('M61 53Q120 44 179 53V72Q120 63 61 72Z',plum),'Invierno')
+add('h','Gorra de pista','Algodón','La visera sobresale por delante.',[sage,blue],P('M63 64Q70 18 123 26Q170 25 176 63Z',sage)+P('M64 63Q138 40 192 63Q202 76 149 69L64 68Z',blue)+P('M122 26Q146 33 148 54'),'Deportivo')
+add('n','Pajarita','Seda','Dos alas simétricas se unen en un nudo.',[plum,milk],mirror(P('M120 153L94 141V166Z',pattern('dot')))+C(120,154,7,plum,ink),'Fiesta')
+add('n','Bufanda','Lana','Las puntas terminan en flecos.',[red,gold],P('M126 152L144 148L159 196L139 201Z',red)+P('M91 141Q120 152 149 141L155 160Q120 172 85 160Z',red)+P('M138 190L154 185M141 201L143 206M149 199L151 204M156 197L158 202','none',gold,3),'Invierno')
+add('n','Collar de cuentas','Madera','Las cuentas forman un arco que termina en una flor.',[gold,milk],seq(15).map(i=>C(94+i*3.7,148+30*Math.sin(i*Math.PI/14),3.7,gold,ink,1)).join('')+flower(120,181,1.3),'Artesanal')
+function coat(f,y){return mirror(P('M99 143L75 152Q61 155 54 184L37 240L65 248L79 203L65 '+y+'H114L108 182Z',f)+P('M98 143L79 169L93 172L84 181L110 207Z',milk)+P('M77 220L101 225','none',ink,3))}
+add('j','Gabardina','Gabardina de algodón','Las solapas se doblan hacia fuera.',['#ca986b',milk],coat('#ca986b',300)+buttons(103,237,3),'Clásico')
+add('j','Chaqueta corta','Pana','Termina a la altura de la cintura. Observa los bolsillos.',[red,milk],coat(red,235),'Urbano')
+add('f','Gafas redondas','Metal','El puente une los dos aros.',[ink,gold],mirror(C(98,94,17,'#ffffff25',ink,3)+P('M81 91L69 87','none',ink,3))+P('M115 92Q120 88 125 92','none',ink,3))
+add('f','Gafas de sol','Acetato','El extremo superior de la montura se levanta.',[blue,milk],mirror(P('M72 80L116 85Q119 113 94 109Q79 110 72 80Z',blue)+P('M83 94L91 87M89 98L99 89','none',milk))+P('M115 88H125','none',ink,4),'Verano')
+add('e','Aros','Latón','El centro del círculo queda vacío.',[gold,ink],mirror(C(65,118,10,'none',ink,5)+C(65,118,10,'none',gold,3)))
+add('e','Pendientes de flor','Esmalte','Los pétalos rodean una cuenta central.',[milk,gold],mirror(flower(65,115,1.35)),'Artesanal')
+add('g','Manoplas','Punto','El pulgar tiene su propio espacio y los demás dedos comparten otro.',[plum,milk],mirror(P('M36 241L62 249L62 268Q55 272 54 266Q47 289 32 276Q26 271 36 241Z',pattern('dot'))),'Invierno')
+add('g','Mitones','Lana','Dejan las puntas de los dedos al aire.',[red,gold],mirror(P('M36 241L62 249L57 267L32 260Z',red)+P('M36 248L59 255','none',gold,3)))
+add('b','Cinturón','Cuero','La hebilla se ajusta con una pequeña lengüeta.',[ink,gold],P('M76 227H164V240H76Z',ink)+P('M108 225H132V242H108Z','none',gold,4))
+add('b','Fajín','Seda','Una banda ancha se anuda en un costado.',[red,pink],P('M77 218Q119 225 163 218V239H77Z',red)+P('M149 229L138 245L162 238L176 248L173 222Z',pink))
+add('a','Bolso de mano','Cuero','El asa corta permite llevarlo en la mano.',[red,gold],P('M22 292Q27 246 47 270Q57 276 59 292','none',ink,5)+P('M15 285H67L75 335H8Z',red)+P('M15 285L41 311L67 285Z',pink)+C(41,310,5,gold,ink))
+add('a','Capazo','Fibra vegetal','Las fibras trenzadas forman un cesto flexible.',[gold,sage],P('M20 287Q36 245 60 287','none',ink,4)+P('M4 283H80L65 333H19Z',pattern('straw'))+P('M11 301H74','none',sage,8)+flower(43,304,1.6),'Artesanal')
+for(let k of ['l','r']){
+ let side=k=='l'?'izquierda':'derecha',wrap=a=>G(a,k=='l'?'translate(240 0) scale(-1 1)':'')
+ add(k,'Reloj de sol · '+side,'Cuero y metal','Una esfera dorada sobre una correa oscura. Mira la mano del personaje.',[gold,ink],wrap(P('M36 244L61 251','none',ink,11)+C(49,247,10,gold,ink)+P('M49 241V247L54 250')))
+ add(k,'Reloj digital · '+side,'Silicona','La pantalla rectangular muestra cifras.',[sage,milk],wrap(P('M36 244L61 251','none',sage,14)+P('M40 237L60 242L56 257L36 252Z',blue)+P('M42 245L54 248','none',milk,4)),'Deportivo')
+}
+const pic=(v,a,cl='')=>`<svg class="${cl}" viewBox="${v}" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${a}</svg>`
+const thumb=id=>pic(boxes[id[0]],catalog[id].svg)
+function doll(o,q=0,live=false){
+ let skin=q?'#b96f50':'#f3b385',hair=q?'#35282b':'#743f32',x=k=>catalog[o[k]]?.svg||''
+ let rear=q?C(120,70,58,hair):mirror(P('M121 26Q57 12 57 81Q60 125 40 142Q62 169 99 150L120 124Z',hair))+C(66,47,28,hair)+C(60,40,22,hair)
+ let limbs=mirror(P('M78 256L114 263L104 385H74L79 320Z',skin)+P('M74 355H106V386H73Z',milk)+P('M80 159Q66 157 57 189L36 245Q22 276 40 278Q48 281 53 266Q62 275 59 250L87 194Z',skin))
+ let base=P('M105 121H135V146L156 155L160 229L166 269H124L120 259L116 269H74L80 229L84 155L105 146Z',milk)+P('M105 122H135V146Q120 161 105 146Z',skin)
+ let face=mirror(C(67,98,12,skin,ink)+P('M62 99Q62 92 69 98','none','#a95841'))+P('M68 74Q71 30 120 31Q174 30 172 77L171 101Q167 140 120 141Q73 140 69 102Z',skin)+mirror(C(87,111,8,q?'#bd5846':'#ed9276')+P('M88 81Q96 77 103 81','none',hair,3)+C(96,111,1.2,hair)+C(101,108,1,hair))+ '<g class="blink">'+mirror(C(98,95,5,ink)+C(99,93,1.4,milk))+'</g>'+P('M119 97L116 104L121 105','none','#a65d42')+P('M111 116Q120 124 129 116','none',ink,2.4)
+ let fringe=q?seq(8).map(i=>C(68+15*i,58-16*Math.sin(i*.45),16+(i%3)*2,hair)).join('')+P('M77 51Q81 42 89 47M97 34Q107 25 113 32M132 45Q139 36 146 41','none','#644339',3):P('M64 91Q45 32 117 24Q180 17 177 90Q154 78 145 52Q113 82 79 72L70 93Z',hair)+P('M78 60Q89 40 108 39M91 64Q117 60 130 44M154 45L165 63','none','#ad6544',3)+(o.h?'':flower(65,67,1.55))
+ return pic('0 0 240 414',rear+limbs+base+(x('s')||shoes('#987659',377,''))+x('p')+x('t')+x('d')+x('b')+x('j')+face+fringe+x('e')+x('f')+x('h')+x('n')+x('g')+x('l')+x('r')+x('a'),live?'person':'mini')
+}
+const $=id=>document.getElementById(id),put=(id,v)=>$(id).innerHTML=v
+put('defs',defs)
+const icons={book:'M2 4Q8 2 12 6Q16 2 22 4V20Q16 18 12 21Q8 18 2 20ZM12 6V21',save:'M2 6H7L9 3H15L17 6H22V21H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',gear:'M3 6H8M13 6H21M3 17H12M17 17H21M8 3H13V9H8ZM12 14H17V20H12Z',hanger:'M9 6A3 3 0 1 1 12 9V11L2 18Q1 20 4 20H20Q23 20 22 18L12 11',star:'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z'}
+const icon=k=>pic('0 0 24 24',P(icons[k],'none','currentColor',1.8),'ico')
+const B=(s,fn,cl='',attrs='')=>`<button class="${cl}" onclick="${fn}" ${attrs}>${s}</button>`,arg=(fn,k)=>fn+"('"+k+"')",toggle=(s,fn,b)=>B(s,fn,b?'on':'','aria-pressed="'+!!b+'"')
+put('logo',pic('0 0 40 40',flower(20,20,2.1,'#c55d40')+C(20,20,6,milk))+'matdeo')
+put('tools',B(icon('book')+'Moda','lexicon()','link')+B(icon('gear')+'Aula','teacher()'))
+const sparkle=(x,y,r)=>G(P('M0 -14Q1 0 10 0Q1 1 0 14Q-1 1 -10 0Q-1 0 0 -14',gold,'none'),'translate('+x+' '+y+') scale('+r+')')
+const plant=P('M65 375Q69 310 41 270M67 368Q78 296 102 283M63 362L27 322','none','#48664e',3)+P('M57 314Q16 306 34 249Q67 263 57 314M72 341Q65 279 111 272Q106 318 72 341M60 357Q11 357 13 311Q47 305 60 357','#587c61','none')+P('M62 352Q34 301 15 317M77 328L103 283M55 307L37 264','none','#a0b18a')+P('M30 354H100L88 417Q68 427 43 417Z','#cb7954','#8d533c')+P('M27 349H103V366H27Z','#e7a275','#8d533c')+P('M40 378L52 391L64 378L76 391L91 378','none',milk,4)
+put('scene',pic('0 0 460 500',P('M-300 389Q234 377 760 389V500H-300Z','#e2cdab','none')+P('M-300 408H760M-300 441H760M69 387L32 500M368 387L417 500','none','#c7aa88',1)+'<ellipse cx="227" cy="425" rx="178" ry="39" fill="#d89777"/><ellipse cx="227" cy="425" rx="163" ry="32" fill="none" stroke="#f8d7ac" stroke-width="4" stroke-dasharray="6 5"/><ellipse cx="230" cy="424" rx="89" ry="14" fill="#a96351" opacity=".45"/>'+plant+P('M365 361L353 416M415 361L425 416M360 395H420','none','#84593f',9)+P('M345 345Q390 338 435 345V363Q389 370 345 363Z','#c78d59','#795437')+P('M354 322Q341 332 355 342H427Q441 329 425 322Z',pattern('sea'))+P('M369 302Q350 303 354 321H424Q429 308 420 302Z',gold)+P('M375 0V117','none','#72553d',3)+C(375,165,18,milk)+P('M329 161L357 110H393L421 161Q377 172 329 161Z',pattern('straw'),'#a67640')+sparkle(100,136,1.3)+sparkle(78,158,.65)+sparkle(365,233,1)+sparkle(390,218,.55)+sparkle(305,48,.85),'scene'))
+const sizes=Object.fromEntries(letters.map(k=>[k,Object.values(catalog).filter(a=>a.k==k).length]))
+const free={...sizes}, config=(t,p,rest={})=>({t,p,...rest})
+const lessons=[
+['Primer cambio',config(1,2),'count','La camiseta es siempre la misma. ¿Cuántos pantalones distintos puedes ponerle?'],
+['Por parejas',config(3,2),'count','Deja puesta una parte de arriba y prueba todas las de abajo.'],
+['Una fila por prenda',config(7,3),'count','¿Cuántas parejas hace cada parte de arriba?'],
+['Una o dos piezas',config(3,2,{d:4}),'count','Cada pieza entera va sola. Súmala a las parejas.'],
+['Con o sin sombrero',config(2,2,{h:2}),'count','Prueba con boina, con sombrero y con la cabeza libre.'],
+['¿En qué muñeca?',config(1,1,{l:2,r:2}),'count','Hay dos relojes. Prueba cada lado y deja también las manos libres.'],
+['Una pareja prohibida',config(3,2,{ban:true}),'count','Tacha la casilla de la marinera con vaqueros.'],
+['Sin rojo',config(3,2,{d:1,h:3,noRed:true,min:1}),'count','Quita la camisa amapola y la boina. Elige algo para la cabeza.'],
+['Una, otra o ambas',config(3,2,{h:2,union:true}),'count','Cuenta los conjuntos con camisa amapola y los de boina. Resta los que aparecen en ambos grupos.'],
+['Dos detalles',config(1,1,{h:1,n:1,f:1,a:1,min:2,max:2}),'count','Forma parejas de accesorios. Elegir primero el bolso o primero la boina da la misma pareja.'],
+['El mapa de parejas',config(3,3,{graph:true}),'count','Cada línea del mapa une dos prendas que sí pueden ir juntas.'],
+['El mapa y la boina',config(3,3,{graph:true,h:1}),'count','Cada pareja del mapa puede llevar boina o ir sin ella.'],
+['El gran desfile',{...sizes,d:4,must:['s'],min:3,max:5,ban:true,union:true},'count','Divide los casos según lleves camisa amapola o necesites la boina. Cuenta por separado los conjuntos con reloj y sin él.'],
+['Cuatro prendas de arriba',config(4,2,{d:1,h:2}),'count','Cuenta las parejas, añade el vestido y piensa en la cabeza.'],
+['Vestido y zapatos',config(2,3,{d:1,h:2,s:3,must:['s']}),'count','Cada conjunto necesita calzado. El vestido sustituye a la pareja de arriba y abajo.'],
+['La misma camiseta',config(1,3,{h:2}),'count','Prueba cada prenda de abajo con boina, con sombrero y sin nada en la cabeza.'],
+['Algún complemento',config(2,2,{h:2,n:2,min:1}),'count','Cuenta todos y retira los que no tienen ningún complemento.']
+]
+let data={q:0,idx:-1,books:{},stats:{},auto:false,custom:null,order:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],pos:0}
+try{Object.assign(data,JSON.parse(localStorage.getItem('matdeoOutfits5')||localStorage.getItem('matdeoOutfits4')||'{}'))}catch{}
+function persist(){try{localStorage.setItem('matdeoOutfits5',JSON.stringify(data))}catch{put('notice','El navegador no permite guardar más datos. Tus cambios durarán esta sesión.')}}
+let c,E,book,stat,kind,goal,tip,idx,o,cat,last,page=0,mode='saved',cap,help,bag=[],previous,stamp
+const label=o=>Object.values(o).map(x=>catalog[x].name).join(' · '),person=()=>data.q?'Quique':'Martina'
+function enter(i){
+ if(!data.numericVersion){
+ for(let k of Object.keys(data.stats))if(k!=='i-1')delete data.stats[k]
+ for(let k of ['i11','i13','i14','i15'])if(data.books[k]){data.books['anterior'+k]=data.books[k];delete data.books[k]}
+ data.practice=false;data.numericVersion=1
+ }
+ idx=data.idx=i
+ let custom=i===99
+ let [,base,type,hint]=i<0?['',free,'free','']:custom?['',data.custom,data.custom.kind,'Empieza por una pareja. Cambia una sola prenda y revisa las condiciones.']:lessons[i]
+ if(data.practice&&data.auto){
+ base={t:2,p:2};type='count';hint='Conserva una parte de arriba y cambia la de abajo.'
+ }
+ c={...base};kind=i<0?'free':'count';tip=hint;cap=custom?c.cap:3;help=!custom||c.help
+ E=engine(c)
+ goal=E.total
+ stamp=data.practice&&data.auto?'practice'+idx:custom?'c'+JSON.stringify(c):'i'+idx
+ book=data.books[stamp]??=[]
+ stat=data.stats[stamp]??={errors:0,repeat:0,hints:0,ordered:0,done:false,streak:0}
+ o=i<0?{t:'t0',p:'p0',s:'s0',h:'h0'}:{t:'t0',p:'p0',...Object.fromEntries((c.must||[]).map(k=>[k,k+'0']))}
+ if(c.noRed&&c.must?.includes('h'))o.h='h1'
+ if(type=='five'&&book.length)o.t=book[0].o.t
+ bag=[];previous='';cat=i===0?'p':'t';last=o[cat];page=0;mode='saved'
+ put('nav',toggle(icon('hanger')+'Mi armario','go(-1)',i<0)+toggle(icon('star')+'Desafíos','levels()',i>=0))
+ put('top',i<0?B('Ver retos →','levels()'):B('Cambiar reto','levels()'))
+ put('sections',letters.filter(k=>c[k]).map(k=>'<option value="'+k+'">'+names[k]+' ('+c[k]+')</option>').join(''))
+ showQuest();category(cat);refresh();message('');persist()
+ document.querySelector('.title p').textContent=idx<0?'Prueba, combina y guarda tus conjuntos favoritos.':'Cuenta los conjuntos y escribe tu respuesta.'
+ if(idx>=0)window.scrollTo(0,0)
+}
+function go(i){closeBox();data.auto=false;data.practice=false;enter(i)}
+function levels(){
+ openBox('Elige un desafío','<p><b>'+lessons.filter((_,i)=>data.stats['i'+i]?.done).length+' de '+lessons.length+' retos resueltos</b></p><p>En cada reto, mira la ropa disponible y escribe cuántos conjuntos distintos puedes formar.</p>'+B(data.auto?'Continuar en modo adaptativo':'Seguir mi ritmo · Adaptativo','adaptive()','primary')+'<p class="small">El modo adaptativo tiene en cuenta cómo organizas las pruebas, los aciertos y las ayudas. Puedes cambiar de reto cuando quieras.</p><div class="grid">'+lessons.map(([title],i)=>B((data.stats['i'+i]?.done?'✓ ':'')+(i+1)+' · '+title,'go('+i+')')).join('')+'</div>'+(data.custom?B('Reto del aula','go(99)'):''))
+}
+function rules(){
+ let lines=[c.t===1&&c.p===2&&!c.d?'Combina la camiseta con uno de los dos pantalones.':'Elige una prenda de arriba y una de abajo.']
+ if(c.d)lines.push('También puedes llevar una pieza entera en lugar de esas dos prendas.')
+ if(c.must?.length)lines.push('Elige una opción de cada sección obligatoria ('+c.must.map(k=>names[k]).join(', ')+').')
+ if(c.ban)lines.push('La marinera y los vaqueros no pueden ir juntos.')
+ if(c.graph)lines.push('Solo cuentan las parejas que están unidas en el mapa.')
+ if(c.noRed&&reds.some(x=>c[x[0]]>+x[1]))lines.push('No uses prendas rojas ('+reds.filter(x=>c[x[0]]>+x[1]).map(x=>catalog[x].name).join(', ')+').')
+ if(c.union)lines.push('Cada conjunto debe llevar la camisa amapola, la boina cereza o ambas.')
+ if(c.l||c.r)lines.push('Solo se permite un reloj en total. Cambiarlo de muñeca cuenta como otro conjunto.')
+ let optional=E.groups.filter(([k,v])=>v.includes('')).map(([k])=>k)
+ if(optional.length===1&&optional[0]==='h'&&!c.min)lines.push('Puedes elegir un sombrero o dejar la cabeza libre.')
+ else if(optional.length&&!(optional.length===1&&c.min===1))lines.push('En cada sección opcional puedes elegir una sola opción o ninguna.')
+ if(c.min||c.max!=null)lines.push((c.min===c.max?'Usa exactamente '+c.min+' complementos.':c.max!=null?'Usa entre '+(c.min||0)+' y '+c.max+' complementos.':'Usa al menos '+c.min+(c.min===1?' complemento.':' complementos.'))+(c.s?' El calzado no cuenta como complemento.':''))
+ return lines.join(' ')
+}
+function rack(){
+ return '<div class="inventory">'+letters.filter(k=>c[k]&&!(k==='r'&&c.l===c.r)).map(k=>{
+ let n=c[k],watch=k==='l'&&c.l===c.r
+ let desc=watch?'Relojes · ambas muñecas':names[k]
+ let suffix='tpd'.includes(k)?'':c.must?.includes(k)||watch&&c.must?.includes('r')?' · obligatorio':k==='h'&&E.groups.length===1&&c.min===1?' · obligatorio':' · opcional'
+ return '<div class="rack"><b>'+desc+' ('+n+')'+suffix+'</b><div>'+ids(k,n).map(x=>'<span title="'+catalog[x].name+'" role="img" aria-label="'+catalog[x].name+'">'+thumb(x)+'</span>').join('')+'</div></div>'
+ }).join('')+'</div>'
+}
+function showQuest(){
+ if(idx<0){put('quest','');return}
+ let title=data.practice&&data.auto?'Práctica':idx==99?'Reto del aula':'Reto '+(idx+1)+' · '+lessons[idx][0]
+ put('quest','<section class="challenge"><div class="tag">'+title+(data.auto?' · Adaptativo':'')+'</div><h2>¿De cuántas formas distintas puedes vestirte con esta ropa?</h2>'+rack()+'<p>'+rules()+'</p>'+(c.graph?B('Ver mapa de parejas','graph()'):'')+(stat.done?'<p class="ok">✓ '+goal+(goal===1?' conjunto posible':' conjuntos distintos')+'</p><div class="actions">'+B('Siguiente reto →','next()','primary')+(cap>=3?B('Ver el porqué',arg('album','math')):'')+'</div>':'<form class="reply" onsubmit="window.answer();return false"><label for="answer">Escribe un número</label><div><input id="answer" required autocomplete="off" inputmode="numeric" pattern="[0-9]+" maxlength="16" placeholder="?"> '+B('Comprobar','void 0','primary','type="submit"')+(help?B('Pista','hint()','link','type="button"'):'')+'</div></form>')+'<div role="status" id="feedback"></div><p class="small">El probador y las fotos son opcionales.</p></section>')
+}
+function category(k){
+ cat=k;$('sections').value=k
+ put('rail',letters.filter(k=>c[k]).map(k=>toggle(names[k],arg('category',k),k==cat)).join(''))
+ let s=$('rail').querySelector('.on'),rail=$('rail'),x=s.offsetLeft-rail.offsetLeft;if(x<rail.scrollLeft||x+s.offsetWidth>rail.scrollLeft+rail.clientWidth)rail.scrollLeft=x-15
+ pieces()
+}
+function pieces(){
+ put('grid',ids(cat,c[cat]).map(x=>B(thumb(x)+catalog[x].name,arg('wear',x),'piece '+(o[cat]==x?'sel':''),'aria-pressed="'+(o[cat]==x)+'"')).join(''))
+ let x=o[cat]||cat+'0'
+ put('info',B(icon('book')+catalog[x].name,arg('detail',x),'link info')+(o[cat]&&(idx<0||!['t','p'].includes(cat))&&!c.must?.includes(cat)?B('Quitar',arg('wear',o[cat]),'link info'):''))
+ put('act',B(icon('save')+'Guardar en el álbum','saveLook()','primary')+(help||idx<0?B('Mezclar','mix()'):'')+(idx<0?B('Vaciar','clearLook()'):''))
+}
+function refresh(){
+ put('model',doll(o,data.q,true));$('model').setAttribute('aria-label',person()+' · '+(label(o)||'ropa base'))
+ put('who',['Martina','Quique'].map((v,i)=>toggle(v,'change('+i+')',data.q===i)).join(''))
+ put('albumTitle','Mi álbum · '+book.length)
+ put('strip',book.length?book.slice(-10).reverse().map((a,i)=>photo(a,book.length-1-i)).join(''):'<span class="empty">Aquí aparecerá tu primera foto.</span>')
+}
+function change(q){data.q=q;refresh();persist()}
+function message(s){put('msg',s);if($('feedback'))put('feedback',s)}
+function update(s=''){pieces();refresh();message(s)}
+function wear(x){
+ let a=catalog[x],k=a.k
+ if(o[k]==x&&(idx<0||!['t','p'].includes(k))&&!c.must?.includes(k)){
+ delete o[k];if(k=='d'&&idx>=0)Object.assign(o,{t:'t0',p:'p0'})
+ }else{
+ for(let l of a.excludes)delete o[l]
+ o[k]=x
+ if(idx>=0&&!o.d){o.t??='t0';o.p??='p0'}
+ }
+ update(idx>=0&&E.rank(o)<0?reason():'')
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('model').animate([{transform:'rotate(-1deg)'},{transform:'translateY(-4px) rotate(1deg)'},{transform:'none'}],{duration:330})
+}
+function clearLook(){o={};update('La ropa base se queda puesta.')}
+function mix(){
+ o=E.at(Math.floor(Math.random()*E.total))
+ if(kind=='five'&&book.length)o.t=book[0].o.t
+ if(idx>=0&&!stat.done)stat.hints++
+ update('Prueba a cambiar una sola prenda.');persist()
+}
+function reason(){
+ if(c.noRed&&Object.values(o).some(x=>reds.includes(x)))return 'Hay una prenda roja. Prueba otro color.'
+ if(c.ban&&o.t=='t0'&&o.p=='p0')return 'Cambia los vaqueros o la marinera.'
+ if(c.graph&&!edge(o.t,o.p))return 'Esa pareja no tiene línea en el mapa.'
+ if(c.union&&o.t!='t1'&&o.h!='h0')return 'Falta la boina o la camisa amapola.'
+ let n=extras.filter(k=>o[k]).length
+ return n<(c.min||0)?'Prueba a añadir un complemento.':'Prueba a quitar un complemento.'
+}
+function saveLook(){
+ if(idx>=0&&E.rank(o)<0)return message(reason())
+ if(kind=='five'&&book.length&&book[0].o.t!==o.t)return mistake('Mantén la prenda '+catalog[book[0].o.t].name+'.',key(o))
+ let pos=book.findIndex(a=>key(a.o)==key(o))
+ if(pos>=0){
+ if(idx>=0&&!stat.done){stat.repeat++;persist()}
+ return message('Ya es tu foto '+(pos+1)+'. Cambia una prenda para crear otra.')
+ }
+ if(!Object.keys(o).length)return message('Elige al menos una prenda.')
+ if(kind=='five'&&book.length>=5)return message('Ya tienes los cinco conjuntos del reto.')
+ let prev=book.at(-1)?.o
+ if(prev&&letters.filter(k=>o[k]!=prev[k]).length===1)stat.ordered++
+ book.push({q:data.q,o:{...o}});refresh();persist()
+ message('Foto '+book.length+' guardada. Puedes seguir probando o escribir tu respuesta.')
+}
+function answer(){
+ let a=Number($('answer').value)
+ if(a===goal)return win('¡Lo has conseguido!')
+ mistake((a>goal?'Hay menos conjuntos. ¿Has contado alguno dos veces?':'Hay más conjuntos. Prueba a cambiar una prenda cada vez.'),String(a))
+ if($('answer'))$('answer').select()
+}
+function difficulty(){
+ stat.streak++;persist()
+ if(stat.streak>=3&&data.auto&&data.pos>0&&!stat.done){
+ if(data.practice){stat.streak=0;message(tip);return true}
+ data.practice=true
+ delete data.books['practice'+idx];delete data.stats['practice'+idx]
+ enter(idx);message('Prueba un reto más pequeño. Después volverás al anterior.');return true
+ }}
+function mistake(s,k){
+ if(!stat.done){if(k===previous)stat.repeat++;else stat.errors++;previous=k;if(difficulty())return}
+ message(s)
+}
+function hint(){stat.hints++;persist();message(tip)}
+function win(s){
+ if(!stat.done){stat.done=true;stat.solo=!stat.hints;stat.clean=!stat.errors&&!stat.repeat;stat.streak=0}
+ showQuest();persist();message(s+' ¡Reto conseguido!')
+}
+function adaptive(){closeBox();data.practice=false;data.auto=true;data.order=[0,1,2,3,4,13,14,15,5,6,7,16,8,9,10,11,12];data.pos=data.order.findIndex(i=>!data.stats['i'+i]?.done);if(data.pos<0)data.pos=0;enter(data.order[data.pos])}
+function next(){
+ if(data.practice&&data.auto){data.practice=false;enter(idx);stat.streak=0;persist();message(tip);return}
+ if(!data.auto)return idx<lessons.length-1?enter(idx+1):levels()
+ let support=stat.errors+stat.repeat>=2||!stat.solo||book.length>=4&&stat.ordered<(book.length-1)/2
+ if(data.pos>=data.order.length-1)return levels()
+ enter(data.order[++data.pos])
+ if(support&&help){message('Para empezar con calma · '+tip)}
+}
+function openBox(title,s){
+ put('heading',title);put('body',s);if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0
+}
+function closeBox(){$('modal').close()}
+function photo(a,i){return B(doll(a.o,a.q)+'N.º '+(i+1),'restore('+i+')','photo','aria-label="Foto '+(i+1)+' · '+label(a.o)+'"')}
+function restore(i){let a=book[i];data.q=a.q;o={...a.o};closeBox();update('Foto '+(i+1)+' en el probador.');persist()}
+function lexicon(k='t'){
+ openBox('Cuaderno de moda','<p>Elige una prenda para mirar de cerca su tejido y sus detalles.</p><div class="tabs">'+letters.map(j=>toggle(names[j],arg('lexicon',j),k==j)).join('')+'</div><div class="grid">'+ids(k,sizes[k]).map(x=>B(thumb(x)+catalog[x].name,arg('detail',x),'piece')).join('')+'</div>')
+ let t=document.querySelector('.tabs .on');t.parentNode.scrollLeft=t.offsetLeft-55
+}
+function detail(x){
+ let a=catalog[x]
+ openBox(a.name,'<div class="detail">'+thumb(x)+'</div><p>'+a.palette.map(f=>'<i class="swatch" style="background:'+f+'"></i>').join('')+'</p><b>'+a.fabric+' · '+a.style+'</b><p>'+a.desc+'</p><p class="small">'+names[a.k]+' · '+(a.k=='d'?'Sustituye a las prendas de arriba y abajo.':a.k=='j'?'Se pone sobre la ropa.':a.k=='h'&&x=='h0'?'Tradición textil · Laulhère, Oloron-Sainte-Marie.':'Matdeo · '+x.toUpperCase())+'</p>'+B('Ver colección',arg('lexicon',a.k))+' '+(ids(a.k,c[a.k]).includes(x)?B(o[a.k]==x?'Volver al probador':'Probar','closeBox();'+arg('category',a.k)+';'+(o[a.k]==x?'':arg('wear',x)),'primary'):''))
+}
+function album(m='saved',p=0){
+ page=p;mode=m
+ let tabs={saved:'Fotos',...(idx>=0&&cap>=1?{missing:'Faltan',table:'Tabla'}:{}),...(idx>=0&&cap>=2?{tree:'Árbol'}:{}),...(idx>=0&&cap>=3?{math:'Fórmula'}:{})}
+ if(kind=='five'&&book.length){delete tabs.tree;delete tabs.table}
+ if(!stat.done){delete tabs.math;delete tabs.missing}
+ if(!help&&!stat.done){delete tabs.missing;delete tabs.math;delete tabs.table;delete tabs.tree}
+ if(!stat.done&&m!='saved'&&tabs[m]){stat.hints++;persist()}
+ if(!tabs[m])m='saved';mode=m
+ let s='<div class="tabs">'+Object.keys(tabs).map(k=>toggle(tabs[k],arg('album',k),m==k)).join('')+'</div>'
+ let A=kind=='five'&&book.length?engine({...c,t:1}):E
+ let seen=new Set(book.map(a=>A.rank(A===E?a.o:{...a.o,t:'t0'})))
+ if(m=='saved'||m=='missing'){
+ let missing=m=='missing',total=missing?A.total-seen.size:book.length
+ let n=p*12,items=[]
+ if(missing){
+ for(let j of [...seen].sort((a,b)=>a-b))if(j<=n)n++
+ for(;n<A.total&&items.length<12;n++)if(!seen.has(n)){
+ let u=A.at(n);if(A!==E)u.t=book[0].o.t
+ items.push(B(doll(u,data.q)+'Probar','tryAt('+n+')','photo','aria-label="'+label(u)+'"'))
+ }
+ }else items=book.slice(n,n+12).map((a,i)=>photo(a,n+i))
+ s+='<p>'+(missing?'Posibilidades sin fotografiar':'Fotos guardadas')+' · '+total+'</p><div class="grid">'+items.join('')+'</div>'+(total?'':'<p>'+(missing?'¡Está todo!':'Guarda una foto en el probador.')+'</p>')+'<div class="actions">'+(p?B('← Anterior','album(mode,page-1)'):'')+((p+1)*12<total?B('Más →','album(mode,page+1)'):'')+'</div>'
+ }else if(m=='table')s+=tableView()
+ else if(m=='tree')s+='<p>Abre las ramas. Cada camino completo representa una foto posible.</p>'+E.rows.map((r,i)=>E.counts[i]?branch(i,[],label(r),E.counts[i]):'').join('')
+ else s+=formula()
+ openBox('Mi álbum',s)
+}
+function tryAt(n){
+ let u=kind=='five'&&book.length?{...engine({...c,t:1}).at(n),t:book[0].o.t}:E.at(n)
+ preview(u)
+}
+function preview(u){
+ if(kind=='five'&&book.length&&u.t!==book[0].o.t)u={...u,t:book[0].o.t}
+ if(!stat.done)stat.hints++;o={...u};closeBox();update('En el probador. Mira qué ha cambiado antes de guardar.');persist()
+}
+function branch(r,path,name,n){
+ return '<details ontoggle="expand(this,'+r+',['+path+'])"><summary>'+name+' · '+n+'</summary><div></div></details>'
+}
+function expand(el,r,path){
+ let box=el.lastElementChild;if(!el.open||box.childElementCount)return
+ let u={...E.rows[r]},st=E.start(u)
+ path.forEach((v,i)=>{let [k,opts]=E.groups[i],x=opts[v];if(x)u[k]=x;st=E.step(i,st,x)})
+ let i=path.length
+ if(i===E.groups.length){box.innerHTML=doll(u,data.q).replace('<svg','<svg style="height:135px"')+B('Probar','preview(E.at('+E.rank(u)+'))');return}
+ let [k,opts]=E.groups[i]
+ box.innerHTML='<b>'+names[k]+'</b>'+opts.map((x,j)=>{let n=E.ways(i+1,E.step(i,st,x));return n?branch(r,[...path,j],x?catalog[x].name:'Sin nada',n):''}).join('')
+}
+function tableView(){
+ const cell=u=>{
+ let r=E.rows.findIndex(v=>key(u)==key(v))
+ if(!E.counts[r])return '<td>×</td>'
+ let n=book.filter(a=>Object.keys(u).every(k=>a.o[k]==u[k])).length
+ return '<td>'+B(n+' / '+E.counts[r],'rowTry('+r+')',n==E.counts[r]?'on':'')+'</td>'
+ }
+ return '<p>Fotos guardadas / posibles. La cruz marca una pareja prohibida. Toca una casilla para probarla.</p><div class="scroll"><table><tr><th>↓ →</th>'+ids('p',c.p).map(x=>'<th>'+thumb(x)+catalog[x].name+'</th>').join('')+'</tr>'+ids('t',c.t).map(t=>'<tr><th>'+thumb(t)+catalog[t].name+'</th>'+ids('p',c.p).map(p=>cell({t,p})).join('')+'</tr>').join('')+ids('d',c.d).map(d=>'<tr><th>'+thumb(d)+catalog[d].name+'</th>'+cell({d})+'</tr>').join('')+'</table></div>'
+}
+function rowTry(r){let n=E.counts.slice(0,r).reduce((a,b)=>a+b,0),end=n+E.counts[r],seen=new Set(book.map(a=>E.rank(a.o))),i=n;while(i<end&&seen.has(i))i++;preview(E.at(i==end?n:i))}
+function formula(){
+ if(idx===12&&!data.practice){
+ let b=E.rows.findIndex(v=>v.t==='t1'),a=E.counts[b],m=E.rows.filter(v=>v.t==='t1').length,n=E.rows.length-m,z=E.counts[0]
+ return '<p>Separa las bases según necesiten boina. Hay 7 × 4 + 4 − 1 = 31 bases. Cuatro llevan camisa amapola. Las otras 27 necesitan boina.</p><div class="math">4 × '+a+' + 27 × '+z+' = '+E.total+'</div><p>Para verificarlo, usa x para marcar cada complemento. Una sección con dos opciones aporta 1 + 2x. Dejarla vacía aporta el 1. Los dos relojes en dos muñecas aportan 1 + 4x.</p><div class="math">F(x) = (1 + 3x)(1 + 2x)⁶(1 + 4x)</div><p>F cuenta cuello, seis secciones de dos opciones y relojes. Con camisa amapola multiplica F por (1 + 4x). Si es obligatoria la boina, multiplica F por x. En cada caso suma los coeficientes de x³, x⁴ y x⁵ y multiplica por los tres calzados. El árbol hace este recuento paso a paso.</p>'
+ }
+
+ let simple=!c.union&&!c.graph&&!c.max&&!c.min&&!c.noRed&&!c.l&&!c.r&&!c.ban
+ let calc=simple?'('+c.t+' × '+c.p+(c.d?' + '+c.d:'')+')'+E.groups.map(([k,a])=>' × '+(a.includes('')?'('+(a.length-1)+' + 1)':a.length)).join(''):E.counts.join(' + ')
+ let notes=data.practice&&data.auto?{}:{2:'Cada parte de arriba abre una fila de tres parejas.',3:'Una pieza entera no se combina con partes de abajo. Es otra ruta.',4:'El 1 adicional significa salir sin sombrero.',5:'1 + 2 × 2 = 5. Una opción sin reloj y dos modelos por cada lado.',6:'3 × 2 − 1. Eliminamos una única pareja.',7:'(2 × 2 + 1) × 2. Quedan dos prendas de arriba, dos de abajo, un vestido y dos opciones de cabeza permitidas.',8:'Inclusión-exclusión · 6 + 6 − 2 = 10. Dos conjuntos cumplen ambas condiciones. Al sumar los contamos dos veces.',9:'C(4, 2) = 4 × 3 / 2 = 6. Cada pareja se puede elegir en dos órdenes.',10:'Cada arista es una pareja. Suma las conexiones que salen de las prendas de arriba.',11:'Hay seis parejas conectadas. Cada una admite dos posibilidades, con boina y sin ella. 6 × 2 = 12.',12:'Cada sumando cuenta las ramas válidas de una base. Con camisa amapola hay libertad de cabeza. En las demás ramas hace falta la boina. Se descartan los caminos con menos de tres o más de cinco complementos y los que usan dos relojes.',13:'(4 × 2 + 1) × 3 = 27. Para cada base hay dos sombreros y la opción de no llevar ninguno.',14:'(2 × 3 + 1) × 3 × 3 = 63. Cada base tiene tres opciones de calzado y tres para la cabeza.',15:'Con la misma camiseta hay 3 × 3 = 9 opciones.',16:'4 × (3 × 3 − 1) = 32. Quitamos la opción sin ningún complemento por cada pareja.'}
+ return '<p>C es el conjunto de prendas de arriba y P el de abajo. Cada pareja de C × P ocupa una casilla. Las piezas enteras abren filas aparte.</p><h3>Armario actual</h3><div class="math">'+calc+' = '+E.total+'</div><p>'+(notes[idx]||(simple?'Multiplica las elecciones de cada paso. Cada + 1 permite omitir un complemento.':'Se suman las terminaciones válidas de cada fila del árbol. Un cero indica que ninguna cumple las reglas.'))+'</p><p class="small">Cada foto es una asignación de prendas a regiones. El orden de los clics no importa.</p>'
+}
+function graph(){
+ let a=''
+ for(let i of seq(3))for(let j of seq(3))if(edge('t'+i,'p'+j))a+=P('M145 '+(45+100*i)+'L315 '+(45+100*j),'none',sage,4)
+ for(let k of ['t','p'])for(let i of seq(3)){
+ let x=k=='t'?75:385,y=45+i*100,id=k+i
+ a+=C(k=='t'?145:315,y,6,ink)+'<svg x="'+(x-47)+'" y="'+(y-42)+'" width="94" height="74" viewBox="'+boxes[k]+'">'+catalog[id].svg+'</svg><text x="'+x+'" y="'+(y+48)+'" text-anchor="middle" font-size="15">'+catalog[id].name+'</text>'
+ }
+ openBox('Mapa de parejas',pic('0 0 460 305',a)+'<p>Cada línea indica una pareja permitida. Las líneas que se cruzan siguen caminos independientes.</p>'+ids('t',3).map(t=>'<p>'+catalog[t].name+' → '+ids('p',3).filter(p=>edge(t,p)).map(p=>catalog[p].name).join(', ')+'</p>').join(''))
+}
+const opts=(a,v)=>a.map(([k,n])=>'<option value="'+k+'" '+(v==k?'selected':'')+'>'+n+'</option>').join('')
+function teacher(){
+ let t=data.custom||{t:3,p:2,h:2,kind:'count',cap:2,help:true}
+ let st=Object.entries(data.stats).filter(([k])=>k!='i-1'&&!k.startsWith('practice')).map(([k,a])=>a)
+ openBox('Aula','<p>Elige cuántas prendas habrá en cada sección. Con 0 se oculta. Marca «Fijo» si hay que llevar una de esa sección. Una pieza entera sustituye siempre al par de arriba y abajo.</p><form id="setup" onsubmit="applySetup(event)" onchange="readSetup()"><div class="scroll"><table><tr><th>Sección</th><th>Prendas</th><th>Fijo</th></tr>'+letters.map(k=>'<tr><th>'+names[k]+'</th><td><select id="z'+k+'" aria-label="'+names[k]+'">'+opts(seq(sizes[k]+1).slice(['t','p'].includes(k)?1:0).map(n=>[n,n]),t[k]||0)+'</select></td><td>'+(!['t','p','d'].includes(k)?'<input aria-label="Obligar '+names[k]+'" type="checkbox" id="m'+k+'" '+(t.must?.includes(k)?'checked':'')+'>':'—')+'</td></tr>').join('')+'</table></div>'+[['ban','Excluir marinera con vaqueros'],['noRed','Sin prendas rojas'],['union','Camisa amapola o boina, o ambas'],['help','Permitir pistas y ayudas visuales']].map(([k,v])=>'<label>'+v+'<input id="z'+k+'" type="checkbox" '+(t[k]?'checked':'')+'></label>').join('')+'<label>Mínimo de complementos<select id="minimum">'+opts(seq(10).map(i=>[i,i]),t.min||0)+'</select></label><label>Mostrar hasta<select id="cap">'+opts([[0,'Fotos'],[1,'Tabla'],[2,'Árbol'],[3,'Fórmula']],t.cap)+'</select></label><p id="result" role="status"></p><button class="primary" id="apply">Jugar este reto</button></form><hr><h3>Progreso local</h3><p>'+st.filter(a=>a.done).length+' retos resueltos · '+st.filter(a=>a.clean).length+' sin errores de respuesta · '+st.filter(a=>a.solo).length+' sin ayudas registradas.</p><p>En esta actividad hay '+book.length+' fotos y '+stat.ordered+' cambios de una sola prenda entre fotos consecutivas. '+stat.errors+' intentos fallidos distintos del anterior, '+stat.repeat+' repeticiones y '+stat.hints+' ayudas o mezclas.</p><p class="small">Cada reto resuelto cuenta una vez. No se restan puntos. Cambiar una sola prenda es un indicio de orden, no una prueba. La adaptación usa estos indicios y no mide el tiempo.</p>'+B('Activar modo adaptativo','adaptive()'))
+ readSetup()
+}
+function readSetup(){
+ let v={must:[],kind:'count',cap:+$('cap').value,min:+$('minimum').value}
+ letters.forEach(k=>{v[k]=+$('z'+k).value;if(v[k]&&$('m'+k)?.checked)v.must.push(k)})
+ for(let k of ['ban','noRed','union','help'])v[k]=$('z'+k).checked
+ let n=engine(v).total,err=!n?'Las reglas no dejan ningún conjunto. Reduce los requisitos.':''
+ put('result',err||'Hay '+n+' conjuntos válidos en el armario inicial.');$('apply').disabled=!!err
+ return err?null:v
+}
+function applySetup(ev){ev.preventDefault();let v=readSetup();if(v){data.custom=v;go(99)}}
+function about(){
+ openBox('Cómo jugar','<p>Elige a Martina o a Quique. Toca una prenda para ponérsela. Tócala de nuevo para quitarla si es opcional. En el armario libre también puedes vaciar el conjunto. La ropa de base no cuenta.</p><p>Guarda tus ideas y abre las fotos para recuperarlas. Una misma combinación cuenta una sola vez, incluso si cambias de personaje. La izquierda y la derecha son las del personaje.</p><p>En Desafíos escribe un número y pulsa Comprobar. Guardar fotos es opcional. En Aula puedes cambiar las reglas. Las fotos y los avances se quedan en este navegador si admite almacenamiento local.</p><h3>Matdeo · Amadeo Lorenzo</h3><p>Ilustraciones vectoriales originales. El catálogo distingue región, tipo, material y atributos. Algunas piezas se superponen. Las restricciones del juego pertenecen al reto y no son reglas de moda.</p><p>Referencias de consulta</p>'+[['Fashionpedia','https://fashionpedia.github.io/home/'],['Getty AAT','https://www.getty.edu/research/vocabularies/aat/'],['Europeana Fashion','https://www.europeana.eu/en/stories/capturing-imagation-europeana-fashion-thesaurus'],['Laulhère · Boinas','https://laulhere-france.com/fr/pour-lui.html'],['EEF · Representaciones','https://educationendowmentfoundation.org.uk/early-years/maths/use-manipulatives-and-representations-to-develop-understanding/'],['Discrete Mathematics · Conteo','https://discrete.openmathbooks.org/dmoi3/sec_counting-combperm.html']].map(([n,url])=>'<p><a target="_blank" rel="noopener noreferrer" href="'+url+'">'+n+'</a></p>').join(''))
+}
+enter(data.idx)
+</script></html>
