@@ -17,11 +17,26 @@ main:has(.pair) #detail{min-height:18px}
 .pair #places{margin-top:4px}
 }
 @media(min-width:721px) and (max-width:860px){.pair{gap:2%}.pair .hand{width:22vw}}
+
+#tricks{margin-left:8px;vertical-align:middle;background:#fff0bf;font-size:14px;min-height:36px;padding:5px 10px}
+#lesson{width:540px;padding:0;max-width:94vw}
+#lesson header,#lesson footer{position:sticky;background:#fffdf7;margin:0;padding:12px 16px;z-index:1}
+#lesson header{top:0;border-bottom:1px solid #dedaca}
+#lesson footer{bottom:0;border-top:1px solid #dedaca}
+#lesson h2{font-size:21px}
+#lesson section{padding:0 16px 8px}
+#example{width:100%;margin-top:12px}
+#lesson p{margin:10px 0;line-height:1.4}
+.math{background:#e8f2ff;color:#174e9e;font-weight:800;font-size:19px;border-radius:12px;padding:10px;text-align:center;overflow-wrap:anywhere}
+#lesson h3{margin:16px 0 4px;font-size:17px}
+#lesson .path{color:#075e48;background:#def7ea;font-size:17px}
+#tip strong{display:block;color:#164e94;margin-bottom:4px}
+@media(max-width:410px){#lesson footer button{font-size:13px;padding:6px}#lesson footer{gap:5px;padding:9px 5px}}
 </style>
 <main><header><div><small>Matdeo · Matemáticas</small><h1>Soroban</h1></div><button id="help">¿Cómo se juega?</button></header>
 <nav><button>Explora</button><button>Representa</button><button>Sumas</button><button>Restas</button></nav>
 <article><div class="tools"><div class="row" id="sizes"><span class="micro">Varillas</span><button>1</button><button>2</button><button>3</button><button>4</button></div><select id="level" aria-label="Dificultad" hidden><option>1 · Directo</option><option>2 · Amigos del 5</option><option>3 · Amigos del 10</option><option>4 · Mezcla</option></select><span class="micro" id="score"></span></div>
-<div id="goal"></div><div id="number" aria-live="polite"></div><div id="detail"></div>
+<div style="text-align:center;margin-top:10px"><span id="goal"></span><button hidden id="tricks" aria-haspopup="dialog">💡 Trucos</button></div><div id="number" aria-live="polite"></div><div id="detail"></div>
 <div class="board"><div><div id="rods"></div><div id="places"></div></div><div id="hands"></div></div>
 <footer><button id="reset" class="quiet">↺ A cero</button><button id="hint">Pista</button><button id="check" class="primary">Comprobar</button></footer>
 <div id="msg" role="status"></div><div id="guide" hidden><div id="tip"></div><button id="back">Anterior</button><button id="step" class="primary">Ver movimiento</button><button id="exit">Practicar</button></div></article></main>
@@ -33,6 +48,15 @@ main:has(.pair) #detail{min-height:18px}
 <p><b>Truco del 5.</b> Si tienes 4 y quieres sumar 3, añade 5 y quita 2. Para restar 3 a 7, quita 5 y añade 2.</p>
 <p><b>Truco del 10.</b> Para sumar 8 a 6, añade una decena y quita 2 unidades. Para restar 8 a 14, quita una decena y añade 2 unidades. Usa Pista para ver cada movimiento.</p>
 <form method="dialog"><button class="primary">¡A jugar!</button></form></dialog>
+<dialog id="lesson" aria-labelledby="trickTitle">
+<header><h2 id="trickTitle">Paquetes equivalentes</h2><button class="quiet" id="dismiss" aria-label="Cerrar">✕</button></header>
+<section>
+<select id="example" aria-label="Elige una cuenta"></select>
+<p>Un paquete es otra forma de hacer el mismo cambio. Si faltan fichas, usa una de mayor valor y compensa la diferencia.</p>
+<div id="explain"></div>
+</section>
+<footer><button id="resume">Seguir jugando</button><button class="primary" id="demo">Ver en el ábaco</button></footer>
+</dialog>
 <script>
 const $=s=>document.querySelector(s),els=s=>[...document.querySelectorAll(s)],colors=['#2563eb','#047958','#b45309','#c73131'],names=['Unidades','Decenas','Centenas','Millares'],short=['U','D','C','UM'],lev=$('#level')
 let n=1,mode=0,v=0,masks=[0,0],a=0,b=0,target=0,done=false,score=0,steps=[],pos=-1,previous=''
@@ -86,26 +110,74 @@ for(let i=n-1;i>=0;i--){let d=digit(v,i),p=10**i;if(d>=5)parts.push(5*p);if(d%5)
 $('#detail').textContent=parts.length>1?parts.join(' + '):v===0?'Ninguna ficha junto a la barra':v+' '+(v===1?'unidad':'unidades')
 }
 function plan(start,delta){
-let x=start,list=[]
+let x=start,list=[],pending=[]
+list.notes=[]
+function exchange(k,base,why){
+ let signedBase=Math.sign(k)*base,rest=k-signedBase
+ pending.splice(list.length,1,signedBase,rest)
+ list.notes.push({k,signedBase,rest,why,parts:pending.slice()})
+}
 function change(i,k,why=''){
 if(!k)return
 let p=10**i,d=digit(x,i),z=d+k,s=Math.sign(k),q=Math.abs(k),sign=s>0?'+':'−'
 if(z>9||z<0){
+exchange(k*p,10*p,names[i]+(s>0?' · La suma pasa de 9 en esta varilla. En la varilla de la izquierda, añade ':' · Faltan fichas para restar. En la posición de la izquierda, quita ')+10*p+(s>0?' y después quita ':' y después devuelve ')+(10-q)*p+'.')
 let reason=why+' Para '+(s>0?'sumar ':'restar ')+q*p+', usa '+10*p+' y compensa con '+(10-q)*p+'.'
 change(i+1,s,reason);change(i,k-s*10,'Ahora compensa.');return
 }
 if(Math.sign(z%5-d%5)===-s){
+exchange(k*p,5*p,names[i]+(s>0?' · No puedes acercar tantas fichas de abajo. Añade ':' · No puedes quitar tantas fichas de abajo. Resta ')+5*p+(s>0?' y quita ':' y devuelve ')+(5-q)*p+'.')
 let reason=why+' '+q*p+' y '+(5-q)*p+' juntos valen '+5*p+'.'
 change(i,s*5,reason);change(i,k-s*5,'Ahora compensa.');return
 }
 let h=q>=5?5:q
+if(q!==h)pending.splice(list.length,1,s*h*p,(k-s*h)*p)
 x+=s*h*p
-list.push({x,text:why+' '+names[i]+' · '+(s>0?'Acerca ':'Aleja ')+(h===5?'la ficha superior':h===1?'una ficha inferior':h+' fichas inferiores')+'. ('+sign+h*p+')'})
+list.push({x,amount:s*h*p,text:why+' '+names[i]+' · '+(s>0?'Acerca ':'Aleja ')+(h===5?'la ficha superior':h===1?'una ficha inferior':h+' fichas inferiores')+'. ('+sign+h*p+')'})
 if(q!==h)change(i,k-s*h)
 }
-for(let i=n-1;i>=0;i--)change(i,digit(Math.abs(delta),i)*Math.sign(delta))
+let width=String(Math.abs(delta)).length
+for(let i=width-1;i>=0;i--){
+ let term=digit(Math.abs(delta),i)*Math.sign(delta)*10**i
+ if(term)pending.push(term)
+}
+list.initial=pending.slice()
+for(let i=width-1;i>=0;i--)change(i,digit(Math.abs(delta),i)*Math.sign(delta))
 return list
 }
+function expr(parts){
+ return parts.map((v,i)=>(v<0?'− ':i?'+ ':'')+Math.abs(v)).join(' ')
+}
+const lesson=$('#lesson'),example=$('#example')
+let samples=[]
+function explain(){
+ const [start,delta]=samples[example.selectedIndex],moves=plan(start,delta)
+ const formula=parts=>'<div class="math">'+expr([start,delta])+' = '+start+' '+(delta<0?'−':'+')+' ('+expr(parts.map(v=>v*Math.sign(delta)))+')</div>'
+ let html=''
+ if(moves.initial.length>1)html+='<h3>Separa las cifras</h3><p>Empieza por la izquierda. Trabaja una posición cada vez.</p>'+formula(moves.initial)
+ if(!moves.notes.length)html+='<h3>Movimiento directo</h3><p>Hay fichas suficientes. Puedes hacer esta cuenta sin compensar. Prueba los ejemplos del menú para descubrir los trucos del 5 y del 10.</p>'
+ moves.notes.forEach(({k,signedBase,rest,why,parts},i)=>{
+ let eq=expr([k])+' = '+expr([signedBase,rest])
+ html+='<h3>'+(i+1)+'. '+(i?'Otro paquete':'Busca un paquete')+'</h3><p>'+why+'</p><div class="math">'+eq+'</div>'
+ if(i===0&&moves.initial.length===1)html+='<p style="text-align:center;font-weight:700">'+expr([start,delta])+' = '+start+(delta<0?' − (':' + (')+expr([Math.abs(signedBase),-Math.abs(rest)])+')</p>'
+ })
+ let changes=moves.map(m=>m.amount)
+ html+='<h3>Movimientos en orden</h3><div class="math path">'+expr([start,...changes])+'</div><p>Empieza en '+start+'. '+changes.map(v=>(v>0?'Añade ':'Quita ')+Math.abs(v)+'.').join(' ')+'</p>'
+ if(moves.notes.length)html+='<p>En total, '+(delta>0?'añades ':'quitas ')+Math.abs(delta)+'. El paquete vale lo mismo.</p>'
+ if(example.selectedIndex)html+='<p><b>Resultado del ejemplo · '+(start+delta)+'</b></p>'
+ else html+='<p>«Ver en el ábaco» vuelve al inicio de esta cuenta. Si quieres conservar tus fichas, pulsa «Seguir jugando».</p>'
+ $('#explain').innerHTML=html
+ $('#demo').hidden=!!example.selectedIndex
+ lesson.scrollTop=0
+}
+$('#tricks').onclick=()=>{
+ samples=[[a,b],[3,3],[7,7],[6,-3],[12,-7]]
+ example.innerHTML=samples.map((pair,i)=>'<option>'+ (i?'Ejemplo':'Tu cuenta')+' · '+expr(pair)+'</option>').join('')
+ explain();lesson.showModal();lesson.scrollTop=0
+}
+example.onchange=explain
+$('#dismiss').onclick=$('#resume').onclick=()=>lesson.close()
+$('#demo').onclick=()=>{lesson.close();guide(0)}
 function exercise(){
 let max=10**n,l=lev.selectedIndex,sub=mode===3
 for(let t=0;t<40;t++){
@@ -135,7 +207,7 @@ $('#msg').className=done?'win':''
 $('#msg').textContent=txt||(mode?'Deja '+(mode===1?'el número':'el resultado')+' en el ábaco.':n===1?'Prueba el 6 con el pulgar y otro dedo.':n===2?'La mano izquierda cuenta de diez en diez.':'Cada varilla vale diez veces la de su derecha.')
 }
 function restart(){
-done=false;pos=-1;$('#guide').hidden=true;$('footer').hidden=false
+done=false;pos=-1;$('#tricks').hidden=mode<2;$('#guide').hidden=true;$('footer').hidden=false
 $('#reset').textContent=mode>1?'↺ Volver al '+a:'↺ A cero'
 $('#check').textContent=mode?'Comprobar':'Ir a retos'
 $('#hint').hidden=!mode;$('#reset').hidden=false;$('#score').textContent=mode?'Aciertos · '+score:''
@@ -157,14 +229,18 @@ $('#check').onclick=()=>{
 if(!mode){mode=1;setup();return}
 if(done){exercise();return}
 if(v!==target){let i=n-1;while(digit(v,i)===digit(target,i))i--;message('Revisa '+names[i].toLowerCase()+'. El número que tienes es demasiado '+(v>target?'grande.':'pequeño.'));return}
-done=true;$('#score').textContent='Aciertos · '+(++score);$('#hint').hidden=$('#reset').hidden=true;$('#check').textContent='Siguiente →'
+done=true;$('#tricks').hidden=true;$('#score').textContent='Aciertos · '+(++score);$('#hint').hidden=$('#reset').hidden=true;$('#check').textContent='Siguiente →'
 message('¡Muy bien! '+(mode===1?'Has formado el '+v+'.':$('#goal').textContent.replace('?',v)))
 }
 function guide(k){
-pos=k;$('#guide').hidden=false;$('footer').hidden=true
+pos=k;$('#tricks').hidden=true;$('#guide').hidden=false;$('footer').hidden=true
 show(k?steps[k-1].x:a)
 message('Demostración · '+k+' de '+steps.length)
 $('#tip').textContent=k?steps[k-1].text:'Partimos de '+a+'. Observa las fichas que se acercan o se alejan de la barra.'
+if(mode>1){
+ let path=expr([a,...steps.slice(0,k).map(s=>s.amount)])
+ $('#tip').innerHTML='<strong>'+path+(k?' = '+v:'')+'</strong>'+$('#tip').textContent
+}
 $('#guide').scrollIntoView({block:'nearest'});$('#back').disabled=!k;$('#step').hidden=k===steps.length
 }
 $('#hint').onclick=()=>guide(0);$('#back').onclick=()=>guide(pos-1);$('#step').onclick=()=>guide(pos+1);$('#exit').onclick=()=>{restart();$('#goal').scrollIntoView({block:'nearest'})}
